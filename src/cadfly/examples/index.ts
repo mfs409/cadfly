@@ -4,18 +4,21 @@ import * as basics from "./basics";
 import * as gears from "./gears";
 import * as gears2 from "./gears2";
 import * as joints from "./joints";
+import * as linkages from "./linkages";
+import * as mechanisms from "./mechanisms";
+import * as motion from "./motion";
 import * as sketches from "./sketches";
 import * as solids from "./solids";
 
 /**
  * The examples: programs to start from, each one a complete, working design
  * that shows one idea. They are written as block text in the files of this
- * folder, grouped by idea (basics, sketches, solids, joints, gears), and read
- * into programs here. `EXAMPLES` lists them in the order they are offered, in
- * tabs and sections: the ones that use only the blocks of the first mode, then
- * the others roughly from simple to hard, and the joints and gears last. The
- * examples are frozen: a program that is going to be changed has to be copied
- * first.
+ * folder, grouped by idea (basics, sketches, solids, joints, gears, linkages,
+ * mechanisms), and read into programs here. `EXAMPLES` lists them in the order
+ * they are offered, in tabs and sections: the ones that use only the blocks of
+ * the first mode, then the others roughly from simple to hard, and the joints,
+ * gears, linkages and mechanisms last. The examples are frozen: a program that
+ * is going to be changed has to be copied first.
  */
 
 export type { Example } from "./types";
@@ -108,6 +111,7 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
         title: "Hinges",
         ids: [
           "hinge",
+          "living-hinge",
         ],
       },
       {
@@ -116,6 +120,17 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
           "swivel",
           "ball-joint",
           "ball-and-socket",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Hardware",
+    sections: [
+      {
+        title: "Springs and flexures",
+        ids: [
+          "flexure-box",
         ],
       },
     ],
@@ -141,6 +156,39 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
           "scissor-gear",
           "cycloidal-drive",
           "differential-gear",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Mechanisms",
+    sections: [
+      {
+        title: "Linkages",
+        ids: [
+          "chain-links",
+          "universal-joint",
+          "four-bar-linkage",
+          "geneva-drive",
+          "crank-slider",
+          "scotch-yoke",
+          "pantograph",
+          "scissor-lift",
+        ],
+      },
+      {
+        title: "Mechanisms",
+        ids: [
+          "ratchet-and-pawl",
+          "cam-and-follower",
+          "bolt-and-nut",
+          "ball-bearing",
+          "bayonet-lock",
+          "lead-screw",
+          "gimbal",
+          "drawer-slide",
+          "sliding-lid-box",
+          "one-way-clutch",
         ],
       },
     ],
@@ -172,7 +220,7 @@ export function exampleSection(id: string): string | undefined {
 
 /** Every example as it is written, by id. */
 const WRITTEN = new Map<string, ExampleSpec>(
-  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints), ...Object.values(gears), ...Object.values(gears2)].map((spec) => [spec.id, spec]),
+  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints), ...Object.values(gears), ...Object.values(linkages), ...Object.values(mechanisms), ...Object.values(gears2), ...Object.values(motion)].map((spec) => [spec.id, spec]),
 );
 if (WRITTEN.size !== ORDER.length || ORDER.some((id) => !WRITTEN.has(id))) throw new Error("the order of the examples and the examples written do not match");
 
