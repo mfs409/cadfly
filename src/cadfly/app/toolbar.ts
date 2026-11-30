@@ -99,8 +99,11 @@ export function createToolbar(host: ToolbarHost): () => ToolbarButton[] {
     setTimeout(() => (openChooserOnClick = false), 600); // if no click follows, forget it
   };
 
+  /** The tab of the examples list the person was last on, so it opens there again (until the page is closed) */
+  let lastExamplesTab: string | undefined;
+
   /**
-   * Offer the example programs as cards over the page, each to open (replacing
+   * Offer the example programs as cards over the page, in tabs, each to open (replacing
    * the project) or to add to the project. Only the examples this mode can show
    * are offered.
    */
@@ -127,13 +130,15 @@ export function createToolbar(host: ToolbarHost): () => ToolbarButton[] {
       exampleCards(EXAMPLES, settings.currentMode()).map((e) => ({
         title: e.name,
         description: e.description,
+        tab: e.tab,
+        group: e.section,
         actions: [
           { label: "Replace project", color: "#8e44ad", run: () => replaceProject(e.id) },
           { label: "Add to project", run: () => addToProject(e.id) },
         ],
       })),
       [],
-      { wide: true },
+      { wide: true, tab: lastExamplesTab, onTab: (tab) => (lastExamplesTab = tab) },
     );
   };
 

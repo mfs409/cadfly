@@ -9,65 +9,138 @@ import * as solids from "./solids";
  * The examples: programs to start from, each one a complete, working design
  * that shows one idea. They are written as block text in the files of this
  * folder, grouped by idea (basics, sketches, solids, joints), and read into
- * programs here. `EXAMPLES` lists them in the order they are offered: the ones
- * that use only the blocks of the first mode, then the others roughly from
- * simple to hard, and the joints last. The examples are frozen: a program that
- * is going to be changed has to be copied first.
+ * programs here. `EXAMPLES` lists them in the order they are offered, in tabs
+ * and sections: the ones that use only the blocks of the first mode, then the
+ * others roughly from simple to hard, and the joints last. The examples are
+ * frozen: a program that is going to be changed has to be copied first.
  */
 
 export type { Example } from "./types";
 
-/** The ids of the examples in the order they are offered. */
-const ORDER = [
-  "step-stool",
-  "pencil-pot",
-  "snowman-with-a-hat",
-  "bracket",
-  "plate-with-holes",
-  "row-of-holes",
-  "ring-of-posts",
-  "stairs",
-  "wing",
-  "align",
-  "place-against",
-  "cup",
-  "washer",
-  "open-box",
-  "twisted-tower",
-  "flat-plate",
-  "rounded-plate",
-  "valentine-heart",
-  "star-outline",
-  "gear",
-  "name-plate",
-  "etched-text",
-  "raised-text",
-  "pipe",
-  "hollow-pipe",
-  "hollow-vase",
-  "raindrop",
-  "post-and-base",
-  "tray-and-lid",
-  "table-with-legs",
-  "tree",
-  "pyramid",
-  "round-heart",
-  "house",
-  "star",
-  "dowel-joint",
-  "magnet-pocket",
-  "slot-and-tab",
-  "finger-joint",
-  "cross-lap-joint",
-  "dovetail-slide",
-  "snap-pin",
-  "locking-tab",
-  "t-slot-joint",
-  "hinge",
-  "swivel",
-  "ball-joint",
-  "ball-and-socket",
+/**
+ * The tabs the list of examples is divided into, in order. Each has sections,
+ * and each section has the ids of its examples in the order they are offered.
+ * The first tab starts with the examples that use only the blocks of the first
+ * mode.
+ */
+const TABS: readonly { title: string; sections: readonly { title: string; ids: readonly string[] }[] }[] = [
+  {
+    title: "Basics",
+    sections: [
+      {
+        title: "Getting started",
+        ids: [
+          "step-stool",
+          "pencil-pot",
+          "snowman-with-a-hat",
+          "bracket",
+          "plate-with-holes",
+          "row-of-holes",
+          "ring-of-posts",
+          "stairs",
+          "wing",
+          "align",
+          "place-against",
+        ],
+      },
+      {
+        title: "Flat shapes and text",
+        ids: [
+          "flat-plate",
+          "rounded-plate",
+          "valentine-heart",
+          "star-outline",
+          "gear",
+          "name-plate",
+          "etched-text",
+          "raised-text",
+        ],
+      },
+      {
+        title: "Shaping solids",
+        ids: [
+          "cup",
+          "washer",
+          "open-box",
+          "twisted-tower",
+          "pipe",
+          "hollow-pipe",
+          "hollow-vase",
+          "raindrop",
+          "pyramid",
+          "round-heart",
+          "star",
+          "house",
+        ],
+      },
+      {
+        title: "Putting parts together",
+        ids: [
+          "post-and-base",
+          "tray-and-lid",
+          "table-with-legs",
+          "tree",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Joints",
+    sections: [
+      {
+        title: "Fixed joints and connectors",
+        ids: [
+          "dowel-joint",
+          "magnet-pocket",
+          "slot-and-tab",
+          "finger-joint",
+          "cross-lap-joint",
+          "dovetail-slide",
+          "snap-pin",
+          "locking-tab",
+          "t-slot-joint",
+        ],
+      },
+      {
+        title: "Hinges",
+        ids: [
+          "hinge",
+        ],
+      },
+      {
+        title: "Moving joints",
+        ids: [
+          "swivel",
+          "ball-joint",
+          "ball-and-socket",
+        ],
+      },
+    ],
+  },
 ];
+
+/** The ids of the examples in the order they are offered. */
+const ORDER = TABS.flatMap((tab) => tab.sections.flatMap((section) => section.ids));
+
+/**
+ * The name of the tab an example is under.
+ *
+ * @param id An example's id.
+ * @returns The tab's name, or undefined if the id is not one of the examples.
+ */
+export function exampleTab(id: string): string | undefined {
+  return TABS.find((tab) => tab.sections.some((section) => section.ids.includes(id)))?.title;
+}
+
+/**
+ * The name of the section an example is in, within its tab.
+ *
+ * @param id An example's id.
+ * @returns The section's name, or undefined if the id is not one of the examples.
+ */
+export function exampleSection(id: string): string | undefined {
+  return TABS.flatMap((tab) => tab.sections).find((section) => section.ids.includes(id))?.title;
+}
 
 /** Every example as it is written, by id. */
 const WRITTEN = new Map<string, ExampleSpec>(

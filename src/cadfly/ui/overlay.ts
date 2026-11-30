@@ -40,6 +40,16 @@ export interface Card {
   title: string;
   /** A few words about it */
   description: string;
+  /**
+   * The tab it is under: when any card has one, a row of tabs is drawn above
+   * the cards, and each shows only its own cards
+   */
+  tab?: string;
+  /**
+   * The heading of the group of cards it is in: a heading is drawn above the
+   * first card of each group
+   */
+  group?: string;
   /** A small tag beside the name ("current"), if there is one */
   tag?: string;
   /** Draw the card as the one in force */
@@ -53,7 +63,10 @@ export interface Card {
    * @param on Whether each check box was ticked, in the order they were given.
    */
   pick?(on: boolean[]): void;
-  /** The buttons of a card with several choices, left to right (not used with `pick`) */
+  /**
+   * The buttons of a card with several choices, left to right (not used with
+   * `pick`)
+   */
   actions?: CardAction[];
 }
 
@@ -65,9 +78,19 @@ export interface CardsOptions {
    * are one narrow column.
    */
   wide?: boolean;
+  /**
+   * The tab to start on, if the cards have tabs and it is one of them (default:
+   * the first)
+   */
+  tab?: string;
+  /** Called with the tab's name when a tab is chosen */
+  onTab?(tab: string): void;
 }
 
-/** The narrowest a card in a wide overlay is, in pixels, before there is room for one column fewer */
+/**
+ * The narrowest a card in a wide overlay is, in pixels, before there is room
+ * for one column fewer
+ */
 const MIN_CARD_WIDTH = 300;
 
 /** The background of a card that can be tapped, while the pointer is over it */
@@ -97,7 +120,27 @@ export function openCards(title: string, cards: Card[], toggles: Toggle[] = [], 
       ? `overflow-y:auto;padding:10px 12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(${MIN_CARD_WIDTH}px,100%),1fr));gap:10px;align-items:stretch`
       : "overflow-y:auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px",
   );
-  panel.append(head, list);
+  /** The tabs, in the order the cards first mention them */
+  const tabs = [...new Set(cards.flatMap((c) => (c.tab === undefined ? [] : [c.tab])))];
+  /** The tab shown now */
+  let tab = tabs.find((t) => t === options.tab) ?? tabs[0];
+  const tabBar = el("div", `display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;border-bottom:1px solid ${LINE}`);
+  tabBar.setAttribute("role", "tablist");
+  /** The button of each tab, to mark the one shown */
+  const tabButtons = tabs.map((name) => {
+    const b = el("button", "min-height:44px;padding:0 16px;border:0;border-radius:8px 8px 0 0;color:#fff;font:16px sans-serif;cursor:pointer", name);
+    b.setAttribute("role", "tab");
+    b.onclick = () => {
+      tab = name;
+      options.onTab?.(name);
+      render();
+    };
+    tabBar.append(b);
+    return b;
+  });
+  panel.append(head);
+  if (tabs.length) panel.append(tabBar);
+  panel.append(list);
   backdrop.append(panel);
 
   /** Closes the overlay; set once it is on the page, since the buttons made before then close it too. */
@@ -116,42 +159,65 @@ export function openCards(title: string, cards: Card[], toggles: Toggle[] = [], 
     return input;
   });
 
-  for (const card of cards) {
-    const { pick } = card;
-    const border = card.marked ? ACCENT : LINE;
-    const look = `display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:8px;background:${INPUT_BG};border:2px solid ${border}`;
-    // a card with one choice is a button as a whole, so that it is focusable and Enter and Space work as they do for any button
-    const box = pick ? el("button", `${look};width:100%;min-height:44px;text-align:left;color:inherit;font:inherit;cursor:pointer`) : el("div", look);
-    if (pick) {
-      box.onpointerenter = () => (box.style.background = HOVER_BG);
-      box.onpointerleave = () => (box.style.background = INPUT_BG);
-      box.onpointerdown = () => (box.style.background = PRESSED_BG);
-      box.onpointerup = () => (box.style.background = HOVER_BG);
-      box.onclick = () => {
-        const on = boxes.map((b) => b.checked);
-        close();
-        pick(on);
-      };
-    }
-    const name = el("span", "display:flex;gap:8px;align-items:baseline");
-    name.append(el("span", "font-weight:bold;font-size:18px", card.title));
-    if (card.tag) name.append(el("span", `font-size:14px;color:${ACCENT}`, card.tag));
-    box.append(name, el(pick ? "span" : "div", `color:${MUTED};font-size:16px`, card.description));
-    if (!pick && card.actions?.length) {
-      const buttons = el("div", "display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px");
-      for (const action of card.actions) {
-        const button = el("button", `min-height:44px;padding:0 16px;border:0;border-radius:8px;background:${action.color ?? ACCENT};color:#fff;font:16px sans-serif;cursor:pointer`, action.label);
-        button.onclick = () => {
+  /** What the cards put on the page, so that choosing another tab can take it away */
+  let shown: HTMLElement[] = [];
+  /** Put the cards of the tab shown on the page, with a heading where the group changes. */
+  function render() {
+    for (const node of shown) node.remove();
+    shown = [];
+    tabButtons.forEach((b, i) => {
+      b.style.background = tabs[i] === tab ? ACCENT : QUIET_BUTTON;
+      b.setAttribute("aria-selected", String(tabs[i] === tab));
+    });
+    list.scrollTop = 0;
+    let group: string | undefined;
+    for (const card of cards.filter((c) => c.tab === undefined || c.tab === tab)) {
+      const { pick } = card;
+      if (card.group !== undefined && card.group !== group) {
+        add(el("div", `${wide ? "grid-column:1/-1;" : ""}margin-top:8px;padding:4px 4px 2px;border-bottom:1px solid ${LINE};color:${MUTED};font-size:14px;font-weight:bold;text-transform:uppercase;letter-spacing:.06em`, card.group));
+      }
+      group = card.group;
+      const border = card.marked ? ACCENT : LINE;
+      const look = `display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:8px;background:${INPUT_BG};border:2px solid ${border}`;
+      // a card with one choice is a button as a whole, so that it is focusable and Enter and Space work as they do for any button
+      const box = pick ? el("button", `${look};width:100%;min-height:44px;text-align:left;color:inherit;font:inherit;cursor:pointer`) : el("div", look);
+      if (pick) {
+        box.onpointerenter = () => (box.style.background = HOVER_BG);
+        box.onpointerleave = () => (box.style.background = INPUT_BG);
+        box.onpointerdown = () => (box.style.background = PRESSED_BG);
+        box.onpointerup = () => (box.style.background = HOVER_BG);
+        box.onclick = () => {
           const on = boxes.map((b) => b.checked);
           close();
-          action.run(on);
+          pick(on);
         };
-        buttons.append(button);
       }
-      box.append(buttons);
+      const name = el("span", "display:flex;gap:8px;align-items:baseline");
+      name.append(el("span", "font-weight:bold;font-size:18px", card.title));
+      if (card.tag) name.append(el("span", `font-size:14px;color:${ACCENT}`, card.tag));
+      box.append(name, el(pick ? "span" : "div", `color:${MUTED};font-size:16px`, card.description));
+      if (!pick && card.actions?.length) {
+        const buttons = el("div", "display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px");
+        for (const action of card.actions) {
+          const button = el("button", `min-height:44px;padding:0 16px;border:0;border-radius:8px;background:${action.color ?? ACCENT};color:#fff;font:16px sans-serif;cursor:pointer`, action.label);
+          button.onclick = () => {
+            const on = boxes.map((b) => b.checked);
+            close();
+            action.run(on);
+          };
+          buttons.append(button);
+        }
+        box.append(buttons);
+      }
+      add(box);
     }
-    list.append(box);
   }
+  /** Put one node on the page as one of the cards' own. */
+  function add(node: HTMLElement) {
+    list.append(node);
+    shown.push(node);
+  }
+  render();
 
   // clicks and keys do not reach the editor underneath
   for (const type of ["pointerdown", "pointerup", "wheel", "touchstart"]) backdrop.addEventListener(type, (e) => e.stopPropagation());

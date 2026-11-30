@@ -63,6 +63,40 @@ describe("what an overlay shows", () => {
     for (const shown of ["Choose one", "First", "the first card", "Second", "the second card", "current"]) expect(text).toContain(shown);
   });
 
+  test("a heading is drawn above the first card of each group, and not again for a card in the same group", () => {
+    const grouped = cards([]).map((c, i) => ({ ...c, group: i < 2 ? "Early" : "Late" }));
+    openCards("Choose one", [...grouped, { title: "Third", description: "the third card", group: "Late" }, { title: "Fourth", description: "no group", pick: () => {} }]);
+    const text = document.body.textContent ?? "";
+    expect(text.match(/Early/gi)).toHaveLength(1);
+    expect(text.match(/Late/gi)).toHaveLength(1);
+    expect(text.indexOf("Early")).toBeLessThan(text.indexOf("First"));
+  });
+
+  test("with tabs, only the chosen tab's cards show, and choosing another tab shows its cards", () => {
+    const seen: string[] = [];
+    openCards("Choose one", [{ title: "Apple", description: "a", tab: "Fruit", pick: () => {} }, { title: "Beet", description: "b", tab: "Roots", pick: () => {} }, { title: "Pear", description: "c", tab: "Fruit", pick: () => {} }], [], { tab: "Fruit", onTab: (t) => seen.push(t) });
+    expect(button("Fruit")).toBeDefined();
+    let text = document.body.textContent ?? "";
+    expect(text).toContain("Apple");
+    expect(text).toContain("Pear");
+    expect(text).not.toContain("Beet");
+    button("Roots")!.click();
+    text = document.body.textContent ?? "";
+    expect(text).toContain("Beet");
+    expect(text).not.toContain("Apple");
+    expect(seen).toEqual(["Roots"]);
+  });
+
+  test("a tab that is asked for but does not exist falls back to the first, and cards without tabs get no tab bar", () => {
+    openCards("Choose one", [{ title: "Apple", description: "a", tab: "Fruit", pick: () => {} }, { title: "Beet", description: "b", tab: "Roots", pick: () => {} }], [], { tab: "Nope" });
+    expect(document.body.textContent).toContain("Apple");
+    expect(document.body.textContent).not.toContain("Beet");
+    button("Close")!.click();
+    document.body.replaceChildren();
+    openCards("Choose one", cards([]));
+    expect(document.querySelectorAll("[role=tab]")).toHaveLength(0);
+  });
+
   test("each card has a button for each of its actions, plus one Close button", () => {
     openCards("Choose one", cards([]));
     expect(document.querySelectorAll("button")).toHaveLength(1 + 1 + 2);

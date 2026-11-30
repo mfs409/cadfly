@@ -1,3 +1,4 @@
+import { exampleSection, exampleTab } from "../examples";
 import type { Example } from "../examples/types";
 import { addProgram } from "../language/edit";
 import type { StlFiles } from "../language/files";
@@ -38,6 +39,10 @@ export interface ExampleCard {
   name: string;
   /** What the example shows */
   description: string;
+  /** The tab of the list it is under, if it has one */
+  tab?: string;
+  /** The heading of the section of the list it is under, if it has one */
+  section?: string;
 }
 
 /**
@@ -48,7 +53,7 @@ export interface ExampleCard {
  * @param mode The mode in force.
  */
 export function exampleCards(examples: readonly Example[], mode: ModeSpec | undefined): ExampleCard[] {
-  return examples.filter((e) => !hiddenKindsUsed(e.program, mode).length).map((e) => ({ id: e.id, name: e.name, description: e.description }));
+  return examples.filter((e) => !hiddenKindsUsed(e.program, mode).length).map((e) => ({ id: e.id, name: e.name, description: e.description, tab: exampleTab(e.id), section: exampleSection(e.id) }));
 }
 
 /** What adding an example came to: the new program and what to tell the person, or why it was refused */

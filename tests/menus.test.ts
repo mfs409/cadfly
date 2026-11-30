@@ -38,6 +38,31 @@ describe("the list of examples", () => {
     expect(before).toHaveLength(EXAMPLES.length);
   });
 
+  test("every example is under a section heading, and an example stays in the section it begins", () => {
+    const cards = exampleCards(EXAMPLES, undefined);
+    expect(cards.every((c) => c.section)).toBe(true);
+    // a section is one stretch of the list: its heading is not repeated further down
+    const headings = cards.map((c) => c.section).filter((s, i, all) => s !== all[i - 1]);
+    expect(new Set(headings).size).toBe(headings.length);
+    expect(cards.find((c) => c.id === "hinge")!.section).toBe("Hinges");
+  });
+
+  test("every example is under a tab, each tab is one stretch of the list, and a tab holds whole sections", () => {
+    const cards = exampleCards(EXAMPLES, undefined);
+    expect(cards.every((c) => c.tab)).toBe(true);
+    const tabs = cards.map((c) => c.tab).filter((t, i, all) => t !== all[i - 1]);
+    expect(new Set(tabs).size).toBe(tabs.length);
+    // a section is never split between two tabs
+    for (const section of new Set(cards.map((c) => c.section))) expect(new Set(cards.filter((c) => c.section === section).map((c) => c.tab)).size, section).toBe(1);
+    expect(cards.find((c) => c.id === "hinge")!.tab).toBe("Joints");
+  });
+
+  test("a mode that hides some examples leaves out the headings of sections with nothing left", () => {
+    const first = exampleCards(EXAMPLES, modeByName("First steps"));
+    expect(first.length).toBeLessThan(EXAMPLES.length);
+    expect(first[0].section).toBe("Getting started");
+  });
+
   test("each card says what the example shows", () => {
     const card = exampleCards(EXAMPLES, undefined).find((c) => c.id === "hinge")!;
     expect(card).toMatchObject({ name: "Hinge", description: exampleById("hinge")!.description });
