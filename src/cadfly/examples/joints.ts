@@ -1,4 +1,5 @@
 import { BUILD } from "../language/types";
+import { tagScript } from "./clearanceTag";
 import type { ExampleSpec } from "./types";
 
 /**
@@ -735,59 +736,94 @@ export const ballJoint: ExampleSpec = {
 };
 
 /**
- * The "Ball and socket" example: the two halves of a ball joint as separate
- * parts, to be pushed together. Slits cut the socket's rim into four flaps
- * that bend apart to let the ball in. `ball_part` makes the ball with its
- * foot, and `socket_part` makes the socket; both take the x they stand at.
+ * The "Ball and socket" example: the two halves of a ball joint, printed apart
+ * and pushed together, laid out to find the gap that fits your printer. The bed
+ * holds one ball part and four sockets, whose gap (the room between ball and
+ * cavity) is `gap_min` for the first and `gap_step` more for each next one, and
+ * the sockets have one to four pits in their bottoms to say which is which.
+ * Print it, try the ball in each socket, and use the gap that pushes in with a
+ * click and turns freely. The socket's opening is a little narrower than the
+ * ball and widens upward as a cone, so the neck leans on the cavity's rim and
+ * can tilt far, and six slits make flaps that bend outward to let the ball in.
+ * `ball_part` makes the ball with its neck and foot, `socket_part` makes a
+ * socket, and `tag` makes the pits. Each takes everything it needs as inputs, so
+ * they can be used in other projects.
  */
 export const ballAndSocket: ExampleSpec = {
   id: "ball-and-socket",
   name: "Ball and socket",
-  description: "The two halves of a ball joint as separate parts: slits let the socket's rim flex so the ball snaps in.",
+  description: "A ball and four sockets with gaps 0.1 to 0.4 mm (marked with pits): print it, try each, and keep the gap that fits.",
   scripts: [
     {
       name: BUILD,
       text: `
         set name=r value=6
-        set name=gap value=0.3
-        set name=wall value=2.5
-        # the opening is a little narrower than the ball: the flaps have to bend to
-        # let it in
-        set name=opening value="r * 0.8"
-        set name=neck value=8
-        use name=ball_part values="r, neck, -20"
-        use name=socket_part values="r, gap, wall, opening, 20"
+        set name=neck_r value=2
+        set name=neck value=10
+        # thin walls, so the flaps can bend
+        set name=wall value=2
+        # the slits cut the socket into this many flaps (an even number), each slit_w wide and
+        # running from the top down to slit_depth below the ball's middle
+        set name=slits value=6
+        set name=slit_w value=1
+        set name=slit_depth value=6
+        # the gaps to try: the first socket's, and how much more each next one has
+        set name=gap_min value=0.1
+        set name=gap_step value=0.1
+        # how far apart the sockets are: wide enough for the biggest
+        set name=pitch value="2 * (r + gap_min + 3 * gap_step + wall) + 8"
+        use name=ball_part values="r, neck_r, neck"
+        # the sockets sit in a row beside the ball, each with its pits counting 1, 2, 3, 4
+        repeat times=4 counter=i
+          transform x="pitch * (i + 1)"
+            use name=socket_part values="r, gap_min + gap_step * i, wall, slits, slit_w, slit_depth, i + 1"
       `,
     },
     {
       name: "ball_part",
-      inputs: "r, neck, x",
+      inputs: "r, neck_r, neck",
       text: `
-        # A ball of radius r on a neck neck long, standing on a round foot, with
-        # its middle at x.
+        # A ball of radius r on a neck neck long and neck_r wide, standing on a round foot
+        # (r + 2 wide, 3 high). The ball's middle is r + 2 + neck above the foot's bottom.
         union name="ball part"
-          cylinder name=foot r="r + 2" h=3 x=x
-          cylinder name=neck r=3 h="3 + neck" x=x
-          sphere name=ball r=r x=x z="3 + neck - 1"
+          cylinder name=foot r="r + 2" h=3
+          cylinder name=neck r=neck_r h="3 + neck"
+          sphere name=ball r=r z="3 + neck - 1"
       `,
     },
     {
       name: "socket_part",
-      inputs: "r, gap, wall, opening, x",
+      inputs: "r, gap, wall, slits, slit_w, slit_depth, n",
       text: `
-        # A socket for a ball of radius r, with its middle at x: the cavity is
-        # bigger by gap, the walls are wall thick, and the opening has radius
-        # opening. Two slits cut the rim into four flaps that bend to let the ball in.
+        # A socket for a ball of radius r, standing on its flat bottom with the opening up.
+        # The cavity is bigger than the ball by gap, the walls are wall thick, and slits
+        # slit_w wide (an even number of them) cut from the top down to slit_depth below the
+        # cavity's middle make flaps that bend out to let the ball in. The bottom has n pits
+        # (none if n is 0) that say which socket of a row this is.
         set name=cavity value="r + gap"
-        set name=center value="wall + cavity"
-        set name=tall value="center + cavity + wall"
+        set name=outer value="cavity + wall"
+        # the opening is a little narrower than the ball, so the rim has to bend open to let it in
+        set name=opening value="r * 0.88"
+        # the rim, where the opening meets the cavity, is this high above the cavity's middle
+        set name=rim value="sqrt(cavity * cavity - opening * opening)"
+        # above the rim the opening widens as a cone, 60 degrees from the axis, so the neck
+        # leans on the rim and not on the socket's top edge. The socket ends 1 mm above the rim.
+        set name=spread value="tan(60)"
+        set name=mouth value="opening + spread"
         subtract name="socket part"
-          cylinder r="cavity + wall" h=tall x=x
-          sphere r=cavity x=x z="center - cavity"
-          cylinder name=opening r=opening h="tall - center + 1" x=x z=center
-          box name=slit w=1.2 d="2 * (cavity + wall) + 2" h="tall - center + 1" x=x z=center
-          box name=slit w="2 * (cavity + wall) + 2" d=1.2 h="tall - center + 1" x=x z=center
+          union name=outside
+            cylinder name=lower r=outer h=outer
+            cylinder name=taper r=outer top="min(outer, mouth + 0.8)" h="rim + 1" z=outer
+          sphere name=cavity r=cavity z=wall
+          # the cone starts a little below the rim, narrower, inside the cavity
+          cylinder name=cone r="opening - 0.3 * spread" top="mouth + spread" h=2.3 z="outer + rim - 0.3"
+          # each box makes two slits, on opposite sides, and the first is turned off the axes
+          repeat times="slits / 2" counter=i
+            transform rz="15 + 360 / slits * i"
+              box name=slit w="2 * outer + 2" d=slit_w h="slit_depth + rim + 3" z="outer - slit_depth"
+          use name=tag values=n
       `,
     },
+    tagScript,
   ],
 };

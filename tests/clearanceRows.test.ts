@@ -3,6 +3,7 @@ import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
+import { ballStudMount, cSocketBallJoint, limitedBallJoint } from "../src/cadfly/examples/ballJoints";
 import { snapInPinHinge } from "../src/cadfly/examples/hinges";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
@@ -42,6 +43,9 @@ interface Case {
 }
 
 const CASES: Case[] = [
+  { spec: ballStudMount, clearance: "gap", step: "gap_step", base: 0.3, stepValue: 0.1, dependent: ["socket_part"], shared: "stud_part", pose: { flex: "3", tilt: "20", apart: "10" } },
+  { spec: limitedBallJoint, clearance: "gap", step: "gap_step", base: 0.3, stepValue: 0.1, dependent: ["socket_part"], shared: "stud_part", pose: { flex: "3", tilt: "20", apart: "10" } },
+  { spec: cSocketBallJoint, clearance: "gap", step: "gap_step", base: 0.3, stepValue: 0.1, dependent: ["socket_part"], shared: "stud_part", pose: { flex: "3", tilt: "20", slide: "9" } },
   { spec: snapInPinHinge, clearance: "fit", step: "fit_step", base: 0.15, stepValue: 0.1, dependent: ["fixed leaf", "moving leaf"], shared: "pin", pose: { apart: "10", open: "50" } },
 ];
 

@@ -1,5 +1,6 @@
 import { readExample } from "./read";
 import type { Example, ExampleSpec } from "./types";
+import * as ballJoints from "./ballJoints";
 import * as basics from "./basics";
 import * as carpentry from "./carpentry";
 import * as couplings from "./couplings";
@@ -145,6 +146,9 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
           "swivel",
           "ball-joint",
           "ball-and-socket",
+          "ball-stud-mount",
+          "limited-ball-joint",
+          "c-socket-ball-joint",
         ],
       },
     ],
@@ -271,7 +275,7 @@ export function exampleSection(id: string): string | undefined {
 
 /** Every example as it is written, by id. */
 const WRITTEN = new Map<string, ExampleSpec>(
-  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints), ...Object.values(gears), ...Object.values(linkages), ...Object.values(mechanisms), ...Object.values(gears2), ...Object.values(fasteners), ...Object.values(carpentry), ...Object.values(motion), ...Object.values(couplings), ...Object.values(hinges)].map((spec) => [spec.id, spec]),
+  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints), ...Object.values(gears), ...Object.values(linkages), ...Object.values(mechanisms), ...Object.values(gears2), ...Object.values(fasteners), ...Object.values(carpentry), ...Object.values(motion), ...Object.values(couplings), ...Object.values(ballJoints), ...Object.values(hinges)].map((spec) => [spec.id, spec]),
 );
 if (WRITTEN.size !== ORDER.length || ORDER.some((id) => !WRITTEN.has(id))) throw new Error("the order of the examples and the examples written do not match");
 
