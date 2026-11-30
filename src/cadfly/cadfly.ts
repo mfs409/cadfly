@@ -46,7 +46,10 @@ class Config implements JetLagGameConfig {
 function builder() {
   stage.backgroundColor = "#1b2338";
   const engine = createShapeEngine();
-  const view = createView3d();
+  const view = createView3d({
+    highlightOverlaps: () => runner.highlightOverlaps(),
+    setHighlightOverlaps: (on) => runner.setHighlightOverlaps(on),
+  });
   /** The block editor, made last: the parts above draw it again when something changes. */
   let editor: ReturnType<typeof createEditor> | undefined;
   /** The assistant bar, which sits under the 3D view: it is made after the parts that place it. */

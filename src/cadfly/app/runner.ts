@@ -58,6 +58,10 @@ export interface Runner {
   problem(): Problem | undefined;
   /** Has a build been going for a moment? */
   slow(): boolean;
+  /** Are the solids that overlap an earlier one being marked (red)? Off to begin with. */
+  highlightOverlaps(): boolean;
+  /** Toggle the marking of overlapping solids */
+  setHighlightOverlaps(on: boolean): void;
   /**
    * Ask the engine for the Google fonts a program uses that it has not been
    * asked for yet. The program is built again as each arrives.
@@ -79,6 +83,8 @@ export function createRunner(host: RunnerHost): Runner {
   let lastBuildProgram: Program | undefined;
   let lastShapes: RunSnapshot | undefined;
   let problem: Problem | undefined;
+  /** Are overlapping solids marked? */
+  let highlight = false;
   /** The timer that waits a moment for more changes before the program is built. */
   let debounceTimer = 0;
   /** The timer that says a build has gone on for a moment. */
@@ -140,7 +146,7 @@ export function createRunner(host: RunnerHost): Runner {
   function startBuild() {
     const built = host.program();
     engine
-      .run(built, host.files())
+      .run(built, host.files(), "view", false, highlight)
       .then(
         (result) => finish(result, built),
         (e) => {
@@ -182,6 +188,12 @@ export function createRunner(host: RunnerHost): Runner {
     lastShapes: () => lastShapes,
     problem: () => problem,
     slow: () => state.slow,
+    highlightOverlaps: () => highlight,
+    setHighlightOverlaps(on) {
+      if (on === highlight) return;
+      highlight = on;
+      want();
+    },
     requestFonts,
   };
 }

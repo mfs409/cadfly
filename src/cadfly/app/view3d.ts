@@ -43,10 +43,20 @@ export interface View3d {
   place(bar: HTMLElement | undefined, barHeight: number, toast: HTMLElement | undefined): void;
 }
 
+/** What the 3D view's Test menu does besides showing the result. */
+export interface TestActions {
+  /** Are solids that overlap an earlier one marked red? */
+  highlightOverlaps(): boolean;
+  /** Mark them, or stop marking them (the program is built again) */
+  setHighlightOverlaps(on: boolean): void;
+}
+
 /**
  * Make the 3D view. It is added to the page, and it is placed by `place`.
+ *
+ * @param test What the Test menu does.
  */
-export function createView3d(): View3d {
+export function createView3d(test: TestActions): View3d {
   // the page is exactly the window: the canvas, the 3D view and the assistant's bar are all placed over it, so it never scrolls
   document.documentElement.style.overflow = "hidden";
   document.body.style.overflow = "hidden";
@@ -62,6 +72,34 @@ export function createView3d(): View3d {
   fitButton.title = "Frame the whole model in the view";
   fitButton.onclick = () => viewer.fitToView();
   holder.appendChild(fitButton);
+  const buttonCss = "border:1px solid #3a4a70;border-radius:8px;background:#1d2a44;color:#d8e2f5;font:14px sans-serif;cursor:pointer;box-shadow:0 4px 14px #0008";
+  /** "Test" opens a menu of ways to look at the design (none of them changes it) */
+  const testButton = el("button", `position:absolute;right:66px;bottom:10px;padding:5px 12px;${buttonCss}`, "Test ▾");
+  testButton.title = "Look for overlaps (the program is not changed)";
+  const testMenu = el("div", `position:absolute;right:66px;bottom:48px;padding:8px 10px;min-width:210px;display:none;${buttonCss};cursor:default`);
+  const highlight = el("input");
+  highlight.type = "checkbox";
+  const highlightLabel = el("label", "display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer");
+  highlightLabel.title = "Draw a solid red where it overlaps an earlier one. Many designs overlap on purpose, so this is off until you ask.";
+  highlightLabel.append(highlight, "Highlight overlaps");
+  highlight.onchange = () => test.setHighlightOverlaps(highlight.checked);
+  testMenu.append(highlightLabel);
+  /** Close the menu when something else on the page is pressed. */
+  const outside = (e: Event) => {
+    if (!testMenu.contains(e.target as Node) && e.target !== testButton) closeMenu();
+  };
+  /** Hide the menu. */
+  function closeMenu() {
+    testMenu.style.display = "none";
+    document.removeEventListener("pointerdown", outside, true);
+  }
+  testButton.onclick = () => {
+    if (testMenu.style.display !== "none") return closeMenu();
+    highlight.checked = test.highlightOverlaps();
+    testMenu.style.display = "";
+    document.addEventListener("pointerdown", outside, true);
+  };
+  holder.append(testButton, testMenu);
   createGizmo(viewer);
   /**
    * Has the view been framed around the current model? It is framed once, when

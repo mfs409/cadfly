@@ -62,8 +62,10 @@ export interface ShapeEngine {
    * @param files The project's STL files.
    * @param purpose What the run is for. Default: `view`.
    * @param withHidden Also give the hidden shapes, in the snapshot's `hidden`.
+   * @param checkOverlaps Mark the solids that overlap an earlier one (the
+   *                      snapshot's shapes then say which).
    */
-  run(program: Program, files: StlFiles, purpose?: RunPurpose, withHidden?: boolean): Promise<RunSnapshot>;
+  run(program: Program, files: StlFiles, purpose?: RunPurpose, withHidden?: boolean, checkOverlaps?: boolean): Promise<RunSnapshot>;
   /** Ask the engine to fetch a Google font; resolves when it is in (or has failed, which the text block then says) */
   loadGoogleFont(input: string): Promise<void>;
   /**
@@ -92,6 +94,7 @@ interface PendingRun {
   files: StlFiles;
   purpose: RunPurpose;
   withHidden: boolean;
+  checkOverlaps: boolean;
   resolve: (snapshot: RunSnapshot) => void;
   reject: (why: RunStopped) => void;
 }
@@ -149,10 +152,10 @@ class WorkerEngine implements ShapeEngine {
     return this.failed;
   }
 
-  run(program: Program, files: StlFiles, purpose: RunPurpose = "view", withHidden = false): Promise<RunSnapshot> {
+  run(program: Program, files: StlFiles, purpose: RunPurpose = "view", withHidden = false, checkOverlaps = false): Promise<RunSnapshot> {
     return new Promise<RunSnapshot>((resolve, reject) => {
       if (this.failed) return reject(new RunStopped("failed", this.failed));
-      this.queue.push({ id: this.nextId++, program, files, purpose, withHidden, resolve, reject });
+      this.queue.push({ id: this.nextId++, program, files, purpose, withHidden, checkOverlaps, resolve, reject });
       this.pump();
     });
   }
@@ -277,7 +280,7 @@ class WorkerEngine implements ShapeEngine {
     this.building = run;
     this.startedAt = Date.now();
     this.runTimer = window.setTimeout(() => this.timedOut(run), TIME_LIMIT);
-    this.worker.postMessage({ type: "run", id: run.id, program: run.program, ...(needed ? { files: run.files } : {}), ...(run.withHidden ? { withHidden: true as const } : {}) } satisfies ToWorker);
+    this.worker.postMessage({ type: "run", id: run.id, program: run.program, ...(needed ? { files: run.files } : {}), ...(run.withHidden ? { withHidden: true as const } : {}), ...(run.checkOverlaps ? { checkOverlaps: true as const } : {}) } satisfies ToWorker);
   }
 
   /**

@@ -439,3 +439,12 @@ describe("restarting", () => {
     expect(settled).toBe(true); // nothing new to wait for
   });
 });
+
+describe("the overlap check", () => {
+  test("is asked of the worker only when a run wants it", async () => {
+    const engine = createShapeEngine();
+    await engine.run([], {});
+    await engine.run([], {}, "view", false, true);
+    expect(FakeWorker.all[0].runs().map((m) => m.checkOverlaps)).toEqual([undefined, true]);
+  });
+});

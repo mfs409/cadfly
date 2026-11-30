@@ -1,5 +1,6 @@
 import type { Flat, Kernel, Solid } from "../geometry/kernel";
 import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";
+import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
 import { RESERVED } from "../geometry/expr";
 import { MAX_BUILT_BLOCKS, commandById } from "./commands";
 import { allBlocks } from "./program";
@@ -36,6 +37,11 @@ export interface ShownShape {
    * the export or the shapes' sizes
    */
   preview?: boolean;
+  /**
+   * If the clearance check found this shape inside an earlier shape, then this
+   * is the name of the overlapping shape, so it can be drawn in red.
+   */
+  clash?: string;
   /**
    * Only the outline is drawn (the pieces a flat shape is put together from,
    * one above another): not a shape of its own
@@ -79,6 +85,23 @@ export interface RunResult {
   measurements: Record<string, Record<string, number>>;
   /** The first thing that went wrong, if anything did */
   problem?: Problem;
+}
+
+/**
+ * The overlap check: mark each solid that overlaps one before it. The check is
+ * cheap for shapes that are far apart (their boxes are compared first). A shape
+ * is marked once, with the name of the first shape it overlaps.
+ *
+ * @param kernel The kernel to intersect with.
+ * @param shapes The shapes at the top of the program, in order. Flat shapes,
+ *               sketches and outline pieces are not checked.
+ */
+function markClashes(kernel: Kernel, shapes: ShownShape[]) {
+  const solids = shapes.filter((s) => !s.flat && !s.preview && !s.piece);
+  solids.forEach((later, i) => {
+    const earlier = solids.slice(0, i).find((e) => overlapVolume(kernel, e.solid, later.solid) > OVERLAP_VOLUME);
+    if (earlier) later.clash = earlier.name;
+  });
 }
 
 /**
@@ -270,8 +293,12 @@ function runGlobals(env: Env, program: Program) {
  * @param files The STL files the project carries, by name, for import blocks.
  * @param withHidden Also merge the hidden shapes with the others
  *                   (`combinedWithHidden`), for an export that includes them.
+ * @param checkOverlaps Mark each solid at the top of the program that overlaps
+ *                      an earlier one (`ShownShape.clash`). It only changes how
+ *                      the shapes are shown: what is built and exported is the
+ *                      same.
  */
-export function runProgram(kernel: Kernel, program: Program, files: StlFiles = {}, withHidden = false): RunResult {
+export function runProgram(kernel: Kernel, program: Program, files: StlFiles = {}, withHidden = false, checkOverlaps = false): RunResult {
   const env = new Env(kernel);
   env.files = files;
   env.buildBlocks = (blocks) => buildAll(env, blocks);
@@ -337,6 +364,7 @@ export function runProgram(kernel: Kernel, program: Program, files: StlFiles = {
   for (const o of env.overlays) {
     if (o.kind === "sketch") showWithPieces({ id: o.blockId, name: "sketch", solid: o.solid, preview: true }, o.pieces);
   }
+  if (checkOverlaps) markClashes(kernel, shapes);
   let combined: Solid | null = null;
   let combinedWithHidden: Solid | null = null;
   let flat: Flat | null = null;

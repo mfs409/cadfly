@@ -28,6 +28,17 @@ async function handle(kernel: Kernel | Promise<Kernel>, state: WorkerState, m: T
 }
 
 describe("a run", () => {
+  test("marks overlapping solids only when asked to", async () => {
+    const two: Program = [{ id: "s1", name: "build", blocks: [{ id: "b1", kind: "box", args: { w: "10", d: "10", h: "10" } }, { id: "b2", kind: "box", args: { w: "10", d: "10", h: "10", x: "5" } }] }];
+    const flags = async (m: Partial<Extract<ToWorker, { type: "run" }>>) => {
+      const answer = (await handle(k, { files: {} }, { type: "run", id: 1, program: two, ...m }))[0].message;
+      if (answer.type !== "ran") throw new Error("not answered");
+      return answer.result.shapes.map((s) => s.clash !== undefined);
+    };
+    expect(await flags({})).toEqual([false, false]);
+    expect(await flags({ checkOverlaps: true })).toEqual([false, true]);
+  });
+
   test("is built and answered with a snapshot, whose buffers are handed over", async () => {
     const posted = await handle(k, { files: {} }, { type: "run", id: 7, program: boxProgram() });
     expect(posted).toHaveLength(1);

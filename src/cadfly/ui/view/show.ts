@@ -20,7 +20,9 @@ export function readoutText(r: RunSnapshot): string | undefined {
   const count = `${shapes} shape${shapes === 1 ? "" : "s"}\n`;
   const box = r.combined;
   const flat = r.flat;
-  if (box) return `${count}size  ${oneDecimal(box.max[0] - box.min[0])} x ${oneDecimal(box.max[1] - box.min[1])} x ${oneDecimal(box.max[2] - box.min[2])} mm\nvolume  ${oneDecimal(box.volume)} mm3`;
+  // one line for each shape the clearance check found inside another
+  const clashes = r.shapes.filter((s) => s.clash !== undefined).map((s) => `${s.name} overlaps ${s.clash}\n`).join("");
+  if (box) return `${count}${clashes}size  ${oneDecimal(box.max[0] - box.min[0])} x ${oneDecimal(box.max[1] - box.min[1])} x ${oneDecimal(box.max[2] - box.min[2])} mm\nvolume  ${oneDecimal(box.volume)} mm3`;
   if (flat) return `${count}flat  ${oneDecimal(flat.max[0] - flat.min[0])} x ${oneDecimal(flat.max[1] - flat.min[1])} mm\narea  ${oneDecimal(flat.area)} mm2`;
   return undefined;
 }

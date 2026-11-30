@@ -33,6 +33,11 @@ export interface RunSnapshot {
      * together from (it is not a shape of its own)
      */
     linesOnly?: true;
+    /**
+     * If the clearance check found this shape inside an earlier shape, then
+     * this is the name of the overlapping shape, so it can be drawn in red.
+     */
+    clash?: string;
   }[];
   /** The solids merged, which is what an export writes */
   combined: {
@@ -97,7 +102,7 @@ export function snapshotOf(r: RunResult, withHidden = false): RunSnapshot {
   const box = r.combined?.bounds();
   const same = r.combined ? r.shapes.findIndex((s) => s.solid === r.combined && !s.piece && !s.preview && !s.flat) : -1;
   return {
-    shapes: r.shapes.map((s) => ({ id: s.id, name: s.name, mesh: s.solid.mesh(), ...(s.flat || s.preview || s.piece ? { outline: true as const } : {}), ...(s.piece ? { linesOnly: true as const } : {}) })),
+    shapes: r.shapes.map((s) => ({ id: s.id, name: s.name, mesh: s.solid.mesh(), ...(s.flat || s.preview || s.piece ? { outline: true as const } : {}), ...(s.piece ? { linesOnly: true as const } : {}), ...(s.clash !== undefined ? { clash: s.clash } : {}) })),
     combined: r.combined && box ? { ...(same >= 0 ? { shape: same } : { mesh: r.combined.mesh() }), min: box.min, max: box.max, volume: r.combined.volume() } : null,
     flat: r.flat && flat ? { min: flat.min, max: flat.max, area: r.flat.area() } : null,
     ...(withHidden ? { hidden: { shapes: r.hiddenShapes.map((s) => ({ id: s.id, name: s.name, mesh: s.solid.mesh() })), combined: r.combinedWithHidden ? r.combinedWithHidden.mesh() : null } } : {}),

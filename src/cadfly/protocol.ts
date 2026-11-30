@@ -16,10 +16,12 @@ import type { RunSnapshot } from "./snapshot";
  * for every run would cost more than a quick run. The worker keeps the files
  * of the last run that had any, and uses them for the runs that have none.
  *
+ * A run with `checkOverlaps` marks the solids that overlap an earlier one.
+ *
  * A run with `withHidden` also answers with the hidden shapes, for an export
  * that includes them. Other runs leave them out, so they cost nothing.
  */
-export type ToWorker = { type: "run"; id: number; program: Program; files?: StlFiles; withHidden?: true } | { type: "font"; id: number; input: string };
+export type ToWorker = { type: "run"; id: number; program: Program; files?: StlFiles; withHidden?: true; checkOverlaps?: true } | { type: "font"; id: number; input: string };
 
 /**
  * A step of the engine's start-up that has been reached: the worker's script is

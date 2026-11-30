@@ -33,6 +33,11 @@ export interface ShapeDisplay {
    * together from several, so that a piece inside another can be seen
    */
   linesOnly?: boolean;
+  /**
+   * If the clearance check found this shape inside an earlier shape, then this
+   * is the name of the overlapping shape, so it can be drawn in red.
+   */
+  clash?: string;
 }
 
 /** A corner of a solid, to mark in the world with a dot and its number */
@@ -109,8 +114,13 @@ const FIT_MARGIN = 1.1;
 
 // ---- the shapes ----
 
-/** The colors given to shapes, in turn */
-const PALETTE = [0x4a90d9, 0x5fb36b, 0xe0a040, 0xa874d0, 0xdf6a6a, 0x45b5b5];
+/**
+ * The colors given to shapes, in turn. None is red: red is kept for a shape
+ * that overlaps another (`CLASH_COLOR`).
+ */
+const PALETTE = [0x4a90d9, 0x5fb36b, 0xe0a040, 0xa874d0, 0xc4b84a, 0x45b5b5];
+/** The color of a shape that overlaps another */
+const CLASH_COLOR = 0xe53935;
 /**
  * Normals are smoothed across an edge whose faces meet at less than this angle
  * (radians), so curves look round and a pyramid's edges stay sharp
@@ -612,7 +622,7 @@ export class Viewer {
         this.model.add(lines);
         continue;
       }
-      const material = new THREE.MeshStandardMaterial({ color: PALETTE[color++ % PALETTE.length], metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
+      const material = new THREE.MeshStandardMaterial({ color: shape.clash === undefined ? PALETTE[color++ % PALETTE.length] : CLASH_COLOR, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
       const geometry = shadedGeometry(shape.mesh);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, EDGE_ANGLE), new THREE.LineBasicMaterial({ color: shape.outline ? SKETCH_EDGE_COLOR : EDGE_COLOR }));
       this.model.add(new THREE.Mesh(geometry, material), edges);

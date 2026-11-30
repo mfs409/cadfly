@@ -69,7 +69,7 @@ export async function handleMessage(kernel: Kernel | Promise<Kernel>, state: Wor
       post({ type: "fonted", id: m.id });
     } else {
       try {
-        const result = snapshotOf(runProgram(k, m.program, state.files, m.withHidden === true), m.withHidden === true);
+        const result = snapshotOf(runProgram(k, m.program, state.files, m.withHidden === true, m.checkOverlaps === true), m.withHidden === true);
         post({ type: "ran", id: m.id, result }, buffersOf(result));
       } finally {
         k.release(); // the result is plain data now: free the shapes the run made, or the worker's memory grows with every run

@@ -21,6 +21,7 @@ interface Asked {
   program: Program;
   files: StlFiles;
   purpose: RunPurpose;
+  checkOverlaps?: boolean;
   resolve: (r: RunSnapshot) => void;
   reject: (why: RunStopped) => void;
 }
@@ -33,7 +34,7 @@ function fakeEngine() {
   const engine: ShapeEngine = {
     ready: () => true,
     failure: () => "",
-    run: (program, files, purpose = "view") => new Promise<RunSnapshot>((resolve, reject) => asked.push({ program, files, purpose, resolve, reject })),
+    run: (program, files, purpose = "view", _withHidden, checkOverlaps) => new Promise<RunSnapshot>((resolve, reject) => asked.push({ program, files, purpose, checkOverlaps, resolve, reject })),
     loadGoogleFont: () => Promise.resolve(),
     stop: (why = "user") => void stops.push(why),
     busyFor: () => busy,
@@ -211,5 +212,36 @@ describe("a slow build", () => {
     await wait(SLOW_AFTER * 2);
     expect(t.runner.slow()).toBe(false);
     expect(t.log).not.toContain("message");
+  });
+});
+
+describe("marking overlaps", () => {
+  test("is off to begin with, and turning it on builds again with the check", async () => {
+    const t = setup();
+    t.runner.filesReady();
+    t.runner.request();
+    expect(t.runner.highlightOverlaps()).toBe(false);
+    expect(t.asked[0].checkOverlaps).toBe(false);
+    t.asked[0].resolve(result());
+    await wait(0);
+    t.runner.setHighlightOverlaps(true);
+    expect(t.runner.highlightOverlaps()).toBe(true);
+    expect(t.asked[1].checkOverlaps).toBe(true);
+    t.asked[1].resolve(result());
+    await wait(0);
+    t.runner.setHighlightOverlaps(true); // nothing changed
+    await wait(RUN_DELAY);
+    expect(t.asked).toHaveLength(2);
+  });
+
+  test("an edit is built with the check still on", async () => {
+    const t = setup();
+    t.runner.filesReady();
+    t.runner.setHighlightOverlaps(true);
+    t.asked[0].resolve(result());
+    await wait(0);
+    t.change(prog("b"));
+    await wait(RUN_DELAY);
+    expect(t.asked[1].checkOverlaps).toBe(true);
   });
 });
