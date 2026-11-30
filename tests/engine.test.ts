@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { RunStopped, TIME_LIMIT, createFontRequester, createShapeEngine, stoppedProblem } from "../src/cadfly/engine";
+import { RunStopped, TIME_LIMIT, createFontRequester, ShapeEngine, stoppedProblem } from "../src/cadfly/engine";
 import { sameFiles } from "../src/cadfly/language/files";
 import type { Block, Program } from "../src/cadfly/language/types";
 import type { FromWorker, ToWorker } from "../src/cadfly/protocol";
@@ -75,7 +75,7 @@ describe("the files sent to the worker", () => {
   const filesOf = (w: FakeWorker) => w.runs().map((m) => m.files);
 
   test("a run sends the files only when the worker does not have them already", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], filesA);
     await engine.run([], filesA);
     await engine.run([], filesA);
@@ -83,7 +83,7 @@ describe("the files sent to the worker", () => {
   });
 
   test("new files are sent, once", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], filesA);
     await engine.run([], filesB);
     await engine.run([], filesB);
@@ -91,7 +91,7 @@ describe("the files sent to the worker", () => {
   });
 
   test("another object with the same names and the same text is not sent again (undo past a reload makes one)", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], filesA);
     await engine.run([], { ...filesA });
     await engine.run([], { "a.stl": "AAAA" });
@@ -99,14 +99,14 @@ describe("the files sent to the worker", () => {
   });
 
   test("the same names with different text are sent", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], filesA);
     await engine.run([], { "a.stl": "AAAB" });
     expect(filesOf(FakeWorker.all[0])).toEqual([filesA, { "a.stl": "AAAB" }]);
   });
 
   test("going back to an earlier set of files sends it again, since the worker has the later one", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], filesA);
     await engine.run([], filesB);
     await engine.run([], filesA);
@@ -114,7 +114,7 @@ describe("the files sent to the worker", () => {
   });
 
   test("a worker that has been started again has no files, so the next run sends them", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], filesA);
     engine.stop();
     await engine.run([], filesA);
@@ -123,14 +123,14 @@ describe("the files sent to the worker", () => {
   });
 
   test("an empty set of files is sent the first time too (the worker starts with none of its own to rely on)", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], {});
     expect(filesOf(FakeWorker.all[0])).toHaveLength(1);
   });
 
   test("a run that was dropped before it was sent does not count as having sent its files", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const first = engine.run(prog("b1"), filesA, "view");
     const second = engine.run(prog("b2"), filesB, "view"); // waits behind the first
     await settle();
@@ -156,7 +156,7 @@ describe("telling files apart", () => {
 describe("how long a run may take", () => {
   test("a run that is not answered is stopped at the time limit, and the engine starts again", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const run = stoppedWhy(engine.run(prog("b1"), {}));
     await settle();
     await vi.advanceTimersByTimeAsync(TIME_LIMIT - 1);
@@ -170,7 +170,7 @@ describe("how long a run may take", () => {
   });
 
   test("a run that is answered while a font is still being fetched clears its own timer", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await settle();
     void engine.loadGoogleFont("Pacifico").catch(() => undefined); // never answered
     await engine.run(prog("b1"), {});
@@ -182,7 +182,7 @@ describe("how long a run may take", () => {
   });
 
   test("a pending font request does not keep a finished run looking busy, and the next run has a full time limit", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await settle();
     void engine.loadGoogleFont("Pacifico").catch(() => undefined);
     await engine.run(prog("b1"), {});
@@ -199,7 +199,7 @@ describe("how long a run may take", () => {
   test("the time limit starts when the engine starts on the run, not while it is still loading", async () => {
     FakeWorker.autoReady = false;
     FakeWorker.autoAnswer = true;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const done = engine.run(prog("b1"), {});
     await vi.advanceTimersByTimeAsync(15_000);
     FakeWorker.all[0].say({ type: "ready" });
@@ -211,7 +211,7 @@ describe("how long a run may take", () => {
 describe("a worker that says it failed", () => {
   test("a failed run is reported with the worker's words, at once, and the engine goes on", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const bad = stoppedWhy(engine.run(prog("b1"), {}));
     await settle();
     const id = FakeWorker.all[0].runs()[0].id;
@@ -229,7 +229,7 @@ describe("a worker that says it failed", () => {
 
   test("a failure with no request, which is the engine failing to load, is given up on with its reason, and runs say so", async () => {
     FakeWorker.autoReady = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const waiting = stoppedWhy(engine.run(prog("b1"), {}));
     FakeWorker.all[0].say({ type: "failed", message: "the geometry engine (WebAssembly) did not load: bad magic number" });
     const stopped = await waiting;
@@ -243,7 +243,7 @@ describe("a worker that says it failed", () => {
 
   test("an answer the page cannot read ends the run with a reason, and the engine starts again", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const run = stoppedWhy(engine.run(prog("b1"), {}));
     await settle();
     FakeWorker.all[0].onmessageerror?.();
@@ -254,7 +254,7 @@ describe("a worker that says it failed", () => {
 
   test("a worker script that fails to load is given up on with the browser's message", async () => {
     FakeWorker.autoReady = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     FakeWorker.all[0].onerror?.({ message: "SyntaxError: Unexpected token" });
     expect(engine.failure()).toBe("the 3D engine did not start: SyntaxError: Unexpected token");
   });
@@ -263,7 +263,7 @@ describe("a worker that says it failed", () => {
 describe("loading", () => {
   test("a worker that keeps showing signs of life is not given up on, however long it takes in all", async () => {
     FakeWorker.autoReady = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await vi.advanceTimersByTimeAsync(25_000);
     FakeWorker.all[0].say({ type: "progress", stage: "script" });
     await vi.advanceTimersByTimeAsync(25_000);
@@ -278,7 +278,7 @@ describe("loading", () => {
 
   test("a worker that goes quiet for a whole stage is given up on, and the message says how long", async () => {
     FakeWorker.autoReady = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await vi.advanceTimersByTimeAsync(29_999);
     expect(engine.failure()).toBe("");
     await vi.advanceTimersByTimeAsync(1);
@@ -287,7 +287,7 @@ describe("loading", () => {
   });
 
   test("once it is ready, silence is fine", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await settle();
     expect(engine.ready()).toBe(true);
     await vi.advanceTimersByTimeAsync(300_000);
@@ -298,7 +298,7 @@ describe("loading", () => {
 describe("runs go one at a time, in order", () => {
   test("a second run waits until the first is answered", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const first = engine.run(prog("b1"), {});
     const second = engine.run(prog("b2"), {});
     await settle();
@@ -316,7 +316,7 @@ describe("runs go one at a time, in order", () => {
 describe("stopping", () => {
   test("stopping for the user ends everything, the run in progress and the ones waiting", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const a = stoppedWhy(engine.run(prog("b1"), {}, "view"));
     const b = stoppedWhy(engine.run(prog("b2"), {}, "check"));
     await settle();
@@ -328,7 +328,7 @@ describe("stopping", () => {
 
   test("a newer program ends a view run that is being built, and the view runs waiting", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const a = stoppedWhy(engine.run(prog("b1"), {}, "view"));
     const b = stoppedWhy(engine.run(prog("b2"), {}, "view"));
     await settle();
@@ -341,7 +341,7 @@ describe("stopping", () => {
 
   test("a newer program does not end a check run that is being built, and the check finishes", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const check = engine.run(prog("b1"), {}, "check");
     const view = stoppedWhy(engine.run(prog("b2"), {}, "view"));
     await settle();
@@ -355,7 +355,7 @@ describe("stopping", () => {
 
   test("a check run that waits behind a view run that is stopped for a newer program still runs, on the new worker", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const view = stoppedWhy(engine.run(prog("b1"), {}, "view"));
     const check = engine.run(prog("b2"), {}, "check");
     await settle();
@@ -371,7 +371,7 @@ describe("stopping", () => {
 
   test("an export run is not stopped by a newer program, and asks the worker for the hidden shapes only when told to", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const exported = engine.run(prog("b1"), {}, "export", true);
     const view = stoppedWhy(engine.run(prog("b2"), {}, "view"));
     await settle();
@@ -389,7 +389,7 @@ describe("stopping", () => {
 
   test("a run that takes too long ends only itself: the runs that wait go on, on a new worker", async () => {
     FakeWorker.autoAnswer = false;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     const slow = stoppedWhy(engine.run(prog("b1"), {}, "check"));
     const next = engine.run(prog("b2"), {}, "view");
     await settle();
@@ -405,7 +405,7 @@ describe("stopping", () => {
 
 describe("restarting", () => {
   test("everyone who asked is told when the engine starts again, and a listener can be taken away", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     let a = 0;
     let b = 0;
     engine.addRestartListener(() => a++);
@@ -418,7 +418,7 @@ describe("restarting", () => {
 
   test("the fonts a program needs are asked for again after a restart, and the promise says when they are in", async () => {
     FakeWorker.autoAnswer = true;
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await settle();
     let again = 0;
     const request = createFontRequester(engine, () => again++);
@@ -445,7 +445,7 @@ describe("a joint test", () => {
   const swing = { axis: "z" as const, through: [0, 0, 0] as [number, number, number] };
 
   test("is sent to the worker, and settles with the steps the worker says", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await settle();
     const asked = engine.swing([mesh], mesh, swing, 0, 90);
     const sent = FakeWorker.all[0].sent.find((m) => m.type === "swing")!;
@@ -455,7 +455,7 @@ describe("a joint test", () => {
   });
 
   test("is rejected when the worker says it failed, and when the engine is stopped", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await settle();
     const failing = stoppedWhy(engine.swing([mesh], mesh, swing, 0, 90));
     const sent = FakeWorker.all[0].sent.find((m) => m.type === "swing")!;
@@ -469,7 +469,7 @@ describe("a joint test", () => {
 
 describe("the overlap check", () => {
   test("is asked of the worker only when a run wants it", async () => {
-    const engine = createShapeEngine();
+    const engine = new ShapeEngine();
     await engine.run([], {});
     await engine.run([], {}, "view", false, true);
     expect(FakeWorker.all[0].runs().map((m) => m.checkOverlaps)).toEqual([undefined, true]);

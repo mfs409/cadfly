@@ -42,16 +42,6 @@ export interface JointTestHost {
   sweep(stills: MeshData[], moving: MeshData, swing: Swing, from: number, to: number): Promise<SwingStep[]>;
 }
 
-/** The panel. */
-export interface JointTest {
-  /** The page element to put over the view */
-  element: HTMLElement;
-  /** Open the panel for these solids (at least two). Does nothing for fewer. */
-  open(shapes: TestShape[]): void;
-  /** Close the panel, and put everything back where it was */
-  close(): void;
-}
-
 /**
  * The solids of what the view draws that a joint can be made of, with names
  * told apart: a flat shape, a sketch and a piece's outline are not solids, and
@@ -175,62 +165,74 @@ function smallButton(label: string, color = QUIET_BUTTON): HTMLButtonElement {
 }
 
 /**
- * Make the panel. It is hidden until `open`.
- *
- * @param host What it asks of the page.
+ * The joint test panel, hidden until `open`. Its methods use the panel they
+ * are called on, so to hand one to code that calls it on its own, wrap it:
+ * `() => jointTest.close()`.
  */
-export function createJointTest(host: JointTestHost): JointTest {
-  const element = el("div", `position:absolute;left:10px;bottom:10px;z-index:6;box-sizing:border-box;width:400px;max-width:calc(100% - 20px);padding:10px 12px;border-radius:8px;background:#1d2a44;border:1px solid #3a4a70;box-shadow:0 4px 14px #0008;color:#d8e2f5;font:14px/1.4 sans-serif;display:none`);
-  /** What is on show now: the solids, and the last sweep */
-  let shapes: TestShape[] = [];
-  let swept: { steps: SwingStep[]; swing: Swing; index: number } | undefined;
+export class JointTest {
+  /** The page element to put over the view */
+  readonly element: HTMLElement;
+  /** The solids on show now */
+  private shapes: TestShape[] = [];
+  /** The last sweep, while its part is turned on screen */
+  private swept: { steps: SwingStep[]; swing: Swing; index: number } | undefined;
   /** Which sweep is the latest, so an answer that comes late (after a change) is ignored */
-  let sweepNumber = 0;
+  private sweepNumber = 0;
   /** Is the panel open? */
-  let isOpen = false;
+  private isOpen = false;
+
+  /**
+   * Make the panel.
+   *
+   * @param host What it asks of the page.
+   */
+  constructor(private readonly host: JointTestHost) {
+    this.element = el("div", `position:absolute;left:10px;bottom:10px;z-index:6;box-sizing:border-box;width:400px;max-width:calc(100% - 20px);padding:10px 12px;border-radius:8px;background:#1d2a44;border:1px solid #3a4a70;box-shadow:0 4px 14px #0008;color:#d8e2f5;font:14px/1.4 sans-serif;display:none`);
+  }
+
+  /** Open the panel for these solids (at least two). Does nothing for fewer. */
+  open(next: TestShape[]) {
+    if (next.length < 2) return;
+    this.close();
+    this.shapes = next;
+    this.isOpen = true;
+    this.draw();
+  }
+
+  /** Close the panel, and put everything back where it was */
+  close() {
+    this.sweepNumber++;
+    if (this.isOpen) {
+      this.unturn();
+      this.host.showAxis(undefined);
+      this.host.fadeExcept(undefined);
+    }
+    this.isOpen = false;
+    this.element.style.display = "none";
+    this.element.replaceChildren();
+    this.shapes = [];
+  }
 
   /** Put the turned part back. */
-  const unturn = () => {
-    if (swept) host.turn(swept.index, swept.swing, 0, false);
-    swept = undefined;
-  };
-
-  const api: JointTest = {
-    element,
-    open(next) {
-      if (next.length < 2) return;
-      api.close();
-      shapes = next;
-      isOpen = true;
-      draw();
-    },
-    close() {
-      sweepNumber++;
-      if (isOpen) {
-        unturn();
-        host.showAxis(undefined);
-        host.fadeExcept(undefined);
-      }
-      isOpen = false;
-      element.style.display = "none";
-      element.replaceChildren();
-      shapes = [];
-    },
-  };
+  private unturn() {
+    if (this.swept) this.host.turn(this.swept.index, this.swept.swing, 0, false);
+    this.swept = undefined;
+  }
 
   /** Draw the panel for the solids. */
-  function draw() {
+  private draw() {
+    const { host, element } = this;
     element.style.display = "";
     element.replaceChildren();
     const title = el("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px");
     title.appendChild(el("b", "", "Test a joint"));
     const close = smallButton("×");
     close.title = "Close, and put the part back";
-    close.onclick = api.close;
+    close.onclick = () => this.close();
     title.appendChild(close);
 
     const mover = dropDown();
-    shapes.forEach((s, i) => mover.appendChild(new Option(s.name, String(i))));
+    this.shapes.forEach((s, i) => mover.appendChild(new Option(s.name, String(i))));
     const other = dropDown();
     const axisChoice = dropDown();
     for (const a of ["x", "y", "z"]) axisChoice.appendChild(new Option(a, a));
@@ -258,8 +260,8 @@ export function createJointTest(host: JointTestHost): JointTest {
     /** Fill "moves against" with everything but the mover, and everything else. */
     const fillOther = () => {
       other.replaceChildren();
-      shapes.forEach((s, i) => i !== moving() && other.appendChild(new Option(s.name, String(i))));
-      if (shapes.length > 2) other.appendChild(new Option("everything else", EVERYTHING_ELSE));
+      this.shapes.forEach((s, i) => i !== moving() && other.appendChild(new Option(s.name, String(i))));
+      if (this.shapes.length > 2) other.appendChild(new Option("everything else", EVERYTHING_ELSE));
     };
 
     /** What the boxes say, or undefined if they do not say a line and a range. */
@@ -267,14 +269,14 @@ export function createJointTest(host: JointTestHost): JointTest {
 
     /** Show which solids are meant, and where the line is. */
     const showChoice = () => {
-      host.fadeExcept(testedAgainst(shapes, moving(), other.value).plain);
+      host.fadeExcept(testedAgainst(this.shapes, moving(), other.value).plain);
       host.showAxis(reading()?.swing);
     };
 
     /** The choice or the line or the range changed: what was swept is out of date. */
     const changed = () => {
-      sweepNumber++;
-      unturn();
+      this.sweepNumber++;
+      this.unturn();
       sliderRow.style.display = "none";
       result.style.color = MUTED;
       const r = reading();
@@ -286,7 +288,7 @@ export function createJointTest(host: JointTestHost): JointTest {
     /** A different part moves: the line starts in the middle of it. */
     const moverChanged = () => {
       fillOther();
-      const c = centerOf(shapes[moving()].mesh);
+      const c = centerOf(this.shapes[moving()].mesh);
       through.forEach((b, i) => (b.value = String(c[i])));
       changed();
     };
@@ -300,26 +302,26 @@ export function createJointTest(host: JointTestHost): JointTest {
 
     /** Turn the part to the angle the slider is at, and say what is found there. */
     const showStep = () => {
-      const step = swept!.steps[Number(slider.value)];
+      const step = this.swept!.steps[Number(slider.value)];
       where.textContent = `${step.angle}°${step.overlap ? ` overlap ${step.overlap.toFixed(1)} mm³` : ""}`;
       where.style.color = step.overlap ? ERROR_TEXT : GOOD_TEXT;
-      host.turn(swept!.index, swept!.swing, step.angle, step.overlap > 0);
+      host.turn(this.swept!.index, this.swept!.swing, step.angle, step.overlap > 0);
     };
     slider.oninput = showStep;
 
     run.onclick = () => {
       const r = reading();
       if (!r) return;
-      const mine = ++sweepNumber;
+      const mine = ++this.sweepNumber;
       const mover = moving();
-      const stills = testedAgainst(shapes, mover, other.value).stills;
+      const stills = testedAgainst(this.shapes, mover, other.value).stills;
       run.disabled = true;
       result.style.color = MUTED;
       result.textContent = "sweeping...";
-      host.sweep(stills.map((i) => shapes[i].mesh), shapes[mover].mesh, r.swing, r.from, r.to).then(
+      host.sweep(stills.map((i) => this.shapes[i].mesh), this.shapes[mover].mesh, r.swing, r.from, r.to).then(
         (steps) => {
-          if (mine !== sweepNumber) return; // something changed meanwhile
-          swept = { steps, swing: r.swing, index: shapes[mover].index };
+          if (mine !== this.sweepNumber) return; // something changed meanwhile
+          this.swept = { steps, swing: r.swing, index: this.shapes[mover].index };
           run.disabled = false;
           result.style.color = steps.some((s) => s.overlap) ? WARNING_TEXT : GOOD_TEXT;
           result.textContent = describeSweep(steps);
@@ -330,7 +332,7 @@ export function createJointTest(host: JointTestHost): JointTest {
           showStep();
         },
         () => {
-          if (mine !== sweepNumber) return;
+          if (mine !== this.sweepNumber) return;
           run.disabled = false;
           result.style.color = ERROR_TEXT;
           result.textContent = "the sweep was stopped or failed";
@@ -347,6 +349,4 @@ export function createJointTest(host: JointTestHost): JointTest {
     showThrough();
     moverChanged();
   }
-
-  return api;
 }

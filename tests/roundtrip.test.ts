@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { type ProjectHost, createProject } from "../src/cadfly/app/project";
+import { type ProjectHost, Project } from "../src/cadfly/app/project";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import type { Kernel } from "../src/cadfly/geometry/kernel";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
@@ -121,7 +121,7 @@ describe("through the project's undo, redo and stored copy", () => {
 
   test.each(STARTS.flatMap((id) => [4, 5].map((seed) => [id, seed] as const)))("%s with seed %i: every state the project passes through, and the copy it stores, can be opened", (id, seed) => {
     const random = seeded(seed);
-    const project = createProject(quietHost());
+    const project = new Project(quietHost());
     project.change(structuredClone(exampleById(id)!.program) as Program);
     const log: string[] = [`start from ${id}`];
     for (let step = 1; step <= STEPS; step++) {

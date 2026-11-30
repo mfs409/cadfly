@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { type ProjectHost, createProject } from "../src/cadfly/app/project";
+import { type ProjectHost, Project } from "../src/cadfly/app/project";
 import { serializeProject } from "../src/cadfly/language/format";
 import { createEmptyProgram } from "../src/cadfly/language/program";
 import type { Program } from "../src/cadfly/language/types";
@@ -75,7 +75,7 @@ afterEach(async () => {
 describe("changing the blocks", () => {
   test("a change is a step that undo takes back and redo brings back, and it is built and drawn", () => {
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.change(boxOf("10"));
     project.change(boxOf("20"));
     expect(project.program()).toEqual(boxOf("20"));
@@ -94,7 +94,7 @@ describe("changing the blocks", () => {
 
   test("a change that changes nothing is not a step and builds nothing, but the editor is drawn again", () => {
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.change(boxOf("10"));
     host.schedule.mockClear();
     host.redraw.mockClear();
@@ -106,20 +106,20 @@ describe("changing the blocks", () => {
   });
 
   test("a change that is not undoable (how blocks are shown) leaves no step", () => {
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.change(boxOf("10"), { undoable: false });
     expect(project.canUndo()).toBe(false);
   });
 
   test("a change clears the message about the last thing that happened", () => {
     const host = makeHost();
-    createProject(host).change(boxOf("10"));
+    new Project(host).change(boxOf("10"));
     expect(host.clearNotice).toHaveBeenCalled();
   });
 
   test("blocks changed from outside are one step, and the model is framed again only if the project was blank", () => {
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.applyAsStep(boxOf("10"));
     expect(host.reframe).toHaveBeenCalledTimes(1);
     project.applyAsStep(boxOf("20"));
@@ -129,7 +129,7 @@ describe("changing the blocks", () => {
   });
 
   test("undo and redo keep how the blocks are shown (a fold is not a step to undo)", () => {
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.change(boxOf("10"));
     const folded = structuredClone(project.program());
     folded[0].collapsed = true;
@@ -143,7 +143,7 @@ describe("changing the blocks", () => {
 describe("replacing the whole project", () => {
   test("it is one step that undo takes back, with the files that went with it, and it counts as saved", () => {
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.change(boxOf("10"));
     project.replace(boxOf("30"), { "a.stl": "solid a" });
     expect(host.reframe).toHaveBeenCalledTimes(1);
@@ -157,7 +157,7 @@ describe("replacing the whole project", () => {
   });
 
   test("a file that is added or taken away is a step; the blocks stay as they are", () => {
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.change(boxOf("10"));
     project.setFiles({ "a.stl": "solid a" });
     expect(project.files()).toEqual({ "a.stl": "solid a" });
@@ -167,7 +167,7 @@ describe("replacing the whole project", () => {
   });
 
   test("a file loaded again under its own name does not make a step", () => {
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.setFiles({ "a.stl": "solid a" });
     project.setFiles({ "a.stl": "solid a again" });
     project.undo();
@@ -179,7 +179,7 @@ describe("replacing the whole project", () => {
 
 describe("what counts as saved", () => {
   test("a project that was replaced or marked saved is not asked about; a changed one is", () => {
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.replace(boxOf("10"));
     expect(project.okToReplace("Open this?")).toBe(true);
     expect(asked).toEqual([]);
@@ -197,7 +197,7 @@ describe("what counts as saved", () => {
   });
 
   test("a change to how blocks are shown is not a change to what was saved", () => {
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.replace(boxOf("10"));
     const folded = structuredClone(project.program());
     folded[0].collapsed = true;
@@ -207,7 +207,7 @@ describe("what counts as saved", () => {
   });
 
   test("an added file is something that was not saved", () => {
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.replace(boxOf("10"));
     project.setFiles({ "a.stl": "solid a" });
     project.okToReplace("Open this?");
@@ -217,16 +217,16 @@ describe("what counts as saved", () => {
 
 describe("what is kept between visits", () => {
   test("the blocks are kept at every change, and come back at the start", () => {
-    const first = createProject(makeHost());
+    const first = new Project(makeHost());
     first.change(boxOf("42"));
-    const second = createProject(makeHost());
+    const second = new Project(makeHost());
     second.start();
     expect(second.program()).toEqual(boxOf("42"));
   });
 
   test("blocks that cannot be read are left behind, and the project starts empty", () => {
     stored.set("cadfly.program", "{ not a project");
-    const project = createProject(makeHost());
+    const project = new Project(makeHost());
     project.start();
     expect(project.program()).toEqual(createEmptyProgram());
   });
@@ -235,7 +235,7 @@ describe("what is kept between visits", () => {
     stored.set("cadfly.program", serializeProject(boxOf("1")));
     refuseStorage = true;
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.change(boxOf("10"));
     project.change(boxOf("20"));
     const said = host.notify.mock.calls.filter(([m]) => /would not keep the blocks/.test(m as string));
@@ -245,7 +245,7 @@ describe("what is kept between visits", () => {
 
   test("the first build waits until the stored files have been looked for", async () => {
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.start();
     expect(host.filesReady).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(host.filesReady).toHaveBeenCalledTimes(1));
@@ -253,7 +253,7 @@ describe("what is kept between visits", () => {
 
   test("a browser with no place for the files says so, once, and the project goes on without them", async () => {
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.start(); // these tests run without IndexedDB
     await vi.waitFor(() => expect(host.filesReady).toHaveBeenCalled());
     const said = host.notify.mock.calls.filter(([m]) => /would not open its storage/.test(m as string));
@@ -266,7 +266,7 @@ describe("what is kept between visits", () => {
 describe("opening the project the address names", () => {
   /** Start a project and wait until it has dealt with the address. */
   async function opened(host = makeHost()) {
-    const project = createProject(host);
+    const project = new Project(host);
     project.start();
     await vi.waitFor(() => expect(replacedAddress).toHaveLength(1));
     return { project, host };
@@ -290,7 +290,7 @@ describe("opening the project the address names", () => {
     fetched = async () => new Response(serializeProject(boxOf("77")));
     answer = false;
     const host = makeHost();
-    const project = createProject(host);
+    const project = new Project(host);
     project.change(boxOf("6")); // unsaved
     project.start();
     await vi.waitFor(() => expect(replacedAddress).toHaveLength(1));
@@ -325,7 +325,7 @@ describe("opening the project the address names", () => {
 
   test("an address with no request does nothing to the address", async () => {
     const host = makeHost();
-    createProject(host).start();
+    new Project(host).start();
     await vi.waitFor(() => expect(host.filesReady).toHaveBeenCalled());
     expect(replacedAddress).toEqual([]);
   });

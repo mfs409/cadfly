@@ -1,18 +1,19 @@
 import { JetLagGameConfig, initializeAndLaunch, stage } from "jetlag2d";
 import { wantsTestHandle } from "./address";
-import { type AssistantPanel, createAssistantPanel } from "./app/assistantPanel";
+import { AssistantPanel } from "./app/assistantPanel";
 import { watchDrops } from "./app/dropFile";
-import { createEditorHost } from "./app/editorHost";
+import { ProjectEditorHost } from "./app/editorHost";
 import { openProjectFile } from "./app/openProjectFile";
-import { createProject } from "./app/project";
-import { createRunner } from "./app/runner";
-import { createSettings } from "./app/settings";
-import { createToastBox } from "./app/toastBox";
+import { Project } from "./app/project";
+import { Runner } from "./app/runner";
+import { Settings } from "./app/settings";
+import { ToastBox } from "./app/toastBox";
 import { createToolbar } from "./app/toolbar";
-import { createView3d } from "./app/view3d";
-import { createShapeEngine } from "./engine";
+import { View3d } from "./app/view3d";
+import { ShapeEngine } from "./engine";
+import type { StlFiles } from "./language/files";
 import type { LocalModel } from "./llm";
-import { SCREEN, createEditor } from "./ui/editor";
+import { Editor, SCREEN } from "./ui/editor";
 import { FONT } from "./ui/pool";
 
 /**
@@ -45,18 +46,18 @@ class Config implements JetLagGameConfig {
  */
 function builder() {
   stage.backgroundColor = "#1b2338";
-  const engine = createShapeEngine();
-  const view = createView3d({
+  const engine = new ShapeEngine();
+  const view = new View3d({
     sweep: (stills, moving, swing, from, to) => engine.swing(stills, moving, swing, from, to),
     highlightOverlaps: () => runner.highlightOverlaps(),
     setHighlightOverlaps: (on) => runner.setHighlightOverlaps(on),
   });
   /** The block editor, made last: the parts above draw it again when something changes. */
-  let editor: ReturnType<typeof createEditor> | undefined;
+  let editor: Editor | undefined;
   /** The assistant bar, which sits under the 3D view: it is made after the parts that place it. */
   let panel: AssistantPanel | undefined;
   const redraw = () => editor?.update();
-  const toast = createToastBox(
+  const toast = new ToastBox(
     () => ({ working: runner.slow(), problem: runner.problem(), engineFailure: engine.failure(), engineReady: engine.ready() }),
     () => engine.stop("user"),
   );
@@ -65,37 +66,37 @@ function builder() {
     redraw();
     toast.say(message);
   };
-  const runner = createRunner({
+  const runner = new Runner({
     engine,
     program: () => project.program(),
     files: () => project.files(),
-    show: view.show,
+    show: (result, problem) => view.show(result, problem),
     refresh: () => {
       redraw();
       toast.refresh();
     },
-    refreshMessage: toast.refresh,
+    refreshMessage: () => toast.refresh(),
   });
-  const settings = createSettings({ program: () => project.program(), notify, forgetNotice: toast.forget, redraw, assistantChanged: () => panel?.show() });
-  const project = createProject({
-    schedule: runner.schedule,
+  const settings = new Settings({ program: () => project.program(), notify, forgetNotice: () => toast.forget(), redraw, assistantChanged: () => panel?.show() });
+  const project = new Project({
+    schedule: () => runner.schedule(),
     filesReady() {
       runner.filesReady();
       runner.request();
     },
-    reframe: view.reframe,
+    reframe: () => view.reframe(),
     redraw,
-    clearNotice: toast.clear,
+    clearNotice: () => toast.clear(),
     notify,
-    loaded: settings.noteHiddenBlocks,
+    loaded: () => settings.noteHiddenBlocks(),
   });
   /** Put the 3D view, the assistant bar and the message box where they belong over the canvas. */
   const layout = () => view.place(panel?.chat.element, panel?.chat.height() ?? 0, toast.element);
-  panel = createAssistantPanel({ engine, project, runner, settings, relayout: layout });
+  panel = new AssistantPanel({ engine, project, runner, settings, relayout: layout });
   stage.world.repeatEvents.push(layout);
   layout();
-  const buttons = createToolbar({ project, settings, lastShapes: runner.lastShapes, buildWithHidden: () => engine.run(project.program(), project.files(), "export", true), problem: runner.problem, notify });
-  editor = createEditor(createEditorHost({ project, runner, settings, buttons, notify }));
+  const buttons = createToolbar({ project, settings, lastShapes: () => runner.lastShapes(), buildWithHidden: () => engine.run(project.program(), project.files(), "export", true), problem: () => runner.problem(), notify });
+  editor = new Editor(new ProjectEditorHost({ project, runner, settings, buttons, notify }));
 
   // a project file dropped anywhere on the page opens as the Load button does
   watchDrops({ open: (file) => openProjectFile(file, { project, settings, notify }), notify });
@@ -120,9 +121,9 @@ function builder() {
       get problem() { return runner.problem(); },
       get ready() { return engine.ready(); },
       get files() { return project.files(); },
-      setFiles: project.setFiles,
-      undo: project.undo,
-      redo: project.redo,
+      setFiles: (files: StlFiles) => project.setFiles(files),
+      undo: () => project.undo(),
+      redo: () => project.redo(),
       engine,
       editor,
       FONT,

@@ -35,20 +35,6 @@ import type { Drag, EditorContext, Move, Touched } from "./types";
 /** The kinds of hit that are on a script's header: a drag that starts on any of them moves the script */
 const HEADER_HITS = new Set<Hit["kind"]>(["scriptFold", "scriptName", "scriptInputs", "scriptRemove", "scriptHeader"]);
 
-/** The handlers for the engine's gestures */
-export interface PointerHandlers {
-  /** A finger or the mouse went down at `p`. */
-  onDown(p: Point): void;
-  /** The pointer moved far enough from where it went down to be a drag. */
-  onPanStart(p: Point): void;
-  /** The pointer moved during a drag. */
-  onPanMove(p: Point): void;
-  /** The drag ended. */
-  onPanStop(p: Point): void;
-  /** The finger or mouse came up. */
-  onUp(p: Point): void;
-}
-
 /**
  * Work out where the carried blocks would land if they were dropped now, and
  * note it in the gesture: on the nearest drop point that takes them, in open
@@ -68,13 +54,28 @@ export function retarget(ctx: EditorContext) {
 }
 
 /**
- * The handlers for one editor's gestures.
- *
- * @param ctx The editor.
- * @param actions What a tap does.
+ * The handlers for the engine's gestures: what the finger or the mouse does.
+ * The engine calls them on the object, so none is handed out on its own.
  */
-export function createPointerHandlers(ctx: EditorContext, actions: Actions): PointerHandlers {
-  const { host, st } = ctx;
+export class PointerHandlers {
+  /** The page the editor is in */
+  private readonly host: EditorContext["host"];
+  /** What the editor knows about the gesture in progress and where things are */
+  private readonly st: EditorContext["st"];
+
+  /**
+   * Make the handlers for one editor.
+   *
+   * @param ctx The editor.
+   * @param actions What a tap does.
+   */
+  constructor(
+    private readonly ctx: EditorContext,
+    private readonly actions: Actions,
+  ) {
+    this.host = ctx.host;
+    this.st = ctx.st;
+  }
 
   /**
    * Find what a touch landed on: a button, a tab or a palette block, something
@@ -82,12 +83,12 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
    *
    * @param p Where the touch is on the screen.
    */
-  function classify(p: Point): Touched {
-    const min = ctx.minTarget();
-    const hotspot = hotspotAt(st.hotspots, p.x, p.y, min);
+  private classify(p: Point): Touched {
+    const min = this.ctx.minTarget();
+    const hotspot = hotspotAt(this.st.hotspots, p.x, p.y, min);
     if (hotspot) return hotspot.touched;
     if (inWorkspace(p)) {
-      const h = hit(st.layout, p.x, p.y + st.scrollY, min);
+      const h = hit(this.st.layout, p.x, p.y + this.st.scrollY, min);
       if (h) return { kind: "work", hit: h };
     }
     return { kind: "empty" };
@@ -102,8 +103,8 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
    * @param blockId The block to take, when the drag started on a block.
    * @param p Where the pointer is.
    */
-  function startCarrying(blockKind: string | undefined, blockId: string | undefined, p: Point) {
-    const program = host.program();
+  private startCarrying(blockKind: string | undefined, blockId: string | undefined, p: Point) {
+    const program = this.host.program();
     let drag: Drag | undefined;
     if (blockKind) {
       const blocks = [createBlock(program, blockKind)];
@@ -115,10 +116,10 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
       const taken = takeBlock(program, blockId);
       if (!taken.blocks.length) return;
       // where the block was drawn, in screen coordinates
-      const was = st.layout.blocks.find((b) => b.block.id === blockId)!.bounds;
-      drag = { blocks: taken.blocks, startedFrom: program, programWithout: taken.program, grabOffset: { dx: was.x - p.x, dy: was.y - st.scrollY - p.y }, pointer: p };
+      const was = this.st.layout.blocks.find((b) => b.block.id === blockId)!.bounds;
+      drag = { blocks: taken.blocks, startedFrom: program, programWithout: taken.program, grabOffset: { dx: was.x - p.x, dy: was.y - this.st.scrollY - p.y }, pointer: p };
     }
-    if (drag) st.gesture = beginCarrying(st.gesture, drag);
+    if (drag) this.st.gesture = beginCarrying(this.st.gesture, drag);
   }
 
   /**
@@ -127,17 +128,17 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
    * @param scriptId The id of the script.
    * @param p Where the pointer is.
    */
-  function startMovingScript(scriptId: string, p: Point) {
-    if (!allowsScripts(host.mode?.())) return;
-    const places = new Map(st.layout.scripts.map((l) => [l.scriptId, l.blocksAt]));
+  private startMovingScript(scriptId: string, p: Point) {
+    if (!allowsScripts(this.host.mode?.())) return;
+    const places = new Map(this.st.layout.scripts.map((l) => [l.scriptId, l.blocksAt]));
     const at = places.get(scriptId);
     if (!at) return;
     /** A place to two decimals. */
     const round = (v: number) => Math.round(v * 100) / 100;
-    const program = host.program();
+    const program = this.host.program();
     const programWithPlaces = program.map((s) => (s.at ? s : { ...s, at: { x: round(places.get(s.id)?.x ?? 0), y: round(places.get(s.id)?.y ?? 0) } }));
     const move: Move = { scriptId, startedFrom: program, from: at, to: at, pointer: p, programWithPlaces };
-    st.gesture = beginMoving(st.gesture, move);
+    this.st.gesture = beginMoving(this.st.gesture, move);
   }
 
   /**
@@ -148,9 +149,9 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
    *
    * @param m The move that ended.
    */
-  function dropScript(m: Move) {
-    if (isStale(m.startedFrom, host.program()) || !movedEnough(m.from, m.to)) ctx.render();
-    else host.change(moveScript(m.programWithPlaces, m.scriptId, m.to), { undoable: false });
+  private dropScript(m: Move) {
+    if (isStale(m.startedFrom, this.host.program()) || !movedEnough(m.from, m.to)) this.ctx.render();
+    else this.host.change(moveScript(m.programWithPlaces, m.scriptId, m.to), { undoable: false });
   }
 
   /**
@@ -163,15 +164,15 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
    * @param d The drag that ended.
    * @param p Where the pointer is.
    */
-  function dropBlocks(d: Drag, p: Point) {
+  private dropBlocks(d: Drag, p: Point) {
     let next: Program | undefined;
-    if (isStale(d.startedFrom, host.program())) next = undefined;
+    if (isStale(d.startedFrom, this.host.program())) next = undefined;
     else if (overPalette(p)) next = d.programWithout; // carried back to the palette: thrown away
     else if (d.snap) next = dropIntoProgram(d.programWithout, d.snap, d.blocks);
     else if (d.newScriptAt) next = insertBlocks(d.programWithout, { newScript: { at: d.newScriptAt } }, d.blocks);
     // dropped nowhere: put back as it was
-    if (next && JSON.stringify(next) !== JSON.stringify(host.program())) host.change(next);
-    else ctx.render();
+    if (next && JSON.stringify(next) !== JSON.stringify(this.host.program())) this.host.change(next);
+    else this.ctx.render();
   }
 
   /**
@@ -182,12 +183,12 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
    * @param how The end of a drag, or the pointer coming up.
    * @param p Where the pointer is.
    */
-  function finish(g: Gesture, how: "panStop" | "up", p: Point) {
-    st.gesture = giveUp();
+  private finish(g: Gesture, how: "panStop" | "up", p: Point) {
+    this.st.gesture = giveUp();
     const r = release(g, how);
-    if (r.then === "dropScript" && g.kind === "movingScript") dropScript(g.move);
-    else if (r.then === "dropBlocks" && g.kind === "carrying") dropBlocks(g.drag, p);
-    else if (r.then === "tap") actions.onTap(r.touched);
+    if (r.then === "dropScript" && g.kind === "movingScript") this.dropScript(g.move);
+    else if (r.then === "dropBlocks" && g.kind === "carrying") this.dropBlocks(g.drag, p);
+    else if (r.then === "tap") this.actions.onTap(r.touched);
   }
 
   /**
@@ -197,53 +198,52 @@ export function createPointerHandlers(ctx: EditorContext, actions: Actions): Poi
    *
    * @param p Where the pointer is.
    */
-  function onPanMove(p: Point) {
-    const g = st.gesture;
+  onPanMove(p: Point) {
+    const g = this.st.gesture;
     if (g.kind === "movingScript") {
-      st.gesture = movedTo(g, scriptMoveTarget(g.move, g.press, p, st.scrollY), p);
-      ctx.render();
+      this.st.gesture = movedTo(g, scriptMoveTarget(g.move, g.press, p, this.st.scrollY), p);
+      this.ctx.render();
     } else if (g.kind === "carrying") {
-      st.gesture = carriedTo(g, p);
-      ctx.render();
+      this.st.gesture = carriedTo(g, p);
+      this.ctx.render();
     } else if (g.kind === "pressing" && scrollsWorkspace(g.press)) {
-      ctx.setScroll(panScrollTarget(g.press, p));
-      ctx.render();
+      this.ctx.setScroll(panScrollTarget(g.press, p));
+      this.ctx.render();
     }
   }
 
-  return {
-    onDown(p) {
-      st.gesture = startPress(classify(p), p, st.scrollY);
-    },
+  /** A finger or the mouse went down at `p`. */
+  onDown(p: Point) {
+    this.st.gesture = startPress(this.classify(p), p, this.st.scrollY);
+  }
 
-    /**
-     * The pointer moved far enough to be a drag. A drag that starts on the
-     * palette or on a block carries it, one that starts on a script's header
-     * moves the script, and any other drag scrolls the workspace.
-     */
-    onPanStart(p) {
-      const g = st.gesture;
-      if (g.kind !== "pressing") return;
-      st.gesture = markMoved(g);
-      const t = g.press.touched;
-      if (t.kind === "palette") startCarrying(t.blockKind, undefined, g.press.at);
-      else if (t.kind === "work") {
-        // a script's header takes hold of the whole script (where scripts are a thing: otherwise it scrolls, like empty space); anything else is a block
-        if ("scriptId" in t.hit && HEADER_HITS.has(t.hit.kind)) startMovingScript(t.hit.scriptId, g.press.at);
-        else if ("blockId" in t.hit) startCarrying(undefined, t.hit.blockId, g.press.at);
-      }
-      // anything else that is dragged inside the workspace scrolls it
-      onPanMove(p);
-    },
+  /**
+   * The pointer moved far enough to be a drag. A drag that starts on the
+   * palette or on a block carries it, one that starts on a script's header
+   * moves the script, and any other drag scrolls the workspace.
+   */
+  onPanStart(p: Point) {
+    const g = this.st.gesture;
+    if (g.kind !== "pressing") return;
+    this.st.gesture = markMoved(g);
+    const t = g.press.touched;
+    if (t.kind === "palette") this.startCarrying(t.blockKind, undefined, g.press.at);
+    else if (t.kind === "work") {
+      // a script's header takes hold of the whole script (where scripts are a thing: otherwise it scrolls, like empty space); anything else is a block
+      if ("scriptId" in t.hit && HEADER_HITS.has(t.hit.kind)) this.startMovingScript(t.hit.scriptId, g.press.at);
+      else if ("blockId" in t.hit) this.startCarrying(undefined, t.hit.blockId, g.press.at);
+    }
+    // anything else that is dragged inside the workspace scrolls it
+    this.onPanMove(p);
+  }
 
-    onPanMove,
+  /** The drag ended. */
+  onPanStop(p: Point) {
+    this.finish(this.st.gesture, "panStop", p);
+  }
 
-    onPanStop(p) {
-      finish(st.gesture, "panStop", p);
-    },
-
-    onUp(p) {
-      finish(st.gesture, "up", p);
-    },
-  };
+  /** The finger or mouse came up. */
+  onUp(p: Point) {
+    this.finish(this.st.gesture, "up", p);
+  }
 }

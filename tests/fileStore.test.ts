@@ -3,7 +3,7 @@ import { writeStl } from "../src/cadfly/geometry/stl";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import { toBase64 } from "../src/cadfly/geometry/stl";
 import type { StlFiles } from "../src/cadfly/language/files";
-import { type FileStore, FilePersister, createMemoryStore } from "../src/cadfly/ui/fileStore";
+import { type FileStore, FilePersister, MemoryStore } from "../src/cadfly/ui/fileStore";
 
 /**
  * Keeping a project's STL files between visits, against an in-memory store and
@@ -18,7 +18,7 @@ beforeAll(async () => {
 
 /** A store that records what is done to it, and can be made to fail. */
 function recording(initial: Record<string, unknown> = {}) {
-  const store = createMemoryStore(initial);
+  const store = new MemoryStore(initial);
   const log: string[] = [];
   const failing = { put: new Set<string>(), remove: new Set<string>(), load: false };
   const wrapped: FileStore & { entries: Record<string, unknown> } = {

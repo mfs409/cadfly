@@ -36,22 +36,49 @@ export interface FileStore {
 const DATABASE = "cadfly";
 const STORE = "files";
 
-/**
- * Files kept in IndexedDB.
- *
- * @param factory The browser's IndexedDB. Default: the page's own, if it has
- *                one; without one every operation rejects.
- */
-export function createIndexedDbStore(factory: IDBFactory | undefined = typeof indexedDB === "undefined" ? undefined : indexedDB): FileStore {
+/** Files kept in IndexedDB. */
+export class IndexedDbStore implements FileStore {
   /** The open database, once it has been asked for. */
-  let opening: Promise<IDBDatabase> | undefined;
+  private opening: Promise<IDBDatabase> | undefined;
+
+  /**
+   * @param factory The browser's IndexedDB. Default: the page's own, if it has
+   *                one; without one every operation rejects.
+   */
+  constructor(private readonly factory: IDBFactory | undefined = typeof indexedDB === "undefined" ? undefined : indexedDB) {}
+
+  /** Every entry, by name, as it was kept */
+  async load(): Promise<Record<string, unknown>> {
+    const db = await this.open();
+    return new Promise<Record<string, unknown>>((resolve, reject) => {
+      const found: Record<string, unknown> = {};
+      const request = db.transaction(STORE, "readonly").objectStore(STORE).openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return resolve(found);
+        found[String(cursor.key)] = cursor.value;
+        cursor.continue();
+      };
+      request.onerror = () => reject(request.error ?? new Error("IndexedDB failed"));
+    });
+  }
+
+  /** Keep one file, replacing what is there. */
+  async put(name: string, data: string): Promise<void> {
+    await this.inTransaction("readwrite", (store) => void store.put(data, name));
+  }
+
+  /** Forget one file (nothing happens if it is not there). */
+  async remove(name: string): Promise<void> {
+    await this.inTransaction("readwrite", (store) => void store.delete(name));
+  }
 
   /** The database, opened the first time it is needed (and tried again if that failed). */
-  function open(): Promise<IDBDatabase> {
-    opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-      if (!factory) return reject(new Error("this browser has no IndexedDB"));
+  private open(): Promise<IDBDatabase> {
+    this.opening ??= new Promise<IDBDatabase>((resolve, reject) => {
+      if (!this.factory) return reject(new Error("this browser has no IndexedDB"));
       try {
-        const request = factory.open(DATABASE, 1);
+        const request = this.factory.open(DATABASE, 1);
         request.onupgradeneeded = () => request.result.createObjectStore(STORE);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error ?? new Error("IndexedDB would not open"));
@@ -60,10 +87,10 @@ export function createIndexedDbStore(factory: IDBFactory | undefined = typeof in
         reject(e);
       }
     }).catch((e) => {
-      opening = undefined;
+      this.opening = undefined;
       throw e;
     });
-    return opening;
+    return this.opening;
   }
 
   /**
@@ -73,8 +100,8 @@ export function createIndexedDbStore(factory: IDBFactory | undefined = typeof in
    * @param mode Whether the transaction writes.
    * @param job Asks for what is wanted from the object store; it may give back the request whose result is the answer.
    */
-  async function inTransaction<T>(mode: IDBTransactionMode, job: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-    const db = await open();
+  private async inTransaction<T>(mode: IDBTransactionMode, job: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+    const db = await this.open();
     return new Promise<T | undefined>((resolve, reject) => {
       const transaction = db.transaction(STORE, mode);
       const request = job(transaction.objectStore(STORE));
@@ -83,45 +110,37 @@ export function createIndexedDbStore(factory: IDBFactory | undefined = typeof in
       transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB stopped"));
     });
   }
-
-  return {
-    async load() {
-      const db = await open();
-      return new Promise<Record<string, unknown>>((resolve, reject) => {
-        const found: Record<string, unknown> = {};
-        const request = db.transaction(STORE, "readonly").objectStore(STORE).openCursor();
-        request.onsuccess = () => {
-          const cursor = request.result;
-          if (!cursor) return resolve(found);
-          found[String(cursor.key)] = cursor.value;
-          cursor.continue();
-        };
-        request.onerror = () => reject(request.error ?? new Error("IndexedDB failed"));
-      });
-    },
-    async put(name, data) {
-      await inTransaction("readwrite", (store) => void store.put(data, name));
-    },
-    async remove(name) {
-      await inTransaction("readwrite", (store) => void store.delete(name));
-    },
-  };
 }
 
 /**
  * Files kept in memory, which is nowhere at all: the stand-in for when the
  * browser keeps nothing, and for tests.
- *
- * @param initial What is in it to begin with.
  */
-export function createMemoryStore(initial: Record<string, unknown> = {}): FileStore & { entries: Record<string, unknown> } {
-  const entries: Record<string, unknown> = { ...initial };
-  return {
-    entries,
-    load: async () => ({ ...entries }),
-    put: async (name, data) => void (entries[name] = data),
-    remove: async (name) => void delete entries[name],
-  };
+export class MemoryStore implements FileStore {
+  /** What is held, by name: tests look at it directly. */
+  readonly entries: Record<string, unknown>;
+
+  /**
+   * @param initial What is in it to begin with.
+   */
+  constructor(initial: Record<string, unknown> = {}) {
+    this.entries = { ...initial };
+  }
+
+  /** Every entry, by name */
+  async load(): Promise<Record<string, unknown>> {
+    return { ...this.entries };
+  }
+
+  /** Keep one file, replacing what is there. */
+  async put(name: string, data: string): Promise<void> {
+    this.entries[name] = data;
+  }
+
+  /** Forget one file (nothing happens if it is not there). */
+  async remove(name: string): Promise<void> {
+    delete this.entries[name];
+  }
 }
 
 /** What `load` found: the files that were fine, and the names of the entries that were not (and so were left out). */

@@ -31,84 +31,88 @@ export interface SettingsHost {
   assistantChanged(): void;
 }
 
-/** What the settings offer. */
-export interface Settings {
+/**
+ * The interface mode and the assistant switch. Its methods use the settings
+ * they are called on, so to hand one to code that calls it on its own, wrap
+ * it: `() => settings.chooseMode()`.
+ */
+export class Settings {
   /** The name of the mode that the address locked, if it did */
-  lockedMode: string | undefined;
+  readonly lockedMode: string | undefined;
   /** Did the address lock the assistant switch, to on or off? Undefined if it did not. */
-  lockedAssistant: boolean | undefined;
+  readonly lockedAssistant: boolean | undefined;
+  /** The name of the mode in force: the locked one, else the last one chosen, else the default. */
+  private mode: string;
+  /** Is the assistant offered? When the address does not lock it, the last choice is used, and the assistant is off to begin with. */
+  private assistant: boolean;
+
+  /**
+   * Make the settings, reading what the address locked and what was chosen last.
+   *
+   * @param host What they need from the page.
+   */
+  constructor(private readonly host: SettingsHost) {
+    this.lockedMode = lockedModeName(location.search);
+    this.lockedAssistant = lockedAssistant(location.search);
+    this.mode = this.lockedMode ?? findModeName(readStored(MODE_KEY)) ?? DEFAULT_MODE_NAME;
+    this.assistant = this.lockedAssistant ?? readStored(AI_KEY) === "on";
+  }
+
   /** The name of the mode in force: the locked one, else the last one chosen, else the default */
-  modeName(): string;
+  modeName(): string {
+    return this.mode;
+  }
+
   /** The mode in force */
-  currentMode(): ModeSpec | undefined;
+  currentMode(): ModeSpec | undefined {
+    return modeByName(this.mode);
+  }
+
   /** Is the assistant offered? */
-  assistantOn(): boolean;
+  assistantOn(): boolean {
+    return this.assistant;
+  }
+
   /**
    * Offer the modes as cards over the page, each tapped to choose it. Tapping
    * the mode in force only closes the cards. A mode that is chosen is
    * remembered, and a message says which blocks already in the program it does
    * not offer.
    */
-  chooseMode(): void;
-  /** Switch the assistant on or off, and remember the choice. */
-  toggleAssistant(): void;
-  /** Say which blocks of the program this mode does not offer (they still work, and can be edited). */
-  noteHiddenBlocks(): void;
-}
-
-/**
- * Make the settings, reading what the address locked and what was chosen last.
- *
- * @param host What they need from the page.
- */
-export function createSettings(host: SettingsHost): Settings {
-  const lockedMode = lockedModeName(location.search);
-  const lockedAi = lockedAssistant(location.search);
-  /** The name of the mode in force: the locked one, else the last one chosen, else the default. */
-  let modeName = lockedMode ?? findModeName(readStored(MODE_KEY)) ?? DEFAULT_MODE_NAME;
-  /** Is the assistant offered? When the address does not lock it, the last choice is used, and the assistant is off to begin with. */
-  let assistantOn = lockedAi ?? readStored(AI_KEY) === "on";
-  const currentMode = () => modeByName(modeName);
-
-  function noteHiddenBlocks() {
-    const hidden = hiddenKindsUsed(host.program(), currentMode());
-    if (hidden.length) host.notify(`This program uses blocks that ${modeName} mode does not offer (${hidden.join(", ")}). They still work; choose a mode with more blocks to add them.`);
+  chooseMode() {
+    const choose = (name: string) => {
+      this.mode = name;
+      writeStored(MODE_KEY, name); // if the browser will not keep it, it lasts until the page closes
+      this.host.forgetNotice();
+      this.host.redraw();
+      this.noteHiddenBlocks();
+    };
+    openCards(
+      "Choose a mode",
+      modeCards(UI_MODES, this.mode).map((m) => ({
+        title: m.name,
+        description: m.description,
+        tag: m.current ? "current" : undefined,
+        marked: m.current,
+        // tapping the mode in force just closes the overlay
+        pick: () => {
+          if (!m.current) choose(m.name);
+        },
+      })),
+    );
   }
 
-  return {
-    lockedMode,
-    lockedAssistant: lockedAi,
-    modeName: () => modeName,
-    currentMode,
-    assistantOn: () => assistantOn,
-    chooseMode() {
-      const choose = (name: string) => {
-        modeName = name;
-        writeStored(MODE_KEY, name); // if the browser will not keep it, it lasts until the page closes
-        host.forgetNotice();
-        host.redraw();
-        noteHiddenBlocks();
-      };
-      openCards(
-        "Choose a mode",
-        modeCards(UI_MODES, modeName).map((m) => ({
-          title: m.name,
-          description: m.description,
-          tag: m.current ? "current" : undefined,
-          marked: m.current,
-          // tapping the mode in force just closes the overlay
-          pick: () => {
-            if (!m.current) choose(m.name);
-          },
-        })),
-      );
-    },
-    toggleAssistant() {
-      assistantOn = !assistantOn;
-      writeStored(AI_KEY, assistantOn ? "on" : "off"); // if the browser will not keep it, it lasts until the page closes
-      host.assistantChanged();
-      host.redraw();
-    },
-    noteHiddenBlocks,
-  };
+  /** Switch the assistant on or off, and remember the choice. */
+  toggleAssistant() {
+    this.assistant = !this.assistant;
+    writeStored(AI_KEY, this.assistant ? "on" : "off"); // if the browser will not keep it, it lasts until the page closes
+    this.host.assistantChanged();
+    this.host.redraw();
+  }
+
+  /** Say which blocks of the program this mode does not offer (they still work, and can be edited). */
+  noteHiddenBlocks() {
+    const hidden = hiddenKindsUsed(this.host.program(), this.currentMode());
+    if (hidden.length) this.host.notify(`This program uses blocks that ${this.mode} mode does not offer (${hidden.join(", ")}). They still work; choose a mode with more blocks to add them.`);
+  }
 }

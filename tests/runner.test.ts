@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createRunner } from "../src/cadfly/app/runner";
+import { Runner, type RunnerHost } from "../src/cadfly/app/runner";
 import { RESTART_AFTER, RUN_DELAY, SLOW_AFTER } from "../src/cadfly/app/runMachine";
-import { RunStopped, type RunPurpose, type ShapeEngine, TIME_LIMIT } from "../src/cadfly/engine";
+import { RunStopped, type RunPurpose, TIME_LIMIT } from "../src/cadfly/engine";
 import type { StlFiles } from "../src/cadfly/language/files";
 import type { Problem, Program } from "../src/cadfly/language/types";
 import type { RunSnapshot } from "../src/cadfly/snapshot";
@@ -31,12 +31,9 @@ function fakeEngine() {
   const asked: Asked[] = [];
   const stops: string[] = [];
   let busy = 0;
-  const engine: ShapeEngine = {
-    ready: () => true,
-    failure: () => "",
+  const engine: RunnerHost["engine"] = {
     run: (program, files, purpose = "view", _withHidden, checkOverlaps) => new Promise<RunSnapshot>((resolve, reject) => asked.push({ program, files, purpose, checkOverlaps, resolve, reject })),
     loadGoogleFont: () => Promise.resolve(),
-    swing: () => Promise.resolve([]),
     stop: (why = "user") => void stops.push(why),
     busyFor: () => busy,
     addRestartListener: () => () => {},
@@ -53,7 +50,7 @@ function setup() {
   let program = prog("a");
   const shown: RunSnapshot[] = [];
   const log: string[] = [];
-  const runner = createRunner({
+  const runner = new Runner({
     engine: e.engine,
     program: () => program,
     files: () => ({}),

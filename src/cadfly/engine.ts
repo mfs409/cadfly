@@ -50,58 +50,6 @@ export class RunStopped extends Error {
  */
 export type RunPurpose = "view" | "check" | "export";
 
-/** What the page can ask of the engine. */
-export interface ShapeEngine {
-  /** True once the 3D engine has loaded */
-  ready(): boolean;
-  /** Why the 3D engine could not start, or "" if it has not failed */
-  failure(): string;
-  /**
-   * Build the program. Resolves with the result, or rejects with `RunStopped`
-   * if it was stopped, took too long, or failed.
-   *
-   * @param program The program to build.
-   * @param files The project's STL files.
-   * @param purpose What the run is for. Default: `view`.
-   * @param withHidden Also give the hidden shapes, in the snapshot's `hidden`.
-   * @param checkOverlaps Mark the solids that overlap an earlier one (the
-   *                      snapshot's shapes then say which).
-   */
-  run(program: Program, files: StlFiles, purpose?: RunPurpose, withHidden?: boolean, checkOverlaps?: boolean): Promise<RunSnapshot>;
-  /**
-   * Test how a joint swings: turn one solid about a line through a range of
-   * angles, and find how much it overlaps the solids that stay still at each
-   * one. The solids are given as the meshes the page has. Rejects with
-   * `RunStopped` if the engine is stopped or fails meanwhile.
-   *
-   * @param stills The meshes of the solids that stay where they are.
-   * @param moving The mesh of the solid that turns.
-   * @param swing The line it turns about.
-   * @param from The first angle (degrees).
-   * @param to The last angle (degrees, more than `from`).
-   */
-  swing(stills: MeshData[], moving: MeshData, swing: Swing, from: number, to: number): Promise<SwingStep[]>;
-  /** Ask the engine to fetch a Google font; resolves when it is in (or has failed, which the text block then says) */
-  loadGoogleFont(input: string): Promise<void>;
-  /**
-   * Stop runs. `user` stops everything, at once. `newer` stops the `view` runs
-   * only (the worker is ended only if it is building one), so that an edit to
-   * the program on screen does not end a `check` run. In every case the engine
-   * starts again if it was ended, with its fonts to load again.
-   */
-  stop(why?: RunStopped["why"]): void;
-  /** How long (ms) the run in progress has been going, or 0 when none is */
-  busyFor(): number;
-  /**
-   * Ask to be told when the engine has to start again (so that what it was told,
-   * such as fonts, is told again).
-   *
-   * @param listener Called on each restart.
-   * @returns A function that takes the listener away.
-   */
-  addRestartListener(listener: () => void): () => void;
-}
-
 /** A run that has been asked for, and what to do with its answer. */
 interface PendingRun {
   id: number;
@@ -127,11 +75,13 @@ interface PendingFont {
 }
 
 /**
- * The page's end of the connection to one engine worker at a time: the worker
- * itself, what it has said about itself, the runs and font requests that wait
- * for it, and the timers that watch it. A new worker starts after any stop.
+ * The 3D engine, in a Web Worker: the page's end of the connection to one
+ * engine worker at a time. It holds the worker itself, what it has said about
+ * itself, the runs and font requests that wait for it, and the timers that
+ * watch it. Runs are one at a time, in order, and a new worker starts after any
+ * stop.
  */
-class WorkerEngine implements ShapeEngine {
+export class ShapeEngine {
   /** The worker the engine runs in. */
   private worker!: Worker;
   /** Has the worker said it has loaded? */
@@ -167,14 +117,27 @@ class WorkerEngine implements ShapeEngine {
     this.start();
   }
 
+  /** True once the 3D engine has loaded */
   ready(): boolean {
     return this.isReady;
   }
 
+  /** Why the 3D engine could not start, or "" if it has not failed */
   failure(): string {
     return this.failed;
   }
 
+  /**
+   * Build the program. Resolves with the result, or rejects with `RunStopped`
+   * if it was stopped, took too long, or failed.
+   *
+   * @param program The program to build.
+   * @param files The project's STL files.
+   * @param purpose What the run is for. Default: `view`.
+   * @param withHidden Also give the hidden shapes, in the snapshot's `hidden`.
+   * @param checkOverlaps Mark the solids that overlap an earlier one (the
+   *                      snapshot's shapes then say which).
+   */
   run(program: Program, files: StlFiles, purpose: RunPurpose = "view", withHidden = false, checkOverlaps = false): Promise<RunSnapshot> {
     return new Promise<RunSnapshot>((resolve, reject) => {
       if (this.failed) return reject(new RunStopped("failed", this.failed));
@@ -183,6 +146,7 @@ class WorkerEngine implements ShapeEngine {
     });
   }
 
+  /** Ask the engine to fetch a Google font; resolves when it is in (or has failed, which the text block then says) */
   loadGoogleFont(input: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       if (this.failed) return reject(new RunStopped("failed", this.failed));
@@ -192,6 +156,18 @@ class WorkerEngine implements ShapeEngine {
     });
   }
 
+  /**
+   * Test how a joint swings: turn one solid about a line through a range of
+   * angles, and find how much it overlaps the solids that stay still at each
+   * one. The solids are given as the meshes the page has. Rejects with
+   * `RunStopped` if the engine is stopped or fails meanwhile.
+   *
+   * @param stills The meshes of the solids that stay where they are.
+   * @param moving The mesh of the solid that turns.
+   * @param swing The line it turns about.
+   * @param from The first angle (degrees).
+   * @param to The last angle (degrees, more than `from`).
+   */
   swing(stills: MeshData[], moving: MeshData, swing: Swing, from: number, to: number): Promise<SwingStep[]> {
     return new Promise<SwingStep[]>((resolve, reject) => {
       if (this.failed) return reject(new RunStopped("failed", this.failed));
@@ -201,6 +177,12 @@ class WorkerEngine implements ShapeEngine {
     });
   }
 
+  /**
+   * Stop runs. `user` stops everything, at once. `newer` stops the `view` runs
+   * only (the worker is ended only if it is building one), so that an edit to
+   * the program on screen does not end a `check` run. In every case the engine
+   * starts again if it was ended, with its fonts to load again.
+   */
   stop(why: RunStopped["why"] = "user"): void {
     if (why === "newer") {
       const reason = new RunStopped("newer");
@@ -213,10 +195,18 @@ class WorkerEngine implements ShapeEngine {
     this.restart(reason);
   }
 
+  /** How long (ms) the run in progress has been going, or 0 when none is */
   busyFor(): number {
     return this.building ? Date.now() - this.startedAt : 0;
   }
 
+  /**
+   * Ask to be told when the engine has to start again (so that what it was told,
+   * such as fonts, is told again).
+   *
+   * @param listener Called on each restart.
+   * @returns A function that takes the listener away.
+   */
   addRestartListener(listener: () => void): () => void {
     this.restartListeners.add(listener);
     return () => void this.restartListeners.delete(listener);
@@ -406,11 +396,6 @@ class WorkerEngine implements ShapeEngine {
   }
 }
 
-/** The 3D engine, in a Web Worker. Runs are one at a time, in order. */
-export function createShapeEngine(): ShapeEngine {
-  return new WorkerEngine();
-}
-
 /**
  * What a run that gave no result says is wrong.
  *
@@ -437,7 +422,7 @@ export function stoppedProblem(why: RunStopped["why"], seconds: number, detail =
  * @param engine The engine to ask.
  * @param again Called when a font has arrived.
  */
-export function createFontRequester(engine: ShapeEngine, again: () => void): (program: Program) => Promise<void> {
+export function createFontRequester(engine: Pick<ShapeEngine, "loadGoogleFont" | "addRestartListener">, again: () => void): (program: Program) => Promise<void> {
   const requested = new Set<string>();
   engine.addRestartListener(() => requested.clear());
   return (program) => {

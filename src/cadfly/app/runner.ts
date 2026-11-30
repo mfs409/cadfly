@@ -17,7 +17,7 @@ import { type RunEffect, type RunEvent, type RunState, RUN_DELAY, SLOW_AFTER, in
 /** What the runner is given. */
 export interface RunnerHost {
   /** The 3D engine to build with */
-  engine: ShapeEngine;
+  engine: Pick<ShapeEngine, "run" | "stop" | "busyFor" | "loadGoogleFont" | "addRestartListener">;
   /** The blocks as they are now */
   program(): Program;
   /** The project's STL files as they are now */
@@ -34,71 +34,120 @@ export interface RunnerHost {
   refreshMessage(): void;
 }
 
-/** What the runner offers. */
-export interface Runner {
-  /** The program changed: build it after a short wait, so that a burst of changes is built once. */
-  schedule(): void;
-  /** Build the program now (or when the build in progress is done). */
-  request(): void;
-  /** The files have been brought back from the browser: builds may begin. */
-  filesReady(): void;
+/**
+ * The runner: it decides when the program is built, and keeps what the builds
+ * gave. Its methods use the runner they are called on, so to hand one to code
+ * that calls it on its own, wrap it: `() => runner.problem()`.
+ */
+export class Runner {
+  /** Where the rules say the runner is: waiting, building, and what is queued */
+  private state: RunState = initialRunState();
   /** The latest build that finished, if one has */
-  lastBuild(): RunSnapshot | undefined;
+  private latestBuild: RunSnapshot | undefined;
+  /** The program that `latestBuild` was built from */
+  private latestBuildProgram: Program | undefined;
+  /** The latest build that made something */
+  private latestShapes: RunSnapshot | undefined;
+  /** What is wrong with the program, from the latest build */
+  private currentProblem: Problem | undefined;
+  /** Are overlapping solids marked? It is a way of looking, never part of the program. */
+  private highlight = false;
+  /** The timer that waits a moment for more changes before the program is built. */
+  private debounceTimer = 0;
+  /** The timer that says a build has gone on for a moment. */
+  private slowTimer = 0;
+  /** Asks the engine for the Google fonts a program uses, once each */
+  private readonly fontRequester: (program: Program) => Promise<void>;
+
+  /**
+   * Make the runner.
+   *
+   * @param host What it builds with and tells.
+   */
+  constructor(private readonly host: RunnerHost) {
+    this.fontRequester = createFontRequester(host.engine, () => this.request());
+  }
+
+  /** The program changed: build it after a short wait, so that a burst of changes is built once. */
+  schedule() {
+    this.dispatch({ type: "changed" });
+  }
+
+  /** Build the program now (or when the build in progress is done). */
+  request() {
+    this.dispatch({ type: "wanted", busyFor: this.host.engine.busyFor() });
+  }
+
+  /** The files have been brought back from the browser: builds may begin. */
+  filesReady() {
+    this.dispatch({ type: "filesLoaded" });
+  }
+
+  /** The latest build that finished, if one has */
+  lastBuild(): RunSnapshot | undefined {
+    return this.latestBuild;
+  }
+
   /**
    * The program that `lastBuild` was built from, so that what is made of the
    * build (the hull's faces) can be checked against the program as it is now.
    */
-  lastBuildProgram(): Program | undefined;
+  lastBuildProgram(): Program | undefined {
+    return this.latestBuildProgram;
+  }
+
   /**
    * The latest build that made something. It stays on screen, and is what gets
    * exported, while a block has a problem.
    */
-  lastShapes(): RunSnapshot | undefined;
+  lastShapes(): RunSnapshot | undefined {
+    return this.latestShapes;
+  }
+
   /** What is wrong with the program, from the latest build */
-  problem(): Problem | undefined;
+  problem(): Problem | undefined {
+    return this.currentProblem;
+  }
+
   /** Has a build been going for a moment? */
-  slow(): boolean;
+  slow(): boolean {
+    return this.state.slow;
+  }
+
   /** Are the solids that overlap an earlier one being marked (red)? Off to begin with. */
-  highlightOverlaps(): boolean;
-  /** Toggle the marking of overlapping solids */
-  setHighlightOverlaps(on: boolean): void;
+  highlightOverlaps(): boolean {
+    return this.highlight;
+  }
+
+  /**
+   * Turn the marking of overlapping solids on or off. The program is built
+   * again; nothing in the program or in an export changes.
+   */
+  setHighlightOverlaps(on: boolean) {
+    if (on === this.highlight) return;
+    this.highlight = on;
+    this.request();
+  }
+
   /**
    * Ask the engine for the Google fonts a program uses that it has not been
    * asked for yet. The program is built again as each arrives.
    *
    * @returns A promise settled when they have all arrived or failed.
    */
-  requestFonts(program: Program): Promise<void>;
-}
-
-/**
- * Make the runner.
- *
- * @param host What it builds with and tells.
- */
-export function createRunner(host: RunnerHost): Runner {
-  const { engine } = host;
-  let state: RunState = initialRunState();
-  let lastBuild: RunSnapshot | undefined;
-  let lastBuildProgram: Program | undefined;
-  let lastShapes: RunSnapshot | undefined;
-  let problem: Problem | undefined;
-  /** Are overlapping solids marked? */
-  let highlight = false;
-  /** The timer that waits a moment for more changes before the program is built. */
-  let debounceTimer = 0;
-  /** The timer that says a build has gone on for a moment. */
-  let slowTimer = 0;
+  requestFonts(program: Program): Promise<void> {
+    return this.fontRequester(program);
+  }
 
   /**
    * Tell the rules what happened and carry out what they say.
    *
    * @param event What happened.
    */
-  function dispatch(event: RunEvent) {
-    const step = stepRun(state, event);
-    state = step.state;
-    for (const effect of step.effects) carryOut(effect);
+  private dispatch(event: RunEvent) {
+    const step = stepRun(this.state, event);
+    this.state = step.state;
+    for (const effect of step.effects) this.carryOut(effect);
   }
 
   /**
@@ -106,36 +155,31 @@ export function createRunner(host: RunnerHost): Runner {
    *
    * @param effect What to do.
    */
-  function carryOut(effect: RunEffect) {
+  private carryOut(effect: RunEffect) {
     switch (effect) {
       case "armDebounce":
-        clearTimeout(debounceTimer);
-        debounceTimer = window.setTimeout(want, RUN_DELAY);
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = window.setTimeout(() => this.request(), RUN_DELAY);
         break;
       case "startBuild":
-        startBuild();
+        this.startBuild();
         break;
       case "armSlow":
-        slowTimer = window.setTimeout(() => dispatch({ type: "slowElapsed" }), SLOW_AFTER);
+        this.slowTimer = window.setTimeout(() => this.dispatch({ type: "slowElapsed" }), SLOW_AFTER);
         break;
       case "disarmSlow":
-        clearTimeout(slowTimer);
+        clearTimeout(this.slowTimer);
         break;
       case "stopEngineForNewer":
-        engine.stop("newer");
+        this.host.engine.stop("newer");
         break;
       case "refresh":
-        host.refresh();
+        this.host.refresh();
         break;
       case "refreshMessage":
-        host.refreshMessage();
+        this.host.refreshMessage();
         break;
     }
-  }
-
-  /** A build is wanted now. */
-  function want() {
-    dispatch({ type: "wanted", busyFor: engine.busyFor() });
   }
 
   /**
@@ -143,22 +187,22 @@ export function createRunner(host: RunnerHost): Runner {
    * stopped or takes too long, the problem says so, and what was on screen
    * stays.
    */
-  function startBuild() {
-    const built = host.program();
-    engine
-      .run(built, host.files(), "view", false, highlight)
+  private startBuild() {
+    const built = this.host.program();
+    this.host.engine
+      .run(built, this.host.files(), "view", false, this.highlight)
       .then(
-        (result) => finish(result, built),
+        (result) => this.finish(result, built),
         (e) => {
           if (!(e instanceof RunStopped)) throw e;
           // stopped by the person, for taking too long, or because the engine failed: say so, and keep what was on screen; if the program changed meanwhile, that is built next
-          if (e.why !== "newer" && !newerWaiting(state)) {
-            problem = stoppedProblem(e.why, Math.round(TIME_LIMIT / 1000), e.detail);
-            lastBuild = undefined;
+          if (e.why !== "newer" && !newerWaiting(this.state)) {
+            this.currentProblem = stoppedProblem(e.why, Math.round(TIME_LIMIT / 1000), e.detail);
+            this.latestBuild = undefined;
           }
         },
       )
-      .finally(() => dispatch({ type: "settled" }));
+      .finally(() => this.dispatch({ type: "settled" }));
   }
 
   /**
@@ -168,32 +212,12 @@ export function createRunner(host: RunnerHost): Runner {
    * @param result What the build gave.
    * @param built The program that was built.
    */
-  function finish(result: RunSnapshot, built: Program) {
-    if (newerWaiting(state)) return;
-    lastBuild = result;
-    lastBuildProgram = built;
-    problem = result.problem;
-    if (host.show(result, problem)) lastShapes = result;
-    void requestFonts(host.program());
+  private finish(result: RunSnapshot, built: Program) {
+    if (newerWaiting(this.state)) return;
+    this.latestBuild = result;
+    this.latestBuildProgram = built;
+    this.currentProblem = result.problem;
+    if (this.host.show(result, this.currentProblem)) this.latestShapes = result;
+    void this.requestFonts(this.host.program());
   }
-
-  const requestFonts = createFontRequester(engine, want);
-
-  return {
-    schedule: () => dispatch({ type: "changed" }),
-    request: want,
-    filesReady: () => dispatch({ type: "filesLoaded" }),
-    lastBuild: () => lastBuild,
-    lastBuildProgram: () => lastBuildProgram,
-    lastShapes: () => lastShapes,
-    problem: () => problem,
-    slow: () => state.slow,
-    highlightOverlaps: () => highlight,
-    setHighlightOverlaps(on) {
-      if (on === highlight) return;
-      highlight = on;
-      want();
-    },
-    requestFonts,
-  };
 }

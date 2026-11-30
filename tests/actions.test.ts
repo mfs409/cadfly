@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { createActions } from "../src/cadfly/ui/editor/actions";
+import { Actions } from "../src/cadfly/ui/editor/actions";
 import type { EditorContext, EditorHost, Touched } from "../src/cadfly/ui/editor/types";
 import { openFieldEditor, openInfo } from "../src/cadfly/ui/fields";
 import type { Hit } from "../src/cadfly/ui/layout";
@@ -41,7 +41,7 @@ function setup(program: Program, extra: Partial<EditorHost> = {}) {
   } as unknown as EditorHost; // cast: the editor's host has more parts than the taps use
   const st = { layout: { blocks: [], scripts: [] }, hotspots: [], category: "shapes" };
   const ctx = { host, st, render: vi.fn(), reveal: vi.fn() } as unknown as EditorContext; // cast: only what the taps use
-  const actions = createActions(ctx);
+  const actions = new Actions(ctx);
   const tap = (t: Touched) => actions.onTap(t);
   const work = (hit: Hit) => tap({ kind: "work", hit });
   return { tap, work, changes, notices, pressed, st, ctx, program: () => current };

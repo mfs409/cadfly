@@ -1,7 +1,7 @@
 import type { Checker } from "../assistant/assistant";
 import { RunStopped, TIME_LIMIT, type ShapeEngine, stoppedProblem } from "../engine";
 import { type LocalModel, WebLlm } from "../llm";
-import { createChat } from "../ui/chat";
+import { Chat } from "../ui/chat";
 import type { Project } from "./project";
 import type { Runner } from "./runner";
 import type { Settings } from "./settings";
@@ -14,7 +14,7 @@ import type { Settings } from "./settings";
 
 /** What the assistant panel needs from the page. */
 export interface AssistantPanelHost {
-  engine: ShapeEngine;
+  engine: Pick<ShapeEngine, "run" | "ready">;
   project: Project;
   runner: Runner;
   settings: Settings;
@@ -22,64 +22,63 @@ export interface AssistantPanelHost {
   relayout(): void;
 }
 
-/** What the assistant panel offers. */
-export interface AssistantPanel {
-  /** The panel's page element and its way of reporting how tall it is */
-  chat: ReturnType<typeof createChat>;
-  /** Show or hide the bar as the assistant switch says (the 3D view gets the room back). */
-  show(): void;
-  /** Use this model that runs on this computer, instead of the one that downloads. */
-  useModel(model: LocalModel): void;
-}
-
 /**
- * Make the assistant bar and add it to the page.
- *
- * @param host What it needs from the page.
+ * The assistant bar. Its methods use the panel they are called on, so to hand
+ * one to code that calls it on its own, wrap it: `() => panel.show()`.
  */
-export function createAssistantPanel(host: AssistantPanelHost): AssistantPanel {
-  const { engine, project, runner, settings } = host;
-  /**
-   * What the assistant builds its changes with, to see if they work. The
-   * change's Google fonts are asked for first, as for any build, and the build
-   * is a `check` run, which edits to the program on screen do not end. A problem
-   * that stopped the engine is a problem with the change.
-   */
-  const checker: Checker = async (p, f) => {
-    await runner.requestFonts(p);
-    return engine.run(p, f, "check").catch((e) => {
-      if (!(e instanceof RunStopped)) throw e;
-      return { problem: stoppedProblem(e.why, Math.round(TIME_LIMIT / 1000), e.detail) };
-    });
-  };
+export class AssistantPanel {
+  /** The panel's page element and its way of reporting how tall it is */
+  readonly chat: Chat;
   /** The model that runs on this computer, when the person chooses one. */
-  let localModel: LocalModel = new WebLlm();
-  // It builds what the model proposes with the same engine as the page, and
-  // applies it as one step that Undo takes back.
-  const chat = createChat({
-    get model() {
-      return localModel;
-    },
-    program: project.program,
-    problem: runner.problem,
-    files: project.files,
-    uiMode: settings.currentMode,
-    checker: () => (engine.ready() ? checker : undefined),
-    apply: project.applyAsStep,
-    undo: project.undo,
-  });
-  document.body.appendChild(chat.element);
-  /** Show or hide the assistant bar (the 3D view gets the room back) */
-  const show = () => {
-    chat.element.style.display = settings.assistantOn() ? "" : "none";
-    host.relayout();
-  };
-  show();
-  return {
-    chat,
-    show,
-    useModel(model) {
-      localModel = model;
-    },
-  };
+  private localModel: LocalModel = new WebLlm();
+
+  /**
+   * Make the assistant bar and add it to the page.
+   *
+   * @param host What it needs from the page.
+   */
+  constructor(private readonly host: AssistantPanelHost) {
+    const { engine, project, runner, settings } = host;
+    /**
+     * What the assistant builds its changes with, to see if they work. The
+     * change's Google fonts are asked for first, as for any build, and the build
+     * is a `check` run, which edits to the program on screen do not end. A problem
+     * that stopped the engine is a problem with the change.
+     */
+    const checker: Checker = async (p, f) => {
+      await runner.requestFonts(p);
+      return engine.run(p, f, "check").catch((e) => {
+        if (!(e instanceof RunStopped)) throw e;
+        return { problem: stoppedProblem(e.why, Math.round(TIME_LIMIT / 1000), e.detail) };
+      });
+    };
+    // It builds what the model proposes with the same engine as the page, and
+    // applies it as one step that Undo takes back.
+    const panel = this;
+    this.chat = new Chat({
+      get model() {
+        return panel.localModel;
+      },
+      program: () => project.program(),
+      problem: () => runner.problem(),
+      files: () => project.files(),
+      uiMode: () => settings.currentMode(),
+      checker: () => (engine.ready() ? checker : undefined),
+      apply: (next) => project.applyAsStep(next),
+      undo: () => project.undo(),
+    });
+    document.body.appendChild(this.chat.element);
+    this.show();
+  }
+
+  /** Show or hide the bar as the assistant switch says (the 3D view gets the room back). */
+  show() {
+    this.chat.element.style.display = this.host.settings.assistantOn() ? "" : "none";
+    this.host.relayout();
+  }
+
+  /** Use this model that runs on this computer, instead of the one that downloads. */
+  useModel(model: LocalModel) {
+    this.localModel = model;
+  }
 }

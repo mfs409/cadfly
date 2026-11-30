@@ -5,8 +5,7 @@ import type { LocalModel } from "../../llm";
 import type { ModeSpec } from "../modes";
 
 /**
- * What the chat needs to know from the page it is in and may do to it, and
- * what it gives back.
+ * What the chat needs to know from the page it is in and may do to it.
  */
 
 /** What the chat needs to know from its host, and what it may do to it */
@@ -24,16 +23,4 @@ export interface ChatHost {
   apply(next: Program): void;
   /** Take back the last step */
   undo(): void;
-}
-
-/**
- * What `createChat` gives back: the panel, and ways to open it and to find out
- * how much room it takes.
- */
-export interface Chat {
-  /** The panel, to be placed at the bottom of the 3D area */
-  element: HTMLElement;
-  open(): void;
-  /** How tall the panel is now (px): just its bar when closed */
-  height(): number;
 }
