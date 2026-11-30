@@ -1,6 +1,9 @@
 import { readExample } from "./read";
 import type { Example, ExampleSpec } from "./types";
 import * as basics from "./basics";
+import * as carpentry from "./carpentry";
+import * as couplings from "./couplings";
+import * as fasteners from "./fasteners";
 import * as gears from "./gears";
 import * as gears2 from "./gears2";
 import * as joints from "./joints";
@@ -105,6 +108,21 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
           "snap-pin",
           "locking-tab",
           "t-slot-joint",
+          "cantilever-snap-fit",
+          "ball-detent",
+        ],
+      },
+      {
+        title: "Woodworking joints",
+        ids: [
+          "mortise-and-tenon",
+          "half-lap-joint",
+          "bridle-joint",
+          "miter-joint",
+          "tongue-and-groove",
+          "box-joint-corner",
+          "biscuit-joint",
+          "pocket-hole-joint",
         ],
       },
       {
@@ -128,8 +146,34 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
     title: "Hardware",
     sections: [
       {
+        title: "Fasteners and features",
+        ids: [
+          "nut-trap",
+          "countersunk-hole",
+          "heat-set-insert-boss",
+          "standoff",
+          "jar-and-lid",
+          "clearance-test-coupon",
+        ],
+      },
+      {
+        title: "Shaft couplings",
+        ids: [
+          "d-shaft-hub",
+          "hex-shaft-coupler",
+          "keyed-hub",
+          "set-screw-hub",
+          "spline-coupling",
+          "oldham-coupling",
+          "jaw-coupling",
+          "flexible-helical-coupler",
+        ],
+      },
+      {
         title: "Springs and flexures",
         ids: [
+          "coil-spring",
+          "leaf-spring",
           "flexure-box",
         ],
       },
@@ -220,7 +264,7 @@ export function exampleSection(id: string): string | undefined {
 
 /** Every example as it is written, by id. */
 const WRITTEN = new Map<string, ExampleSpec>(
-  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints), ...Object.values(gears), ...Object.values(linkages), ...Object.values(mechanisms), ...Object.values(gears2), ...Object.values(motion)].map((spec) => [spec.id, spec]),
+  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints), ...Object.values(gears), ...Object.values(linkages), ...Object.values(mechanisms), ...Object.values(gears2), ...Object.values(fasteners), ...Object.values(carpentry), ...Object.values(motion), ...Object.values(couplings)].map((spec) => [spec.id, spec]),
 );
 if (WRITTEN.size !== ORDER.length || ORDER.some((id) => !WRITTEN.has(id))) throw new Error("the order of the examples and the examples written do not match");
 

@@ -59,6 +59,11 @@ describe("the list of examples", () => {
     expect(cards.find((c) => c.id === "spur-gear-pair")!.tab).toBe("Gears");
   });
 
+  test("woodworking joints come after the fixed joints", () => {
+    const sections = exampleCards(EXAMPLES, undefined).map((c) => c.section).filter((s, i, all) => s !== all[i - 1]);
+    expect(sections.indexOf("Woodworking joints")).toBe(sections.indexOf("Fixed joints and connectors") + 1);
+  });
+
   test("a mode that hides some examples leaves out the headings of sections with nothing left", () => {
     const first = exampleCards(EXAMPLES, modeByName("First steps"));
     expect(first.length).toBeLessThan(EXAMPLES.length);
