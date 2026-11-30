@@ -27,6 +27,22 @@ async function handle(kernel: Kernel | Promise<Kernel>, state: WorkerState, m: T
   return posted;
 }
 
+describe("a joint test", () => {
+  test("is answered with the overlap at each angle, and the kernel's solids are freed", async () => {
+    const still = k.place(k.box(2, 20, 10), { position: [-6, 10, 5] }).mesh();
+    const moving = k.place(k.box(10, 1, 10), { position: [5, 0, 5] }).mesh();
+    const release = vi.spyOn(k, "release");
+    const posted = await handle(k, { files: {} }, { type: "swing", id: 4, stills: [still], moving, swing: { axis: "z", through: [0, 0, 0] }, from: 0, to: 180 });
+    expect(posted).toHaveLength(1);
+    const answer = posted[0].message;
+    if (answer.type !== "swung") throw new Error(`answered ${answer.type}`);
+    expect(answer.id).toBe(4);
+    expect(answer.steps[0]).toEqual({ angle: 0, overlap: 0 });
+    expect(answer.steps[answer.steps.length - 1].overlap).toBeGreaterThan(0);
+    expect(release).toHaveBeenCalled();
+  });
+});
+
 describe("a run", () => {
   test("marks overlapping solids only when asked to", async () => {
     const two: Program = [{ id: "s1", name: "build", blocks: [{ id: "b1", kind: "box", args: { w: "10", d: "10", h: "10" } }, { id: "b2", kind: "box", args: { w: "10", d: "10", h: "10", x: "5" } }] }];

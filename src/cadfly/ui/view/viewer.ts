@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { type Swing, turnOffset } from "../../geometry/clearance";
 import type { MeshData, Vec3 } from "../../geometry/kernel";
 import { faceTriangles } from "../../geometry/polyhedron";
 
@@ -119,6 +120,10 @@ const FIT_MARGIN = 1.1;
  * that overlaps another (`CLASH_COLOR`).
  */
 const PALETTE = [0x4a90d9, 0x5fb36b, 0xe0a040, 0xa874d0, 0xc4b84a, 0x45b5b5];
+/** How solid a shape drawn faint is (0 is invisible) */
+const FADED_OPACITY = 0.15;
+/** The color of the line a joint turns about */
+const AXIS_COLOR = 0xffd54a;
 /** The color of a shape that overlaps another */
 const CLASH_COLOR = 0xe53935;
 /**
@@ -338,6 +343,12 @@ export class Viewer {
   readonly controls: OrbitControls;
   /** The shapes of the program, as built by `setShapes` */
   private readonly model = new THREE.Group();
+  /**
+   * What was drawn for each shape of the last `setShapes`, by the shape's
+   * place in the list (a mesh and its edge lines; none for a piece drawn only
+   * as lines): what `turnShape` moves
+   */
+  private shapeParts: THREE.Object3D[][] = [];
   /**
    * Points to look at in the world (the corners and faces of a solid), each a
    * dot with its number beside it
@@ -610,9 +621,11 @@ export class Viewer {
    */
   setShapes(shapes: ShapeDisplay[]): void {
     this.clearModel();
+    this.shapeParts = [];
     let color = 0;
     for (const shape of shapes) {
       if (shape.linesOnly) {
+        this.shapeParts.push([]);
         // the edges of a piece are drawn in front of the shape it is in, in the
         // order the pieces were put together
         const plain = plainGeometry(shape.mesh);
@@ -622,10 +635,101 @@ export class Viewer {
         this.model.add(lines);
         continue;
       }
-      const material = new THREE.MeshStandardMaterial({ color: shape.clash === undefined ? PALETTE[color++ % PALETTE.length] : CLASH_COLOR, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
+      const own = PALETTE[color++ % PALETTE.length];
+      const material = new THREE.MeshStandardMaterial({ color: shape.clash === undefined ? own : CLASH_COLOR, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
       const geometry = shadedGeometry(shape.mesh);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, EDGE_ANGLE), new THREE.LineBasicMaterial({ color: shape.outline ? SKETCH_EDGE_COLOR : EDGE_COLOR }));
-      this.model.add(new THREE.Mesh(geometry, material), edges);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.userData.ownColor = own;
+      this.shapeParts.push([mesh, edges]);
+      this.model.add(mesh, edges);
+    }
+    this.requestRender();
+  }
+
+  /**
+   * Show one shape turned about a line, without building anything again: only
+   * how it is drawn changes. Turning it by 0 puts it back. A shape drawn red is
+   * one that overlaps another; drawing it not red gives it back its own color.
+   *
+   * @param index The shape's place in the list given to `setShapes`.
+   * @param swing The line to turn about.
+   * @param degrees How far to turn it, counter-clockwise looking from the
+   *                positive end of the axis.
+   * @param red Draw it red?
+   */
+  turnShape(index: number, swing: Swing, degrees: number, red: boolean): void {
+    const move = turnOffset(swing, degrees);
+    for (const part of this.shapeParts[index] ?? []) {
+      part.position.set(...move);
+      part.rotation.set(0, 0, 0);
+      part.rotation[swing.axis] = THREE.MathUtils.degToRad(degrees);
+      if (part instanceof THREE.Mesh) (part.material as THREE.MeshStandardMaterial).color.set(red ? CLASH_COLOR : part.userData.ownColor);
+    }
+    this.requestRender();
+  }
+
+  /**
+   * Fade every shape except these, so that which ones are meant can be seen
+   * (the others are drawn faint, with no edge lines), or draw all of them
+   * plainly again (`undefined`).
+   *
+   * @param keep The places, in the list given to `setShapes`, of the shapes to
+   *             leave as they are.
+   */
+  fadeExcept(keep: number[] | undefined): void {
+    this.shapeParts.forEach((parts, index) => {
+      const faded = keep !== undefined && !keep.includes(index);
+      for (const part of parts) {
+        if (part instanceof THREE.Mesh) {
+          const material = part.material as THREE.MeshStandardMaterial;
+          material.transparent = faded;
+          material.opacity = faded ? FADED_OPACITY : 1;
+          material.depthWrite = !faded;
+        } else {
+          part.visible = !faded;
+        }
+      }
+    });
+    this.requestRender();
+  }
+
+  /**
+   * Draw a line along an axis through a point (what a joint turns about), or
+   * take it away (`undefined`). It is drawn in front of everything. Showing
+   * other shapes takes it away.
+   *
+   * @param swing The line to draw, or undefined for none.
+   */
+  showAxis(swing: Swing | undefined): void {
+    for (const old of this.model.children.filter((c) => c.userData.axis)) {
+      this.model.remove(old);
+      disposeObject(old);
+    }
+    if (swing) {
+      const box = new THREE.Box3().setFromObject(this.model);
+      // the line reaches well past the model, so it is seen where it comes out of it
+      const reach = box.isEmpty() ? 50 : box.getSize(new THREE.Vector3()).length();
+      const k = { x: 0, y: 1, z: 2 }[swing.axis];
+      // a rod and not a line, which would be a single pixel wide and lost against the model
+      const thick = Math.max(reach / 150, 0.15);
+      const material = new THREE.MeshBasicMaterial({ color: AXIS_COLOR });
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, reach * 2, 12), material);
+      // a cylinder stands along y: lay it along the axis
+      if (k === 0) rod.rotation.z = Math.PI / 2;
+      else if (k === 2) rod.rotation.x = Math.PI / 2;
+      rod.position.set(...swing.through);
+      // a ball where the line passes through the point that was given
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(thick * 3, 16, 12), material);
+      ball.position.set(...swing.through);
+      // the same again, faint, drawn only where the model is in front of it, so the whole line can be followed
+      const faint = new THREE.MeshBasicMaterial({ color: AXIS_COLOR, transparent: true, opacity: 0.3, depthFunc: THREE.GreaterDepth, depthWrite: false });
+      for (const part of [rod, ball, new THREE.Mesh(rod.geometry, faint), new THREE.Mesh(ball.geometry, faint)]) {
+        part.userData.axis = true;
+        part.position.set(...swing.through);
+        part.rotation.copy(part.geometry === rod.geometry ? rod.rotation : ball.rotation);
+        this.model.add(part);
+      }
     }
     this.requestRender();
   }

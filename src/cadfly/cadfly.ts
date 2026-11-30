@@ -47,6 +47,7 @@ function builder() {
   stage.backgroundColor = "#1b2338";
   const engine = createShapeEngine();
   const view = createView3d({
+    sweep: (stills, moving, swing, from, to) => engine.swing(stills, moving, swing, from, to),
     highlightOverlaps: () => runner.highlightOverlaps(),
     setHighlightOverlaps: (on) => runner.setHighlightOverlaps(on),
   });

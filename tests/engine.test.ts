@@ -440,6 +440,33 @@ describe("restarting", () => {
   });
 });
 
+describe("a joint test", () => {
+  const mesh = { positions: new Float32Array(), indices: new Uint32Array() };
+  const swing = { axis: "z" as const, through: [0, 0, 0] as [number, number, number] };
+
+  test("is sent to the worker, and settles with the steps the worker says", async () => {
+    const engine = createShapeEngine();
+    await settle();
+    const asked = engine.swing([mesh], mesh, swing, 0, 90);
+    const sent = FakeWorker.all[0].sent.find((m) => m.type === "swing")!;
+    expect(sent).toMatchObject({ type: "swing", from: 0, to: 90, swing });
+    FakeWorker.all[0].say({ type: "swung", id: sent.id, steps: [{ angle: 0, overlap: 0 }] });
+    expect(await asked).toEqual([{ angle: 0, overlap: 0 }]);
+  });
+
+  test("is rejected when the worker says it failed, and when the engine is stopped", async () => {
+    const engine = createShapeEngine();
+    await settle();
+    const failing = stoppedWhy(engine.swing([mesh], mesh, swing, 0, 90));
+    const sent = FakeWorker.all[0].sent.find((m) => m.type === "swing")!;
+    FakeWorker.all[0].say({ type: "failed", id: sent.id, message: "bad mesh" });
+    expect(await failing).toMatchObject({ why: "error", detail: "bad mesh" });
+    const stopped = stoppedWhy(engine.swing([mesh], mesh, swing, 0, 90));
+    engine.stop();
+    expect((await stopped)?.why).toBe("user");
+  });
+});
+
 describe("the overlap check", () => {
   test("is asked of the worker only when a run wants it", async () => {
     const engine = createShapeEngine();

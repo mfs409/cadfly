@@ -1,3 +1,4 @@
+import { sweepOverlapOfMeshes } from "./geometry/clearance";
 import { installGoogleFont } from "./geometry/fonts";
 import type { Kernel } from "./geometry/kernel";
 import { keepOnlyMeshesNamed } from "./geometry/stl";
@@ -8,8 +9,8 @@ import { buffersOf, snapshotOf } from "./snapshot";
 
 /**
  * What the worker that runs the 3D engine does with a message from the page:
- * build a program and answer with a snapshot of the result, or install a
- * Google font. Whatever goes wrong while handling a message is answered with a
+ * build a program and answer with a snapshot of the result, test how a joint
+ * swings, or install a Google font. Whatever goes wrong while handling a message is answered with a
  * `failed` message that says what, so the page never has to wait out a timeout
  * to find out.
  */
@@ -67,6 +68,12 @@ export async function handleMessage(kernel: Kernel | Promise<Kernel>, state: Wor
     if (m.type === "font") {
       await installGoogleFont(m.input);
       post({ type: "fonted", id: m.id });
+    } else if (m.type === "swing") {
+      try {
+        post({ type: "swung", id: m.id, steps: sweepOverlapOfMeshes(k, m.stills, m.moving, m.swing, m.from, m.to) });
+      } finally {
+        k.release(); // the steps are plain numbers: free the solids the test made
+      }
     } else {
       try {
         const result = snapshotOf(runProgram(k, m.program, state.files, m.withHidden === true, m.checkOverlaps === true), m.withHidden === true);

@@ -1,3 +1,5 @@
+import type { MeshData } from "./geometry/kernel";
+import type { Swing, SwingStep } from "./geometry/clearance";
 import type { StlFiles } from "./language/files";
 import type { Program } from "./language/types";
 import type { RunSnapshot } from "./snapshot";
@@ -8,8 +10,9 @@ import type { RunSnapshot } from "./snapshot";
  */
 
 /**
- * The messages the page sends to the worker: run a program, or fetch a Google
- * font.
+ * The messages the page sends to the worker: run a program, fetch a Google
+ * font, or test how a joint swings (turn one solid about a line, and measure
+ * how much it overlaps another at each angle).
  *
  * A run carries the project's files only when the worker does not have them
  * already: they can be many megabytes of text, and copying them to the worker
@@ -21,7 +24,10 @@ import type { RunSnapshot } from "./snapshot";
  * A run with `withHidden` also answers with the hidden shapes, for an export
  * that includes them. Other runs leave them out, so they cost nothing.
  */
-export type ToWorker = { type: "run"; id: number; program: Program; files?: StlFiles; withHidden?: true; checkOverlaps?: true } | { type: "font"; id: number; input: string };
+export type ToWorker =
+  | { type: "run"; id: number; program: Program; files?: StlFiles; withHidden?: true; checkOverlaps?: true }
+  | { type: "font"; id: number; input: string }
+  | { type: "swing"; id: number; stills: MeshData[]; moving: MeshData; swing: Swing; from: number; to: number };
 
 /**
  * A step of the engine's start-up that has been reached: the worker's script is
@@ -35,6 +41,7 @@ export type LoadStage = "script" | "wasm";
  * - `progress`: a step of the start-up has been reached (a sign of life);
  * - `ready`: the engine has loaded;
  * - `ran`: a run is done, with its snapshot;
+ * - `swung`: a joint test is done, with what it found at each angle;
  * - `fonted`: a font request has finished (it worked or failed: the font's
  *   status says which);
  * - `failed`: something went wrong, with the words for it. With an `id`, that
@@ -44,5 +51,6 @@ export type FromWorker =
   | { type: "progress"; stage: LoadStage }
   | { type: "ready" }
   | { type: "ran"; id: number; result: RunSnapshot }
+  | { type: "swung"; id: number; steps: SwingStep[] }
   | { type: "fonted"; id: number }
   | { type: "failed"; id?: number; message: string };

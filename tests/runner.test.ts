@@ -36,6 +36,7 @@ function fakeEngine() {
     failure: () => "",
     run: (program, files, purpose = "view", _withHidden, checkOverlaps) => new Promise<RunSnapshot>((resolve, reject) => asked.push({ program, files, purpose, checkOverlaps, resolve, reject })),
     loadGoogleFont: () => Promise.resolve(),
+    swing: () => Promise.resolve([]),
     stop: (why = "user") => void stops.push(why),
     busyFor: () => busy,
     addRestartListener: () => () => {},

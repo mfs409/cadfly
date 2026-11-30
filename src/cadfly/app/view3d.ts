@@ -3,7 +3,10 @@ import type { Problem } from "../language/types";
 import type { RunSnapshot } from "../snapshot";
 import { PALETTE_W, SCREEN, STATUS_H, TOOLBAR_H, VIEW_LEFT } from "../ui/editor";
 import { el } from "../ui/dom";
+import type { Swing, SwingStep } from "../geometry/clearance";
+import type { MeshData } from "../geometry/kernel";
 import { createGizmo } from "../ui/view/gizmo";
+import { createJointTest, solidsShowing, whyNoJointTest } from "../ui/view/jointTest";
 import { readoutText, showOverlays } from "../ui/view/show";
 import { Viewer } from "../ui/view/viewer";
 
@@ -45,6 +48,11 @@ export interface View3d {
 
 /** What the 3D view's Test menu does besides showing the result. */
 export interface TestActions {
+  /**
+   * Sweep: turn one solid about a line through a range of angles, and measure
+   * how much it overlaps the others at each.
+   */
+  sweep(stills: MeshData[], moving: MeshData, swing: Swing, from: number, to: number): Promise<SwingStep[]>;
   /** Are solids that overlap an earlier one marked red? */
   highlightOverlaps(): boolean;
   /** Mark them, or stop marking them (the program is built again) */
@@ -72,10 +80,19 @@ export function createView3d(test: TestActions): View3d {
   fitButton.title = "Frame the whole model in the view";
   fitButton.onclick = () => viewer.fitToView();
   holder.appendChild(fitButton);
+  const jointTest = createJointTest({
+    turn: (index, swing, degrees, red) => viewer.turnShape(index, swing, degrees, red),
+    showAxis: (swing) => viewer.showAxis(swing),
+    fadeExcept: (keep) => viewer.fadeExcept(keep),
+    sweep: test.sweep,
+  });
+  holder.appendChild(jointTest.element);
+  /** The shapes showing now, which the Test menu looks at */
+  let showing: RunSnapshot["shapes"] = [];
   const buttonCss = "border:1px solid #3a4a70;border-radius:8px;background:#1d2a44;color:#d8e2f5;font:14px sans-serif;cursor:pointer;box-shadow:0 4px 14px #0008";
   /** "Test" opens a menu of ways to look at the design (none of them changes it) */
   const testButton = el("button", `position:absolute;right:66px;bottom:10px;padding:5px 12px;${buttonCss}`, "Test ▾");
-  testButton.title = "Look for overlaps (the program is not changed)";
+  testButton.title = "Look for overlaps, or test how a joint moves (the program is not changed)";
   const testMenu = el("div", `position:absolute;right:66px;bottom:48px;padding:8px 10px;min-width:210px;display:none;${buttonCss};cursor:default`);
   const highlight = el("input");
   highlight.type = "checkbox";
@@ -83,7 +100,14 @@ export function createView3d(test: TestActions): View3d {
   highlightLabel.title = "Draw a solid red where it overlaps an earlier one. Many designs overlap on purpose, so this is off until you ask.";
   highlightLabel.append(highlight, "Highlight overlaps");
   highlight.onchange = () => test.setHighlightOverlaps(highlight.checked);
-  testMenu.append(highlightLabel);
+  const jointItem = el("button", "display:block;width:100%;margin-top:4px;padding:3px 6px;border:1px solid #00000030;border-radius:4px;background:#475569;color:#e6ebf5;font:14px sans-serif;text-align:left;cursor:pointer", "Test joint…");
+  jointItem.onclick = () => {
+    const solids = solidsShowing(showing);
+    if (whyNoJointTest(solids) !== undefined) return;
+    closeMenu();
+    jointTest.open(solids);
+  };
+  testMenu.append(highlightLabel, jointItem);
   /** Close the menu when something else on the page is pressed. */
   const outside = (e: Event) => {
     if (!testMenu.contains(e.target as Node) && e.target !== testButton) closeMenu();
@@ -96,6 +120,9 @@ export function createView3d(test: TestActions): View3d {
   testButton.onclick = () => {
     if (testMenu.style.display !== "none") return closeMenu();
     highlight.checked = test.highlightOverlaps();
+    const why = whyNoJointTest(solidsShowing(showing));
+    jointItem.style.opacity = why === undefined ? "1" : "0.5";
+    jointItem.title = why ?? "Turn one solid about a line, and find the angles where it overlaps another (the program is not changed)";
     testMenu.style.display = "";
     document.addEventListener("pointerdown", outside, true);
   };
@@ -117,6 +144,11 @@ export function createView3d(test: TestActions): View3d {
         if (text !== undefined) readout.textContent = text;
       }
       showOverlays(viewer, result, problem);
+      if (shown) {
+        // the shapes are drawn again, so a joint that was turned is back where it was
+        jointTest.close();
+        showing = result.shapes;
+      }
       if (shown) viewer.setShapes(result.shapes); // a snapshot's shapes have what a ShapeDisplay needs (and an id and a name besides)
       if (result.shapes.length && !framed) {
         viewer.fitToView();

@@ -1,4 +1,6 @@
+import type { Swing, SwingStep } from "./geometry/clearance";
 import { builtInFont } from "./geometry/fonts";
+import type { MeshData } from "./geometry/kernel";
 import { googleFontId, parseGoogleFont } from "./geometry/googlefont";
 import { type StlFiles, sameFiles } from "./language/files";
 import { allBlocks } from "./language/program";
@@ -66,6 +68,19 @@ export interface ShapeEngine {
    *                      snapshot's shapes then say which).
    */
   run(program: Program, files: StlFiles, purpose?: RunPurpose, withHidden?: boolean, checkOverlaps?: boolean): Promise<RunSnapshot>;
+  /**
+   * Test how a joint swings: turn one solid about a line through a range of
+   * angles, and find how much it overlaps the solids that stay still at each
+   * one. The solids are given as the meshes the page has. Rejects with
+   * `RunStopped` if the engine is stopped or fails meanwhile.
+   *
+   * @param stills The meshes of the solids that stay where they are.
+   * @param moving The mesh of the solid that turns.
+   * @param swing The line it turns about.
+   * @param from The first angle (degrees).
+   * @param to The last angle (degrees, more than `from`).
+   */
+  swing(stills: MeshData[], moving: MeshData, swing: Swing, from: number, to: number): Promise<SwingStep[]>;
   /** Ask the engine to fetch a Google font; resolves when it is in (or has failed, which the text block then says) */
   loadGoogleFont(input: string): Promise<void>;
   /**
@@ -96,6 +111,12 @@ interface PendingRun {
   withHidden: boolean;
   checkOverlaps: boolean;
   resolve: (snapshot: RunSnapshot) => void;
+  reject: (why: RunStopped) => void;
+}
+
+/** A joint test that has not been answered. */
+interface PendingSwing {
+  resolve: (steps: SwingStep[]) => void;
   reject: (why: RunStopped) => void;
 }
 
@@ -136,6 +157,8 @@ class WorkerEngine implements ShapeEngine {
   private runTimer = 0;
   /** The font requests that have not been answered yet, by id. */
   private readonly fonts = new Map<number, PendingFont>();
+  /** The joint tests that have not been answered yet, by id. */
+  private readonly swings = new Map<number, PendingSwing>();
   /** Who is to be told that the engine started again. */
   private readonly restartListeners = new Set<() => void>();
 
@@ -166,6 +189,15 @@ class WorkerEngine implements ShapeEngine {
       const id = this.nextId++;
       this.fonts.set(id, { resolve, reject });
       this.worker.postMessage({ type: "font", id, input } satisfies ToWorker);
+    });
+  }
+
+  swing(stills: MeshData[], moving: MeshData, swing: Swing, from: number, to: number): Promise<SwingStep[]> {
+    return new Promise<SwingStep[]>((resolve, reject) => {
+      if (this.failed) return reject(new RunStopped("failed", this.failed));
+      const id = this.nextId++;
+      this.swings.set(id, { resolve, reject });
+      this.worker.postMessage({ type: "swing", id, stills, moving, swing, from, to } satisfies ToWorker);
     });
   }
 
@@ -202,10 +234,11 @@ class WorkerEngine implements ShapeEngine {
     this.startedAt = 0;
   }
 
-  /** Reject every font request that is waiting. */
+  /** Reject every font request and joint test that is waiting. */
   private rejectFonts(why: RunStopped): void {
-    const all = [...this.fonts.values()];
+    const all = [...this.fonts.values(), ...this.swings.values()];
     this.fonts.clear();
+    this.swings.clear();
     for (const f of all) f.reject(why);
   }
 
@@ -345,6 +378,12 @@ class WorkerEngine implements ShapeEngine {
           this.pump();
         }
         break;
+      case "swung": {
+        const test = this.swings.get(m.id);
+        this.swings.delete(m.id);
+        test?.resolve(m.steps);
+        break;
+      }
       case "fonted":
         this.settleFont(m.id);
         break;
@@ -355,6 +394,10 @@ class WorkerEngine implements ShapeEngine {
           this.clearBuilding();
           run.reject(new RunStopped("error", m.message));
           this.pump();
+        } else if (this.swings.has(m.id)) {
+          const test = this.swings.get(m.id)!;
+          this.swings.delete(m.id);
+          test.reject(new RunStopped("error", m.message));
         } else {
           this.settleFont(m.id, new RunStopped("error", m.message));
         }
