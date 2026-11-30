@@ -1,6 +1,8 @@
 import { readExample } from "./read";
 import type { Example, ExampleSpec } from "./types";
 import * as basics from "./basics";
+import * as gears from "./gears";
+import * as gears2 from "./gears2";
 import * as joints from "./joints";
 import * as sketches from "./sketches";
 import * as solids from "./solids";
@@ -8,11 +10,12 @@ import * as solids from "./solids";
 /**
  * The examples: programs to start from, each one a complete, working design
  * that shows one idea. They are written as block text in the files of this
- * folder, grouped by idea (basics, sketches, solids, joints), and read into
- * programs here. `EXAMPLES` lists them in the order they are offered, in tabs
- * and sections: the ones that use only the blocks of the first mode, then the
- * others roughly from simple to hard, and the joints last. The examples are
- * frozen: a program that is going to be changed has to be copied first.
+ * folder, grouped by idea (basics, sketches, solids, joints, gears), and read
+ * into programs here. `EXAMPLES` lists them in the order they are offered, in
+ * tabs and sections: the ones that use only the blocks of the first mode, then
+ * the others roughly from simple to hard, and the joints and gears last. The
+ * examples are frozen: a program that is going to be changed has to be copied
+ * first.
  */
 
 export type { Example } from "./types";
@@ -117,6 +120,31 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
       },
     ],
   },
+  {
+    title: "Gears",
+    sections: [
+      {
+        title: "Gears",
+        ids: [
+          "spur-gear-pair",
+          "rack-and-pinion",
+          "helical-gear-pair",
+          "bevel-gear-pair",
+          "planetary-gear",
+          "worm-gear",
+          "herringbone-gear-pair",
+          "internal-gear-pair",
+          "compound-gear-train",
+          "crown-gear-pair",
+          "pulley-and-belt",
+          "sprocket-and-chain",
+          "scissor-gear",
+          "cycloidal-drive",
+          "differential-gear",
+        ],
+      },
+    ],
+  },
 ];
 
 /** The ids of the examples in the order they are offered. */
@@ -144,7 +172,7 @@ export function exampleSection(id: string): string | undefined {
 
 /** Every example as it is written, by id. */
 const WRITTEN = new Map<string, ExampleSpec>(
-  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints)].map((spec) => [spec.id, spec]),
+  [...Object.values(basics), ...Object.values(sketches), ...Object.values(solids), ...Object.values(joints), ...Object.values(gears), ...Object.values(gears2)].map((spec) => [spec.id, spec]),
 );
 if (WRITTEN.size !== ORDER.length || ORDER.some((id) => !WRITTEN.has(id))) throw new Error("the order of the examples and the examples written do not match");
 

@@ -1,0 +1,472 @@
+import { BUILD } from "../language/types";
+import type { ExampleSpec } from "./types";
+
+/**
+ * Examples of gears that mesh. Each gear is made by scripts that take its
+ * dimensions as inputs, and `build` places the gears at the right distance
+ * apart and turns them together: change `turn` and watch the teeth mesh. The
+ * teeth are involute teeth (a pressure angle of 20 degrees, a tooth that
+ * reaches 1 module above the pitch circle and 1.25 modules below it), and every
+ * pair is made with a little backlash, so the gears would print apart and
+ * still turn.
+ */
+
+/**
+ * The script that draws the outline of a ring of involute teeth, flat and
+ * centred on the origin, with the first tooth pointing along +x. It is shared
+ * by the examples that follow, each of which carries its own copy.
+ *
+ * A tooth flank is the path of the end of a string that is unwound from the
+ * base circle. Unwound by a roll angle t (in radians), the end is at
+ * (rb * (cos t + t * sin t), rb * (sin t - t * cos t)). The expressions have no
+ * arc tangent, so a flank is drawn by stepping the roll angle, which is kept in
+ * degrees in `s`. A tooth is made of the right flank going out, the left flank
+ * coming back, and a point on the root circle at each end.
+ */
+const TOOTH_OUTLINE = `
+  # A flat ring of involute teeth around the origin; the first tooth points
+  # along +x. teeth is how many, module is the pitch circle's diameter divided
+  # by teeth, add and ded say how far the teeth reach above and below the
+  # pitch circle (in modules), and tooth is how wide a tooth is, measured along
+  # the pitch circle (a tooth narrower than half the pitch leaves backlash).
+  set name=steps value=6
+  set name=rp value="module * teeth / 2"
+  # the flanks are unwound from the base circle, which is smaller than the
+  # pitch circle by the cosine of the pressure angle (20 degrees)
+  set name=rb value="rp * cos(20)"
+  set name=ra value="rp + add * module"
+  set name=rf value="rp - ded * module"
+  set name=pitch value="360 / teeth"
+  # the angle, in degrees, that the flank turns between the base circle and
+  # the pitch circle, which is tan(20) - 20 degrees in radians
+  set name=inv value="tan(20) * 180 / pi - 20"
+  # half the width of a tooth, as an angle, plus the angle the flank turns
+  # between the base circle and the pitch circle: the angle of a flank's foot
+  set name=psi value="tooth / (2 * rp) * 180 / pi + inv"
+  # the flank starts at the base circle, or at the root circle if that is out
+  # beyond the base circle, and ends at the tip circle; s is the roll angle
+  # in degrees
+  set name=s0 value="sqrt(max(0, (rf / rb) * (rf / rb) - 1)) * 180 / pi"
+  set name=s1 value="sqrt((ra / rb) * (ra / rb) - 1) * 180 / pi"
+  polygon
+    repeat times=teeth counter=i
+      set name=c value="i * pitch"
+      # the left flank is rotated to c + psi, the right one to c - psi
+      set name=left value="c + psi"
+      set name=right value="c - psi"
+      # below the base circle a flank runs straight in to the root circle
+      if condition="rb > rf"
+        point u="rf * cos(right)" v="rf * sin(right)"
+      repeat times=steps counter=j
+        set name=s value="s0 + (s1 - s0) * j / (steps - 1)"
+        point u="rb * (cos(s + right) + s * pi / 180 * sin(s + right))" v="rb * (sin(s + right) - s * pi / 180 * cos(s + right))"
+      repeat times=steps counter=j
+        set name=s value="s1 - (s1 - s0) * j / (steps - 1)"
+        point u="rb * (cos(s - left) + s * pi / 180 * sin(s - left))" v="rb * (s * pi / 180 * cos(s - left) - sin(s - left))"
+      if condition="rb > rf"
+        point u="rf * cos(left)" v="rf * sin(left)"
+`;
+
+/**
+ * The script that makes one gear: a ring of teeth, pushed up to a thickness,
+ * with a hole for the shaft, turned and then put in place. A `twist` of 0 makes
+ * straight teeth.
+ */
+const GEAR = `
+  # One gear. teeth and module say its size, thick how tall it is, bore the
+  # radius of the shaft hole, and backlash how much narrower than half a pitch
+  # each pair of meeting teeth is made, so that they do not touch. twist turns
+  # the top of the gear that many degrees (0 makes straight teeth). The gear is
+  # turned by turn degrees about its axis, and then its bottom centre is put at
+  # x, y, z.
+  transform x=x y=y z=z rz=turn
+    subtract name=gear
+      extrude height=thick twist=twist
+        use name=tooth_outline values="teeth, module, 1, 1.25, module * pi / 2 - backlash / 2"
+      cylinder r=bore h="thick + 2" z=-1
+`;
+
+/**
+ * The inputs of the script that makes a gear, in the order the `use` blocks
+ * give their values.
+ */
+const GEAR_INPUTS = "teeth, module, thick, bore, backlash, twist, x, y, z, turn";
+
+/**
+ * The "Spur gear pair" example: two involute gears with straight teeth. The
+ * distance between their centres is the module times the sum of the tooth
+ * counts, divided by 2, which puts the two pitch circles just touching; the
+ * teeth are a little narrow so that the gears do not touch. The second gear
+ * turns the other way, and slower in proportion to its teeth.
+ */
+export const spurGearPair: ExampleSpec = {
+  id: "spur-gear-pair",
+  name: "Spur gear pair",
+  description: "Two involute spur gears with different tooth counts, a little backlash apart. Change turn to spin the first gear and watch the teeth mesh.",
+  scripts: [
+    {
+      name: BUILD,
+      text: `
+        # how far the first gear is turned, in degrees: the second follows
+        set name=turn value=0
+        set name=teeth1 value=14
+        set name=teeth2 value=21
+        # the module is the pitch diameter divided by the teeth: both gears
+        # must have the same one
+        set name=module value=2
+        set name=thick value=6
+        set name=bore value=2.5
+        # how much narrower a pair of teeth is than the gap between them, in mm
+        set name=backlash value=0.3
+        # the pitch circles touch when the centres are this far apart
+        set name=distance value="module * (teeth1 + teeth2) / 2"
+        # the second gear turns the other way, slower by teeth1 / teeth2; it
+        # starts half a tooth round, so that a tooth of the first gear faces a
+        # gap of the second
+        set name=turn2 value="180 - 180 / teeth2 - turn * teeth1 / teeth2"
+        use name=gear values="teeth1, module, thick, bore, backlash, 0, 0, 0, 0, turn"
+        use name=gear values="teeth2, module, thick, bore, backlash, 0, distance, 0, 0, turn2"
+      `,
+    },
+    { name: "gear", inputs: GEAR_INPUTS, text: GEAR },
+    { name: "tooth_outline", inputs: "teeth, module, add, ded, tooth", text: TOOTH_OUTLINE },
+  ],
+};
+
+/**
+ * The "Rack and pinion" example: a pinion, and a straight bar with teeth along
+ * it. A rack is a gear of unending size, so its teeth have straight sides. The
+ * pinion turning moves the rack along by the length of pitch circle that rolls
+ * past.
+ */
+export const rackAndPinion: ExampleSpec = {
+  id: "rack-and-pinion",
+  name: "Rack and pinion",
+  description: "A pinion and a straight rack with matching teeth. Change turn to spin the pinion and the rack slides along.",
+  scripts: [
+    {
+      name: BUILD,
+      text: `
+        # how far the pinion is turned, in degrees
+        set name=turn value=0
+        # the pinion's teeth must be a multiple of 4 for this start position
+        set name=teeth value=12
+        set name=module value=2
+        set name=thick value=6
+        set name=bore value=2.5
+        set name=backlash value=0.3
+        set name=rack_teeth value=14
+        # how thick the bar under the teeth is
+        set name=base value=5
+        # the rack's pitch line touches the pinion's pitch circle, below it
+        set name=radius value="module * teeth / 2"
+        # a turn of the pinion rolls its pitch circle along the rack, so the
+        # rack slides by the length of that arc
+        set name=slide value="turn * pi / 180 * radius"
+        use name=gear values="teeth, module, thick, bore, backlash, 0, 0, 0, 0, turn"
+        use name=rack values="rack_teeth, module, thick, base, backlash, slide, -radius, 0"
+      `,
+    },
+    { name: "gear", inputs: GEAR_INPUTS, text: GEAR },
+    { name: "tooth_outline", inputs: "teeth, module, add, ded, tooth", text: TOOTH_OUTLINE },
+    {
+      name: "rack",
+      inputs: "teeth, module, thick, base, backlash, x, y, z",
+      text: `
+        # A bar of teeth along x. Its pitch line (where the teeth are as wide as
+        # the gaps, less the backlash) is at height y, and the middle of the bar
+        # is at x. The teeth stand up from the pitch line by 1 module and go
+        # down below it by 1.25 modules, and the flanks are straight, tilted by
+        # the pressure angle of 20 degrees: the involute of a rack is a line.
+        set name=pitch value="module * pi"
+        set name=wide value="pitch / 2 - backlash / 2"
+        # half the tooth's width at the root, and at the tip
+        set name=root_half value="wide / 2 + 1.25 * module * tan(20)"
+        set name=tip_half value="wide / 2 - module * tan(20)"
+        set name=bottom value="-1.25 * module - base"
+        transform x=x y=y z=z
+          extrude name=rack height=thick
+            polygon
+              point u="-teeth * pitch / 2" v=bottom
+              point u="teeth * pitch / 2" v=bottom
+              # the teeth are listed from the right end to the left, so the
+              # outline goes round counter-clockwise
+              repeat times=teeth counter=i
+                set name=centre value="(teeth / 2 - 0.5 - i) * pitch"
+                point u="centre + root_half" v="-1.25 * module"
+                point u="centre + tip_half" v=module
+                point u="centre - tip_half" v=module
+                point u="centre - root_half" v="-1.25 * module"
+      `,
+    },
+  ],
+};
+
+/**
+ * The "Helical gear pair" example: the same gears as the spur pair, but each
+ * tooth leans, which is made by twisting the extrusion. Teeth that lean come
+ * into contact gradually along their length, so the gears run more quietly.
+ * The two gears lean in opposite directions (opposite hand), and the twists
+ * are in proportion to the radii so that every slice of the pair meshes like a
+ * spur pair.
+ */
+export const helicalGearPair: ExampleSpec = {
+  id: "helical-gear-pair",
+  name: "Helical gear pair",
+  description: "Two helical gears of opposite hand: the extrude block's twist leans the teeth. Change turn to spin the first gear.",
+  scripts: [
+    {
+      name: BUILD,
+      text: `
+        # how far the first gear is turned, in degrees: the second follows
+        set name=turn value=0
+        set name=teeth1 value=14
+        # an even number of teeth, so that the twist turns the gear about its middle
+        set name=teeth2 value=22
+        set name=module value=2
+        set name=thick value=10
+        set name=bore value=2.5
+        set name=backlash value=0.3
+        # how far the top of the first gear is turned from its bottom; this is
+        # what makes its teeth lean
+        set name=twist1 value=20
+        set name=distance value="module * (teeth1 + teeth2) / 2"
+        # the second gear leans the other way, by less, in proportion to its
+        # teeth: both gears' teeth lean at the same angle on the pitch circles
+        set name=twist2 value="-twist1 * teeth1 / teeth2"
+        set name=turn2 value="180 - 180 / teeth2 - turn * teeth1 / teeth2"
+        use name=gear values="teeth1, module, thick, bore, backlash, twist1, 0, 0, 0, turn"
+        use name=gear values="teeth2, module, thick, bore, backlash, twist2, distance, 0, 0, turn2"
+      `,
+    },
+    { name: "gear", inputs: GEAR_INPUTS, text: GEAR },
+    { name: "tooth_outline", inputs: "teeth, module, add, ded, tooth", text: TOOTH_OUTLINE },
+  ],
+};
+
+/**
+ * The "Bevel gear pair" example: two gears whose axes meet at a right angle.
+ * This is an approximation: the tooth outline of a spur gear is pushed along
+ * the axis while it shrinks towards the point where the axes meet, so the
+ * teeth are straight and point at that corner, as a bevel gear's do. A real
+ * bevel gear's tooth shape on the sphere around that corner is only
+ * approximated.
+ */
+export const bevelGearPair: ExampleSpec = {
+  id: "bevel-gear-pair",
+  name: "Bevel gear pair",
+  description: "An approximate straight bevel pair at 90 degrees: tapered teeth that point at the corner where the axes meet. Change turn to spin it.",
+  scripts: [
+    {
+      name: BUILD,
+      text: `
+        # how far the first gear is turned, in degrees: the second follows
+        set name=turn value=0
+        set name=teeth1 value=12
+        set name=teeth2 value=18
+        set name=module value=2
+        # how far along its cone the teeth run
+        set name=face value=7
+        set name=bore value=2
+        set name=backlash value=0.4
+        # the distance from the corner where the axes meet to the outer end of the
+        # teeth, along the cone
+        set name=cone value="module / 2 * sqrt(teeth1 * teeth1 + teeth2 * teeth2)"
+        # the first gear's axis is z, and the second one's is x. The outer end of
+        # each gear is as far from the corner as the other gear's pitch radius
+        set name=outer1 value="module * teeth2 / 2"
+        set name=outer2 value="module * teeth1 / 2"
+        # the second gear turns about its own axis, and starts half a tooth round
+        set name=turn2 value="180 / teeth2 - turn * teeth1 / teeth2"
+        # the first gear stands with its outer end up and its teeth narrowing
+        # downwards, to the corner at the origin
+        transform z=outer1 rx=180
+          use name=bevel_gear values="teeth1, module, face, bore, backlash, cone, turn"
+        # the second gear lies along x, narrowing to the corner
+        transform x=outer2 ry=-90
+          use name=bevel_gear values="teeth2, module, face, bore, backlash, cone, turn2"
+      `,
+    },
+    {
+      name: "bevel_gear",
+      inputs: "teeth, module, face, bore, backlash, cone, turn",
+      text: `
+        # One bevel gear on its own, with its outer end on the ground and its
+        # teeth narrowing upwards. A bevel gear is a cone: its teeth lie on the
+        # cone and every line along a tooth points at the cone's tip. Here the
+        # outline of the outer end is pushed up the gear while it shrinks, by
+        # the same ratio as the distance to the tip, and the shaft hole is cut
+        # last. The face width is measured along the cone, so the height along
+        # the axis is shorter: lean is the sine of the cone's half angle, and
+        # the height is the face width times its cosine.
+        set name=lean value="module * teeth / 2 / cone"
+        set name=shrink value="(cone - face) / cone"
+        # the cosine of the cone's half angle
+        set name=tilt value="sqrt(1 - lean * lean)"
+        transform rz=turn
+          subtract name=bevel
+            extrude height="face * tilt" taper=shrink
+              use name=tooth_outline values="teeth, module, 0.6 / tilt, 1 / tilt, module * pi / 2 - backlash / 2"
+            cylinder r=bore h="face + 2" z=-1
+      `,
+    },
+    { name: "tooth_outline", inputs: "teeth, module, add, ded, tooth", text: TOOTH_OUTLINE },
+  ],
+};
+
+/**
+ * The "Planetary gear" example: a sun gear in the middle, three planet gears
+ * that turn round it, and a ring gear with its teeth on the inside, held
+ * still. The turn is of the sun; the planets spin on their own axes and travel
+ * round the sun at the same time. The tooth counts must make the planets fit:
+ * the ring has the sun's teeth plus two planets' teeth, and the sun's and
+ * ring's teeth together divide by 3.
+ */
+export const planetaryGear: ExampleSpec = {
+  id: "planetary-gear",
+  name: "Planetary gear",
+  description: "A sun gear, three planets and a fixed ring gear. Change turn to spin the sun: the planets spin and travel round it.",
+  scripts: [
+    {
+      name: BUILD,
+      text: `
+        # how far the sun is turned, in degrees
+        set name=turn value=0
+        set name=sun_teeth value=12
+        set name=planet_teeth value=12
+        set name=module value=2
+        set name=thick value=6
+        set name=bore value=2.5
+        # the ring's outside is this much further out than the roots of its teeth
+        set name=wall value=4
+        set name=backlash value=0.3
+        # for the three planets to fit, the ring has the sun's teeth and two
+        # planets' teeth
+        set name=ring_teeth value="sun_teeth + 2 * planet_teeth"
+        # the planets' centres are on a circle that touches both pitch circles
+        set name=orbit value="module * (sun_teeth + planet_teeth) / 2"
+        # the ring is held still, so the carrier that holds the planets turns at
+        # sun_teeth / (sun_teeth + ring_teeth) of the sun's turn
+        set name=carrier value="turn * sun_teeth / (sun_teeth + ring_teeth)"
+        # a planet spins against the carrier the other way from the sun, slower
+        # by sun_teeth / planet_teeth. It starts half a tooth round, so that a
+        # gap of the planet faces a tooth of the sun
+        set name=spin value="180 - 180 / planet_teeth - (turn - carrier) * sun_teeth / planet_teeth + carrier"
+        use name=gear values="sun_teeth, module, thick, bore, backlash, 0, 0, 0, 0, turn"
+        use name=gear values="planet_teeth, module, thick, bore, backlash, 0, orbit * cos(carrier), orbit * sin(carrier), 0, spin"
+        use name=gear values="planet_teeth, module, thick, bore, backlash, 0, orbit * cos(carrier + 120), orbit * sin(carrier + 120), 0, spin"
+        use name=gear values="planet_teeth, module, thick, bore, backlash, 0, orbit * cos(carrier + 240), orbit * sin(carrier + 240), 0, spin"
+        use name=ring_gear values="ring_teeth, module, thick, wall, backlash"
+      `,
+    },
+    { name: "gear", inputs: GEAR_INPUTS, text: GEAR },
+    {
+      name: "ring_gear",
+      inputs: "teeth, module, thick, wall, backlash",
+      text: `
+        # A ring with teeth on the inside. The space inside it is an outline of
+        # teeth like any gear's, but with the teeth of the outline being the gaps
+        # of the ring: they reach out 1.25 modules past the pitch circle, the
+        # ring's teeth reach in 1 module, and a gap is a little wider than half
+        # a pitch, so that the teeth that fit in it do not touch. The ring is
+        # turned half a tooth, so that a planet's tooth, straight out from the
+        # sun, meets a ring tooth.
+        transform rz="180 / teeth"
+          extrude name=ring height=thick
+            subtract
+              circle r="module * teeth / 2 + 1.25 * module + wall"
+              use name=tooth_outline values="teeth, module, 1.25, 1, module * pi / 2 + backlash / 2"
+      `,
+    },
+    { name: "tooth_outline", inputs: "teeth, module, add, ded, tooth", text: TOOTH_OUTLINE },
+  ],
+};
+
+/**
+ * The "Worm gear" example: a screw (the worm) that turns a gear (the wheel)
+ * whose axis is square to its own. This is an approximation: the worm is exact,
+ * a thread whose outline along the axis is the tooth of a rack, made by twisting
+ * the outline across it; but the wheel is a plain helical gear with a lean that
+ * matches the thread, not a wheel whose teeth curve round the worm. The pair
+ * turns, with some clearance, and carries far less of its load than a real
+ * worm gear would.
+ */
+export const wormGear: ExampleSpec = {
+  id: "worm-gear",
+  name: "Worm gear",
+  description: "An approximate worm and wheel: the thread is exact, the wheel is a leaning gear. Change turn to spin the worm.",
+  scripts: [
+    {
+      name: BUILD,
+      text: `
+        # how far the worm is turned, in degrees
+        set name=turn value=0
+        # how many threads the worm has: one turn of it moves the wheel on by
+        # this many teeth
+        set name=starts value=2
+        set name=teeth value=20
+        set name=module value=2
+        # the pitch radius of the worm: bigger is a stouter worm
+        set name=worm_radius value=7
+        set name=worm_length value=22
+        set name=thick value=8
+        set name=bore value=2.5
+        set name=backlash value=0.4
+        # the pitch circle of the wheel touches the worm's
+        set name=wheel_radius value="module * teeth / 2"
+        set name=distance value="wheel_radius + worm_radius"
+        # how far the worm's thread moves along the worm in one turn
+        set name=lead value="starts * module * pi"
+        # the wheel's teeth lean as the worm's thread does: along the wheel's
+        # thickness, they turn this many degrees
+        set name=lean value="thick * lead / (2 * pi * worm_radius) / wheel_radius * 180 / pi"
+        # the wheel turns by starts teeth for each turn of the worm, the way the
+        # thread pushes it
+        # how far the wheel is turned when the worm is at 0 degrees, so that a
+        # tooth of the wheel sits in the middle of the thread's gap (found by
+        # trying: a different worm needs a different number)
+        set name=wheel_start value=10.3
+        set name=wheel_turn value="wheel_start - turn * starts / teeth"
+        use name=gear values="teeth, module, thick, bore, backlash, lean, 0, 0, 0, wheel_turn"
+        use name=worm values="starts, module, worm_radius, worm_length, bore, backlash, distance, -worm_length / 2, thick / 2, turn"
+      `,
+    },
+    { name: "gear", inputs: GEAR_INPUTS, text: GEAR },
+    { name: "tooth_outline", inputs: "teeth, module, add, ded, tooth", text: TOOTH_OUTLINE },
+    {
+      name: "worm",
+      inputs: "starts, module, radius, length, bore, backlash, x, y, z, turn",
+      text: `
+        # A worm: a screw whose thread is a rack tooth. Along its axis the
+        # thread is the straight-sided tooth of a rack, 1 module above the
+        # pitch radius and 1.25 modules below it. Square to its axis, the
+        # outline is a spiral: at each angle, how far out it reaches depends on
+        # how far along the thread's turn that angle is. That outline is
+        # twisted as it is pushed up, by one whole turn for each lead, so that
+        # the thread winds round the worm like a screw. The worm is made
+        # standing up, turned about its axis, then laid along y, from y to
+        # y + length, with its axis at height z.
+        set name=pitch value="module * pi"
+        # how wide the thread is at the pitch radius, less the backlash
+        set name=wide value="pitch / 2 - backlash / 2"
+        # points on the outline for each pitch of the thread
+        set name=steps value=36
+        transform x=x y=y z=z rx=-90
+          transform rz=turn
+            subtract name=worm
+              extrude height=length twist="360 * length / (starts * pitch)"
+                polygon
+                  repeat times="starts * steps" counter=j
+                    # how far along the thread this point is, and how far that is
+                    # from the middle of the nearest turn of the thread
+                    set name=along value="j * pitch / steps"
+                    set name=away value="abs((along + pitch / 2) % pitch - pitch / 2)"
+                    # a straight flank gets narrower by tan(20) for each unit of height
+                    set name=reach value="radius + min(module, max(-1.25 * module, (wide / 2 - away) / tan(20)))"
+                    set name=angle value="360 * j / (starts * steps)"
+                    point u="reach * cos(angle)" v="reach * sin(angle)"
+              cylinder r=bore h="length + 2" z=-1
+      `,
+    },
+  ],
+};

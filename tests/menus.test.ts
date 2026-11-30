@@ -45,6 +45,7 @@ describe("the list of examples", () => {
     const headings = cards.map((c) => c.section).filter((s, i, all) => s !== all[i - 1]);
     expect(new Set(headings).size).toBe(headings.length);
     expect(cards.find((c) => c.id === "hinge")!.section).toBe("Hinges");
+    expect(cards.find((c) => c.id === "spur-gear-pair")!.section).toBe("Gears");
   });
 
   test("every example is under a tab, each tab is one stretch of the list, and a tab holds whole sections", () => {
@@ -55,12 +56,14 @@ describe("the list of examples", () => {
     // a section is never split between two tabs
     for (const section of new Set(cards.map((c) => c.section))) expect(new Set(cards.filter((c) => c.section === section).map((c) => c.tab)).size, section).toBe(1);
     expect(cards.find((c) => c.id === "hinge")!.tab).toBe("Joints");
+    expect(cards.find((c) => c.id === "spur-gear-pair")!.tab).toBe("Gears");
   });
 
   test("a mode that hides some examples leaves out the headings of sections with nothing left", () => {
     const first = exampleCards(EXAMPLES, modeByName("First steps"));
     expect(first.length).toBeLessThan(EXAMPLES.length);
     expect(first[0].section).toBe("Getting started");
+    expect(first.some((c) => c.section === "Gears")).toBe(false);
   });
 
   test("each card says what the example shows", () => {
