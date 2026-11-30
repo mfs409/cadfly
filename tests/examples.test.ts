@@ -267,13 +267,21 @@ describe("every example", () => {
     expect(runProgram(k, forever).problem!.message).toMatch(/levels deep/);
   });
 
-  test("the wing reaches out on both sides, equally", () => {
-    const r = runProgram(k, byId("wing").program);
+  test("the airplane has a wing and tailplane on both sides, equally, and is one body", () => {
+    const r = runProgram(k, byId("airplane").program);
     expect(r.problem).toBeUndefined();
     const bb = bounds(r);
-    close([bb[0], bb[3]], [-30, 30]);
-    expect(vol(r)).toBeCloseTo(2 * 30 * 8 * 2);
-    expect(bodies(r.combined!.mesh())).toBe(1); // the halves meet in the middle: one body, not two
+    close([bb[0]], [-bb[3]], 3);
+    expect(bb[3]).toBeGreaterThan(30); // the wing reaches well past the body
+    expect(bodies(r.combined!.mesh())).toBe(1); // the wings and tail start inside the body
+    // without the mirror there is only a right wing, and the plane leans to one side
+    const half = structuredClone(byId("airplane").program);
+    const union = half[0].blocks.find((blk) => blk.kind === "union")!;
+    const at = union.inner!.findIndex((blk) => blk.kind === "mirror");
+    union.inner!.splice(at, 1, ...union.inner![at].inner!);
+    const one = bounds(runProgram(k, half));
+    expect(one[0]).toBeGreaterThan(-5);
+    expect(one[3]).toBeCloseTo(bb[3], 3);
   });
 
   test("the open box is hollow with its top open, and its edges are rounded", () => {

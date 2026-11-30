@@ -43,14 +43,14 @@ export const pencilPot: ExampleSpec = {
 /**
  * The "Snowman with a hat" example: three spheres, each raised by its z so it
  * sinks a little into the one below; coal eyes and buttons sunk a little into
- * the balls so they stay part of the snowman; a cone for a nose that one
- * transform turns to point forward; and a hat of two cylinders that another
- * transform moves up together as one. All of it is joined by a union.
+ * the balls so they stay part of the snowman; a cone for a nose that a
+ * transform turns to point forward; and a hat of two cylinders, one on the
+ * other by their z. All of it is joined by a union.
  */
 export const snowmanWithHat: ExampleSpec = {
   id: "snowman-with-a-hat",
   name: "Snowman with a hat",
-  description: "Balls stacked with z, coal eyes and buttons, a nose turned by a transform, and a hat of two cylinders moved on as a group.",
+  description: "Balls stacked with z, coal eyes and buttons, a hat of two cylinders, and a cone nose turned to point forward by a transform.",
   build: `
     union name=snowman
       sphere name=body r=12
@@ -68,11 +68,9 @@ export const snowmanWithHat: ExampleSpec = {
       sphere name=top_button r=1 y=-7 z=32
       sphere name=middle_button r=1 y=-7.6 z=29
       sphere name=bottom_button r=1 y=-7 z=26
-      # the hat is built on its own, flat on the ground, then moved up onto the
-      # head as one piece
-      transform z=44
-        cylinder name=brim r=7 h=1
-        cylinder name=crown r=4 h=6 z=1
+      # the hat: a flat brim on top of the head, and a taller crown on the brim
+      cylinder name=brim r=7 h=1 z=44
+      cylinder name=crown r=4 h=6 z=45
   `,
 };
 
@@ -182,18 +180,31 @@ export const stairs: ExampleSpec = {
 };
 
 /**
- * The "Wing" example: only one half is built, and a mirror adds the other. The
- * half starts at the middle, so the two halves meet there and are one body.
+ * The "Airplane" example: a tapered body along y, a fin, and only the right
+ * wing and tailplane, each swept back by a turn. A mirror with both on adds the
+ * left ones, so the plane is the same on both sides. The wing and tailplane
+ * start inside the body, so everything is one body.
  */
-export const wing: ExampleSpec = {
-  id: "wing",
-  name: "Wing",
-  description: "Only one half is built; mirror, with both on, adds the other, and the halves meet in the middle as one body.",
+export const airplane: ExampleSpec = {
+  id: "airplane",
+  name: "Airplane",
+  description: "Only the right wing and tailplane are built, swept back; mirror, with both on, adds the left ones, and all of it joins the body.",
   build: `
-    set name=span value=30
-    mirror axis=x both
-      # only the right-hand half is built: the mirror makes the left
-      box name=half w=span d=8 h=2 x="span / 2"
+    set name=span value=40
+    union name=airplane
+      # the body lies along y, with its nose toward negative y: the cylinder is
+      # turned to lie down, wide at the tail and narrow at the nose
+      transform y=22 z=5 rx=90
+        cylinder name=body r=4 top=2 h=44
+      # the fin stands on the middle, at the tail
+      box name=fin w=1 d=8 h=8 y=18 z=7
+      mirror axis=x both
+        # only the right-hand side is built: the mirror makes the left
+        # each starts at the middle (inside the body) and is turned back
+        transform y=-3 z=4.2 rz=20
+          box name=wing w=span d=9 h=1.5 x="span / 2"
+        transform y=18 z=4.5 rz=15
+          box name=tailplane w=14 d=5 h=1 x=7
   `,
 };
 

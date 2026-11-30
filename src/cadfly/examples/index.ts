@@ -49,7 +49,7 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
           "row-of-holes",
           "ring-of-posts",
           "stairs",
-          "wing",
+          "airplane",
           "align",
           "place-against",
         ],
