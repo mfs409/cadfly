@@ -48,7 +48,14 @@ export class RunStopped extends Error {
  * run builds the program for a file the person is saving, and is not stopped
  * by edits either.
  */
-export type RunPurpose = "view" | "check" | "export";
+export enum RunPurpose {
+  /** A run of the program that is on screen */
+  View = "view",
+  /** A run of a change the assistant proposes */
+  Check = "check",
+  /** A run of the program for a file the person is saving */
+  Export = "export",
+}
 
 /** A run that has been asked for, and what to do with its answer. */
 interface PendingRun {
@@ -138,7 +145,7 @@ export class ShapeEngine {
    * @param checkOverlaps Mark the solids that overlap an earlier one (the
    *                      snapshot's shapes then say which).
    */
-  run(program: Program, files: StlFiles, purpose: RunPurpose = "view", withHidden = false, checkOverlaps = false): Promise<RunSnapshot> {
+  run(program: Program, files: StlFiles, purpose: RunPurpose = RunPurpose.View, withHidden = false, checkOverlaps = false): Promise<RunSnapshot> {
     return new Promise<RunSnapshot>((resolve, reject) => {
       if (this.failed) return reject(new RunStopped("failed", this.failed));
       this.queue.push({ id: this.nextId++, program, files, purpose, withHidden, checkOverlaps, resolve, reject });
@@ -186,8 +193,8 @@ export class ShapeEngine {
   stop(why: RunStopped["why"] = "user"): void {
     if (why === "newer") {
       const reason = new RunStopped("newer");
-      this.rejectQueued(reason, "view");
-      if (this.building?.purpose === "view") this.restart(reason);
+      this.rejectQueued(reason, RunPurpose.View);
+      if (this.building?.purpose === RunPurpose.View) this.restart(reason);
       return;
     }
     const reason = new RunStopped(why);

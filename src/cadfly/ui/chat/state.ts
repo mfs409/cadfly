@@ -6,8 +6,32 @@ import type { Turn } from "../../assistant/prompt";
  * far.
  */
 
-/** What the open panel shows: how to get a model, or the conversation with it */
-export type View = "setup" | "conversation";
+/** What the open panel shows. */
+export enum View {
+  /** How to get a model */
+  Setup = "setup",
+  /** The conversation with the model */
+  Conversation = "conversation",
+}
+
+/** Where the model comes from. */
+export enum Provider {
+  /** Google's Gemini, through the person's own key */
+  Gemini = "gemini",
+  /** A model running on this computer */
+  Local = "local",
+}
+
+/**
+ * The provider that some text names. The text is what the browser kept, or what
+ * a drop-down holds, so it may be anything.
+ *
+ * @param text The text.
+ * @returns The provider it names, or undefined if it names none.
+ */
+export function providerNamed(text: string | null | undefined): Provider | undefined {
+  return Object.values(Provider).find((p) => p === text);
+}
 
 /** Whether a request is being answered; while it is, the way to stop it is kept here */
 export type Request = { kind: "idle" } | { kind: "working"; abort: AbortController };
@@ -28,7 +52,7 @@ export interface ChatState {
 }
 
 /** A chat that is closed, showing how to get a model, with nothing running and nothing said */
-export const newChatState = (): ChatState => ({ open: false, view: "setup", request: { kind: "idle" }, history: [] });
+export const newChatState = (): ChatState => ({ open: false, view: View.Setup, request: { kind: "idle" }, history: [] });
 
 /**
  * Is a request being answered right now?

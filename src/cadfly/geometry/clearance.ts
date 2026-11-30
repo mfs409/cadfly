@@ -13,8 +13,26 @@ import type { Kernel, MeshData, Solid, Vec3 } from "./kernel";
  */
 export const OVERLAP_VOLUME = 1e-3;
 
-/** The axis a solid turns about */
-export type TurnAxis = "x" | "y" | "z";
+/** The axis a solid turns about. */
+export enum TurnAxis {
+  /** The line runs along x. */
+  X = "x",
+  /** The line runs along y. */
+  Y = "y",
+  /** The line runs along z. */
+  Z = "z",
+}
+
+/**
+ * The axis that some text names. The text is what a drop-down holds, so it may
+ * be anything.
+ *
+ * @param text The text.
+ * @returns The axis it names, or undefined if it names none.
+ */
+export function turnAxisNamed(text: string): TurnAxis | undefined {
+  return Object.values(TurnAxis).find((a) => a === text);
+}
 
 /** A turn about a line: which way the line runs, and a point it passes through */
 export interface Swing {

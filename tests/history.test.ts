@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { History, type ProjectState, copyForHistory, sameFileNames, replacingFileData } from "../src/cadfly/history";
-import { carryViewState, insertBlocks, moveScript, removeScript, setFlag, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
+import { BlockFlag, carryViewState, insertBlocks, moveScript, removeScript, setFlag, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
 import { findBlock } from "../src/cadfly/language/program";
 import type { Program } from "../src/cadfly/language/types";
 import { blk, box } from "./helpers/blocks";
@@ -165,7 +165,7 @@ describe("undo and redo leave what is folded, opened and moved as it is", () => 
     const s = session(start());
     s.change(insertBlocks(s.program, { scriptId: "s1", index: 2 }, [box("b5")]));
     s.view(setScriptFold(s.program, "s2", true));
-    s.view(setFlag(s.program, "b1", "collapsed", true));
+    s.view(setFlag(s.program, "b1", BlockFlag.Collapsed, true));
     s.undo();
     expect(s.program[0].blocks.map((b) => b.id)).toEqual(["b1", "b3"]);
     expect(s.program[1].collapsed).toBe(true);
@@ -198,7 +198,7 @@ describe("undo and redo leave what is folded, opened and moved as it is", () => 
   });
 
   test("a block or script that undo brings back keeps the state it had", () => {
-    const folded = setFlag(setScriptFold(start(), "s2", true), "b1", "collapsed", true);
+    const folded = setFlag(setScriptFold(start(), "s2", true), "b1", BlockFlag.Collapsed, true);
     const s = session(folded);
     s.change(removeScript(takeBlock(s.program, "b1").program, "s2"));
     expect(s.program).toHaveLength(1);
@@ -214,7 +214,7 @@ describe("undo and redo leave what is folded, opened and moved as it is", () => 
   test("what undo restores is not changed in place, and what is not display state is restored", () => {
     const before = start();
     const s = session(before);
-    s.change(setFlag(s.program, "b3", "hidden", true));
+    s.change(setFlag(s.program, "b3", BlockFlag.Hidden, true));
     s.view(setScriptFold(s.program, "s1", true));
     s.undo();
     expect(findBlock(s.program, "b3")!.block.hidden).toBeUndefined();

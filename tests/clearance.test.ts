@@ -5,7 +5,7 @@ import { runProgram } from "../src/cadfly/language/run";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { readoutText } from "../src/cadfly/ui/view/show";
 import { snapshotOf } from "../src/cadfly/snapshot";
-import { MAX_STEPS, OVERLAP_VOLUME, overlapVolume, sweepOverlap, sweepOverlapOfMeshes, swingAngles, turnAbout } from "../src/cadfly/geometry/clearance";
+import { MAX_STEPS, OVERLAP_VOLUME, overlapVolume, sweepOverlap, sweepOverlapOfMeshes, swingAngles, turnAbout, TurnAxis, turnAxisNamed } from "../src/cadfly/geometry/clearance";
 import { centerOf, describeSweep, readSweep, solidsShowing, testedAgainst, whyNoJointTest } from "../src/cadfly/ui/view/jointTest";
 
 /**
@@ -108,21 +108,21 @@ describe("overlap between two solids", () => {
 describe("turning a solid about a line", () => {
   test("about z through a point turns the solid about that point, not the origin", () => {
     // the box spans x 25..35 and y -5..5, so it is 5..15 from the line along x; a quarter turn puts that stretch along y (5..15) and centers it on the line in x (15..25)
-    const turned = turnAbout(k, boxAt(10, 10, 10, [30, 0, 5]), { axis: "z", through: [20, 0, 0] }, 90);
+    const turned = turnAbout(k, boxAt(10, 10, 10, [30, 0, 5]), { axis: TurnAxis.Z, through: [20, 0, 0] }, 90);
     expect(footprint(turned)).toEqual([15, 5, 25, 15]);
   });
 
   test("about x and y follows the right-hand rule", () => {
     const start = boxAt(2, 2, 2, [4, 4, 4]);
     // about x: (y, z) goes to (-z, y); about y: (z, x) goes to (-x, z)
-    expect(turnAbout(k, start, { axis: "x", through: [0, 0, 0] }, 90).bounds().min.map(Math.round)).toEqual([3, -5, 3]);
-    expect(turnAbout(k, start, { axis: "y", through: [0, 0, 0] }, 90).bounds().min.map(Math.round)).toEqual([3, 3, -5]);
+    expect(turnAbout(k, start, { axis: TurnAxis.X, through: [0, 0, 0] }, 90).bounds().min.map(Math.round)).toEqual([3, -5, 3]);
+    expect(turnAbout(k, start, { axis: TurnAxis.Y, through: [0, 0, 0] }, 90).bounds().min.map(Math.round)).toEqual([3, 3, -5]);
   });
 
   test("by 0 leaves it alone, and turning back undoes a turn", () => {
     const start = boxAt(3, 4, 5, [7, 8, 9]);
-    expect(turnAbout(k, start, { axis: "z", through: [1, 2, 3] }, 0)).toBe(start);
-    const back = turnAbout(k, turnAbout(k, start, { axis: "y", through: [1, 2, 3] }, 37), { axis: "y", through: [1, 2, 3] }, -37);
+    expect(turnAbout(k, start, { axis: TurnAxis.Z, through: [1, 2, 3] }, 0)).toBe(start);
+    const back = turnAbout(k, turnAbout(k, start, { axis: TurnAxis.Y, through: [1, 2, 3] }, 37), { axis: TurnAxis.Y, through: [1, 2, 3] }, -37);
     start.bounds().min.forEach((v, i) => expect(back.bounds().min[i]).toBeCloseTo(v, 4));
     expect(back.volume()).toBeCloseTo(60, 4);
   });
@@ -143,7 +143,7 @@ describe("sweeping a door against a wall", () => {
   // a wall along y beside the post, and a leaf that turns about z through the post
   const wall = () => boxAt(2, 20, 10, [-6, 10, 5]);
   const leaf = () => boxAt(10, 1, 10, [5, 0, 5]);
-  const post = { axis: "z" as const, through: [0, 0, 0] as [number, number, number] };
+  const post = { axis: TurnAxis.Z, through: [0, 0, 0] as [number, number, number] };
 
   test("is free where the leaf swings clear, and blocked where it meets the wall", () => {
     const steps = sweepOverlap(k, [wall()], leaf(), post, -90, 180);
@@ -175,7 +175,7 @@ describe("sweeping a door against a wall", () => {
 });
 
 describe("sweeping against several solids", () => {
-  const post = { axis: "z" as const, through: [0, 0, 0] as [number, number, number] };
+  const post = { axis: TurnAxis.Z, through: [0, 0, 0] as [number, number, number] };
   const leaf = () => boxAt(10, 1, 10, [5, 0, 5]);
 
   test("adds up the overlaps, so a part that hits any of them is blocked", () => {
@@ -230,15 +230,22 @@ describe("the joint test panel's rules", () => {
   });
 });
 
+describe("reading the axis the panel's drop-down holds", () => {
+  test("each axis is found by its text, and any other text is no axis", () => {
+    for (const axis of Object.values(TurnAxis)) expect(turnAxisNamed(axis)).toBe(axis);
+    for (const text of ["", "w", "X", "xy", " x"]) expect(turnAxisNamed(text)).toBeUndefined();
+  });
+});
+
 describe("reading the panel's boxes", () => {
   test("a line and a range that make sense are read", () => {
-    expect(readSweep("x", ["12.5", "-8", "4", "-90", "90"])).toEqual({ swing: { axis: "x", through: [12.5, -8, 4] }, from: -90, to: 90 });
+    expect(readSweep(TurnAxis.X, ["12.5", "-8", "4", "-90", "90"])).toEqual({ swing: { axis: TurnAxis.X, through: [12.5, -8, 4] }, from: -90, to: 90 });
   });
 
   test("an empty or non-numeric box, or a range that does not go up, is not read", () => {
-    expect(readSweep("x", ["", "0", "0", "-90", "90"])).toBeUndefined();
-    expect(readSweep("y", ["0", "abc", "0", "-90", "90"])).toBeUndefined();
-    expect(readSweep("z", ["0", "0", "0", "90", "90"])).toBeUndefined();
-    expect(readSweep("z", ["0", "0", "0", "90", "-90"])).toBeUndefined();
+    expect(readSweep(TurnAxis.X, ["", "0", "0", "-90", "90"])).toBeUndefined();
+    expect(readSweep(TurnAxis.Y, ["0", "abc", "0", "-90", "90"])).toBeUndefined();
+    expect(readSweep(TurnAxis.Z, ["0", "0", "0", "90", "90"])).toBeUndefined();
+    expect(readSweep(TurnAxis.Z, ["0", "0", "0", "90", "-90"])).toBeUndefined();
   });
 });

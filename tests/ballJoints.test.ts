@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
-import { OVERLAP_VOLUME, type Swing, overlapVolume, sweepOverlap, turnAbout } from "../src/cadfly/geometry/clearance";
+import { OVERLAP_VOLUME, type Swing, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
 import * as joints from "../src/cadfly/examples/ballJoints";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
@@ -135,7 +135,7 @@ function lockedAt(stud: Solid, socket: Solid): number[] {
  * about the line along `axis` through the ball's middle overlaps the other, or
  * none up to 60 degrees.
  */
-function stopAngle(still: Solid, moving: Solid, axis: "x" | "y", centreZ: number, sign: 1 | -1): number | undefined {
+function stopAngle(still: Solid, moving: Solid, axis: TurnAxis, centreZ: number, sign: 1 | -1): number | undefined {
   for (let a = 0; a <= 60; a += 0.5) {
     if (overlapVolume(k, still, turnAbout(k, moving, { axis, through: [0, 0, centreZ] }, sign * a)) > OVERLAP_VOLUME) return a;
   }
@@ -323,7 +323,7 @@ describe("snapping on, with the flaps bent by flex", () => {
 describe("ball stud mount", () => {
   /** The ball's middle: the plate and the post below it */
   const MIDDLE = 3 + 16;
-  const swing: Swing = { axis: "y", through: [0, 0, MIDDLE] };
+  const swing: Swing = { axis: TurnAxis.Y, through: [0, 0, MIDDLE] };
 
   test("the stud is a round plate with four holes and a post with a ball, and the socket plate has four holes and a socket", () => {
     const r = build("ball-stud-mount");
@@ -374,7 +374,7 @@ describe("ball stud mount", () => {
   test("the socket plate tilts about the ball's middle and never touches the stud from -35 to 35 degrees, about either axis", () => {
     const r = build("ball-stud-mount");
     const [stud, socket] = [part(r, "stud_part"), part(r, "socket_part")];
-    for (const axis of ["y", "x"] as const) {
+    for (const axis of [TurnAxis.Y, TurnAxis.X]) {
       const steps = sweepOverlap(k, [stud], socket, { axis, through: [0, 0, MIDDLE] }, -35, 35);
       expect(steps.filter((s) => s.overlap > 0)).toEqual([]);
     }
@@ -402,7 +402,7 @@ describe("ball stud mount", () => {
     const opening = openingRadius(socket, MIDDLE);
     const expected = leanLimit(2.5, opening, cavityRadius(socket, MIDDLE));
     expect(expected).toBeGreaterThan(35);
-    for (const axis of ["y", "x"] as const) {
+    for (const axis of [TurnAxis.Y, TurnAxis.X]) {
       for (const sign of [1, -1] as const) {
         const stop = stopAngle(stud, socket, axis, MIDDLE, sign)!;
         expect(Math.abs(stop - expected)).toBeLessThan(3);
@@ -416,7 +416,7 @@ describe("ball stud mount", () => {
       expect(clashes(r)).toEqual([]);
       const [stud, socket] = [part(r, "stud_part"), part(r, "socket_part")];
       const middle = stud.bounds().max[2] - Number(changes.ball_r ?? 7);
-      const steps = sweepOverlap(k, [stud], socket, { axis: "y", through: [0, 0, middle] }, -25, 25);
+      const steps = sweepOverlap(k, [stud], socket, { axis: TurnAxis.Y, through: [0, 0, middle] }, -25, 25);
       expect(steps.filter((s) => s.overlap > 0)).toEqual([]);
       expect(lockedAt(stud, socket).length).toBeGreaterThan(2);
     }
@@ -447,7 +447,7 @@ describe("limited ball joint", () => {
   const MIDDLE = 3 + 16;
 
   /** The built parts at a size of the stop, and the angle they stop at (about y), found by turning the post in half degrees */
-  function stopOf(maxTilt: number, axis: "x" | "y" = "y", sign: 1 | -1 = 1): number | undefined {
+  function stopOf(maxTilt: number, axis: TurnAxis = TurnAxis.Y, sign: 1 | -1 = 1): number | undefined {
     const r = build("limited-ball-joint", { max_tilt: String(maxTilt) });
     return stopAngle(part(r, "socket_part"), part(r, "stud_part"), axis, MIDDLE, sign);
   }
@@ -479,7 +479,7 @@ describe("limited ball joint", () => {
   test("the post leans freely to just under max_tilt and meets the edge just over it, whichever way it leans", () => {
     const r = build("limited-ball-joint");
     const [stud, socket] = [part(r, "stud_part"), part(r, "socket_part")];
-    for (const axis of ["y", "x"] as const) {
+    for (const axis of [TurnAxis.Y, TurnAxis.X]) {
       const free = sweepOverlap(k, [socket], stud, { axis, through: [0, 0, MIDDLE] }, -28.5, 28.5);
       expect(free.filter((s) => s.overlap > 0)).toEqual([]);
       for (const sign of [1, -1] as const) {
@@ -495,7 +495,7 @@ describe("limited ball joint", () => {
       const [stud, socket] = [part(r, "stud_part"), part(r, "socket_part")];
       const opening = openingRadius(socket, MIDDLE);
       const fromGeometry = leanLimit(3, opening, cavityRadius(socket, MIDDLE));
-      const stop = stopAngle(socket, stud, "y", MIDDLE, 1)!;
+      const stop = stopAngle(socket, stud, TurnAxis.Y, MIDDLE, 1)!;
       expect(Math.abs(fromGeometry - maxTilt)).toBeLessThan(3);
       expect(Math.abs(stop - fromGeometry)).toBeLessThan(3);
       expect(Math.abs(stop - maxTilt)).toBeLessThan(3);
@@ -505,7 +505,7 @@ describe("limited ball joint", () => {
   });
 
   test("it stops at the same angle either way and about the other axis", () => {
-    const stops = [stopOf(30, "y", 1), stopOf(30, "y", -1), stopOf(30, "x", 1), stopOf(30, "x", -1)] as number[]; // cast: each stop exists, as the sweeps above show
+    const stops = [stopOf(30, TurnAxis.Y, 1), stopOf(30, TurnAxis.Y, -1), stopOf(30, TurnAxis.X, 1), stopOf(30, TurnAxis.X, -1)] as number[]; // cast: each stop exists, as the sweeps above show
     for (const s of stops) expect(Math.abs(s - 30)).toBeLessThan(3);
     expect(Math.max(...stops) - Math.min(...stops)).toBeLessThanOrEqual(2);
   });
@@ -517,7 +517,7 @@ describe("limited ball joint", () => {
       const r = build("limited-ball-joint", { tilt: String(tilt) });
       expect(clashes(r)).toEqual([]);
       const leaned = part(r, "stud_part");
-      expect(overlapVolume(k, leaned, turnAbout(k, stud0, { axis: "y", through: [0, 0, MIDDLE] }, tilt))).toBeGreaterThan(stud0.volume() * 0.995);
+      expect(overlapVolume(k, leaned, turnAbout(k, stud0, { axis: TurnAxis.Y, through: [0, 0, MIDDLE] }, tilt))).toBeGreaterThan(stud0.volume() * 0.995);
       // the ball has not moved: its top is still a radius above the middle
       expect(leaned.bounds().max[2]).toBeCloseTo(MIDDLE + 8, 1);
     }
@@ -530,14 +530,14 @@ describe("limited ball joint", () => {
       const [stud, socket] = [part(r, "stud_part"), part(r, "socket_part")];
       const maxTilt = Number(changes.max_tilt ?? 30);
       expect(lockedAt(stud, socket).length).toBeGreaterThan(2);
-      const stop = stopAngle(socket, stud, "y", MIDDLE, 1)!;
+      const stop = stopAngle(socket, stud, TurnAxis.Y, MIDDLE, 1)!;
       expect(Math.abs(stop - maxTilt)).toBeLessThan(3);
     }
   });
 
   test("an opening that is too small is caught: the post meets the rim long before max_tilt", () => {
     const r = build("limited-ball-joint", { opening: "cavity * 0.55" });
-    const stop = stopAngle(part(r, "socket_part"), part(r, "stud_part"), "y", MIDDLE, 1);
+    const stop = stopAngle(part(r, "socket_part"), part(r, "stud_part"), TurnAxis.Y, MIDDLE, 1);
     expect(stop).toBeDefined();
     expect(stop!).toBeLessThan(15);
   });

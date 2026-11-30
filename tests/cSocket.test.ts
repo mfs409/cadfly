@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
-import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, turnAbout } from "../src/cadfly/geometry/clearance";
+import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
 import { cSocketBallJoint } from "../src/cadfly/examples/ballJoints";
 import { validateProgram } from "../src/cadfly/language/format";
@@ -130,7 +130,7 @@ function blockedAt(stud: Solid, socket: Solid): number[] {
  * about the line along `axis` through the ball's middle overlaps the stud, or
  * none up to `limit`.
  */
-function stopAngle(stud: Solid, socket: Solid, axis: "x" | "y", sign: 1 | -1, limit = 170): number | undefined {
+function stopAngle(stud: Solid, socket: Solid, axis: TurnAxis, sign: 1 | -1, limit = 170): number | undefined {
   for (let a = 0; a <= limit; a += 0.5) {
     if (overlapVolume(k, stud, turnAbout(k, socket, { axis, through: [0, 0, MIDDLE] }, sign * a)) > OVERLAP_VOLUME) return a;
   }
@@ -240,9 +240,9 @@ describe("the slot and the arms", () => {
 describe("leaning", () => {
   test("the post leans out through the slot, with the socket turned about the ball's middle, past a quarter turn and up to about 120 degrees", () => {
     const { stud, socket } = parts(build());
-    const steps = sweepOverlap(k, [stud], socket, { axis: "y", through: [0, 0, MIDDLE] }, 0, 110);
+    const steps = sweepOverlap(k, [stud], socket, { axis: TurnAxis.Y, through: [0, 0, MIDDLE] }, 0, 110);
     expect(steps.filter((s) => s.overlap > 0)).toEqual([]);
-    const stop = stopAngle(stud, socket, "y", 1)!;
+    const stop = stopAngle(stud, socket, TurnAxis.Y, 1)!;
     expect(stop).toBeGreaterThan(112);
     expect(stop).toBeLessThan(125);
   });
@@ -254,13 +254,13 @@ describe("leaning", () => {
     const cavity = cavityRadius(socket, middle);
     const expected = leanLimit(2.5, opening, cavity);
     expect(expected).toBeGreaterThan(30);
-    const stop = stopAngle(stud, socket, "y", -1)!;
+    const stop = stopAngle(stud, socket, TurnAxis.Y, -1)!;
     expect(Math.abs(stop - expected)).toBeLessThan(3);
   });
 
   test("across the slot, about the other axis, the post leans 30 degrees either way", () => {
     const { stud, socket } = parts(build());
-    const steps = sweepOverlap(k, [stud], socket, { axis: "x", through: [0, 0, MIDDLE] }, -30, 30);
+    const steps = sweepOverlap(k, [stud], socket, { axis: TurnAxis.X, through: [0, 0, MIDDLE] }, -30, 30);
     expect(steps.filter((s) => s.overlap > 0)).toEqual([]);
   });
 
@@ -271,7 +271,7 @@ describe("leaning", () => {
       expect(clashes(r)).toEqual([]);
       const turned = parts(r).stud;
       // the same solid as the stud turned about that line (the socket turns the other way for the same lean)
-      const expected = turnAbout(k, stud, { axis: "y", through: [0, 0, MIDDLE] }, tilt);
+      const expected = turnAbout(k, stud, { axis: TurnAxis.Y, through: [0, 0, MIDDLE] }, tilt);
       expect(overlapVolume(k, turned, expected)).toBeGreaterThan(stud.volume() * 0.995);
       expect(turned.volume()).toBeCloseTo(stud.volume(), 1);
     }
@@ -279,7 +279,7 @@ describe("leaning", () => {
 
   test("a slot top that is too low stops the post early, and a shorter max_tilt is caught as a smaller range", () => {
     const { stud, socket } = parts(build({ max_tilt: "70" }));
-    const stop = stopAngle(stud, socket, "y", 1)!;
+    const stop = stopAngle(stud, socket, TurnAxis.Y, 1)!;
     expect(stop).toBeLessThan(100);
     expect(stop).toBeGreaterThan(60);
   });
@@ -306,12 +306,12 @@ describe("deliberately wrong versions are caught", () => {
 
   test("a slot narrower than the post, without room for it, makes the post run into the arms", () => {
     const { stud, socket } = parts(build({ slot_w: "2 * neck_r - 1" }));
-    expect(stopAngle(stud, socket, "y", 1, 110)).toBeLessThan(110);
+    expect(stopAngle(stud, socket, TurnAxis.Y, 1, 110)).toBeLessThan(110);
   });
 
   test("an opening as wide as the ball lets the closed side lean further, past where the rim of the real opening stops it", () => {
     const { stud, socket } = parts(build({ opening: "ball_r * 0.98" }));
-    const stop = stopAngle(stud, socket, "y", -1)!;
+    const stop = stopAngle(stud, socket, TurnAxis.Y, -1)!;
     expect(stop).toBeGreaterThan(45);
   });
 });

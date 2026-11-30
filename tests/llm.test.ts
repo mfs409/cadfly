@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { WebLlm, webGpuProblem } from "../src/cadfly/llm";
+import { LlmState, WebLlm, webGpuProblem } from "../src/cadfly/llm";
 
 /** Whether this browser can run a model, and whether one is already downloaded. */
 
@@ -78,6 +78,6 @@ describe("the model that is loaded", () => {
     expect(model.modelId).toBe("");
     await model.stop();
     expect(model.modelId).toBe("");
-    expect(model.state).toBe("idle");
+    expect(model.state).toBe(LlmState.Idle);
   });
 });

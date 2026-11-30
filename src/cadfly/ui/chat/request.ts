@@ -1,5 +1,5 @@
 import { type AssistantState, type Checker, ask } from "../../assistant/assistant";
-import { GEMINI_BUDGET, GeminiError } from "../../assistant/gemini";
+import { GEMINI_BUDGET, GeminiError, GeminiErrorKind } from "../../assistant/gemini";
 import { answerSchema } from "../../assistant/schema";
 import { ERROR_TEXT, GO_BUTTON, MUTED, QUIET_BUTTON, WARNING_TEXT, el } from "../dom";
 import { answerSection, promptSection, triesSection } from "../insight";
@@ -151,7 +151,7 @@ export async function sendMessage(parts: RequestParts) {
     else {
       bubble("bot", describeFailure(e as Error)).style.color = ERROR_TEXT;
       // a key Google does not accept is no use: forget it and go back to the settings
-      if (e instanceof GeminiError && e.kind === "badKey") {
+      if (e instanceof GeminiError && e.kind === GeminiErrorKind.BadKey) {
         settings.rejectKey(describeFailure(e as Error));
         parts.refreshView();
       }

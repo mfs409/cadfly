@@ -1,9 +1,10 @@
 import type { ChatBackend } from "../../assistant/backend";
 import { GEMINI_DEFAULT_MODEL, GeminiBackend } from "../../assistant/gemini";
-import { type LocalModel, MODELS, webGpuProblem } from "../../llm";
+import { LlmState, type LocalModel, MODELS, webGpuProblem } from "../../llm";
 import { ERROR_TEXT, GOOD_TEXT, GO_BUTTON, INK, INPUT_BG, LINE, MUTED, QUIET_BUTTON, el } from "../dom";
 import { readSession, readStored, writeSession, writeStored } from "../storage";
 import { describeFailure } from "./failure";
+import { Provider, providerNamed } from "./state";
 
 /**
  * Getting a model: the set-up panel, where the person chooses between Google
@@ -19,9 +20,6 @@ const MODEL_KEY = "cadfly.model";
 const PROVIDER_KEY = "cadfly.assistant";
 const GEMINI_KEY = "cadfly.geminiKey";
 const GEMINI_MODEL_KEY = "cadfly.geminiModel";
-
-/** Where the model comes from: Google, or this computer. */
-export type Provider = "gemini" | "local";
 
 /** The Google models offered; only the first has been measured */
 const GEMINI_MODELS = [
@@ -123,9 +121,9 @@ export class Settings {
     const setup = el("div", "padding:10px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto;width:min(680px,100%);box-sizing:border-box;align-self:center");
     this.element = setup;
     const providerSelect = (this.providerSelect = el("select", inputCss));
-    providerSelect.append(new Option("Google Gemini: fast, works on any computer, needs a free key", "gemini"), new Option("A model on this computer: private, needs a good graphics card (WebGPU)", "local"));
-    providerSelect.value = readStored(PROVIDER_KEY) === "local" ? "local" : "gemini";
-    this.chosenProvider = providerSelect.value as Provider;
+    providerSelect.append(new Option("Google Gemini: fast, works on any computer, needs a free key", Provider.Gemini), new Option("A model on this computer: private, needs a good graphics card (WebGPU)", Provider.Local));
+    this.chosenProvider = providerNamed(readStored(PROVIDER_KEY)) ?? Provider.Gemini;
+    providerSelect.value = this.chosenProvider;
     const problemText = (this.problemText = el("div", `color:${ERROR_TEXT};line-height:1.4`));
 
     // Google Gemini
@@ -278,7 +276,7 @@ export class Settings {
    * connection to Google exists, requests go to the local model.
    */
   backend(): { backend: ChatBackend; google: boolean } {
-    return this.chosenProvider === "gemini" && this.gemini ? { backend: this.gemini, google: true } : { backend: this.model, google: false };
+    return this.chosenProvider === Provider.Gemini && this.gemini ? { backend: this.gemini, google: true } : { backend: this.model, google: false };
   }
 
   /**
@@ -288,9 +286,9 @@ export class Settings {
    * @returns Whether a model is ready, and how to describe it ("Gemini 3.1 Flash-Lite, via Google").
    */
   sync(): { ready: boolean; who: string } {
-    if (this.autoConnect && this.chosenProvider === "gemini" && !this.gemini && readKey()) this.gemini = this.makeGemini(readKey());
-    const ready = this.autoConnect && (this.chosenProvider === "gemini" ? !!this.gemini : this.model.state === "ready");
-    const who = this.chosenProvider === "gemini" ? `${GEMINI_MODELS.find((m) => m.id === this.geminiModel.value)?.label.split(" (")[0] ?? "Gemini"}, via Google` : `${this.current().label}, running here`;
+    if (this.autoConnect && this.chosenProvider === Provider.Gemini && !this.gemini && readKey()) this.gemini = this.makeGemini(readKey());
+    const ready = this.autoConnect && (this.chosenProvider === Provider.Gemini ? !!this.gemini : this.model.state === LlmState.Ready);
+    const who = this.chosenProvider === Provider.Gemini ? `${GEMINI_MODELS.find((m) => m.id === this.geminiModel.value)?.label.split(" (")[0] ?? "Gemini"}, via Google` : `${this.current().label}, running here`;
     this.keyNote.textContent = readStored(GEMINI_KEY) ? "A key is saved on this computer. Paste a new one to replace it, or press Connect to use the saved one." : readSession(GEMINI_KEY) ? "A key is kept until this page is closed. Paste a new one to replace it, or press Connect to use it." : "";
     return { ready, who };
   }
@@ -298,7 +296,7 @@ export class Settings {
   /** Show how to get a model: the chosen provider's set-up, and for a local model whether this browser can run one */
   async showSetup() {
     this.showProvider();
-    if (this.chosenProvider !== "local") return;
+    if (this.chosenProvider !== Provider.Local) return;
     const why = await webGpuProblem();
     if (why) {
       this.localBox.replaceChildren(
@@ -315,7 +313,7 @@ export class Settings {
   async reopen() {
     this.autoConnect = false; // the saved key stays; Connect uses it
     this.gemini = undefined;
-    if (this.model.state !== "idle") await this.model.stop();
+    if (this.model.state !== LlmState.Idle) await this.model.stop();
   }
 
   /**
@@ -335,11 +333,11 @@ export class Settings {
    * model's download state is looked up when it is chosen.
    */
   private showProvider() {
-    this.chosenProvider = this.providerSelect.value as Provider;
-    this.geminiBox.style.display = this.chosenProvider === "gemini" ? "flex" : "none";
-    this.localBox.style.display = this.chosenProvider === "local" ? "flex" : "none";
+    this.chosenProvider = providerNamed(this.providerSelect.value) ?? Provider.Gemini;
+    this.geminiBox.style.display = this.chosenProvider === Provider.Gemini ? "flex" : "none";
+    this.localBox.style.display = this.chosenProvider === Provider.Local ? "flex" : "none";
     this.forgetKey.style.display = readKey() ? "" : "none";
-    if (this.chosenProvider === "local") void this.refreshChoice();
+    if (this.chosenProvider === Provider.Local) void this.refreshChoice();
   }
 
   /** A connection to Google with this key and the chosen model. */

@@ -55,6 +55,7 @@ Outside `src/`:
 - A file's header says what the file is for and how it behaves. It never names another file, folder or module, and never says who uses it.
 - Do not write "see `x`" comments. They go stale. Say the thing where it is needed.
 - A part of the page that keeps state is a class (`new Runner(host)`), and what it needs from the page is a `...Host` interface passed to its constructor. A method uses the object it is called on, so wrap one that is handed to code that calls it alone: `() => project.undo()`, never `project.undo`.
+- A fixed set of names that only the code sees is an enum, not a union of strings. Text that comes from a file, the assistant or the user stays a string, and is converted where it arrives (`providerNamed`, `turnAxisNamed`).
 - Prefer names that say what happens (`moveIntoNewHolder`) over short or clever ones.
 - The words are "script" (not define, part or function) and "example" (not demo).
 - In Markdown, put one sentence on each line, and do not wrap a sentence.

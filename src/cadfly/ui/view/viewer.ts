@@ -59,21 +59,36 @@ export interface OverlayFace {
   broken: boolean;
 }
 
-/** The standard directions to look from */
-export type ViewName = "front" | "back" | "left" | "right" | "top" | "bottom" | "iso";
+/** The standard directions to look from. */
+export enum ViewName {
+  /** From the front, which is toward negative y. */
+  Front = "front",
+  /** From the back. */
+  Back = "back",
+  /** From the left. */
+  Left = "left",
+  /** From the right. */
+  Right = "right",
+  /** From above. */
+  Top = "top",
+  /** From below. */
+  Bottom = "bottom",
+  /** From above, to the front and the right. */
+  Iso = "iso",
+}
 
 /**
  * Where the camera goes for each view, as a direction from the target to the
  * camera. The axes gizmo uses the same directions for its dots.
  */
 export const VIEW_DIRS: Readonly<Record<ViewName, Vec3>> = {
-  front: [0, -1, 0],
-  back: [0, 1, 0],
-  left: [-1, 0, 0],
-  right: [1, 0, 0],
-  top: [0, 0, 1],
-  bottom: [0, 0, -1],
-  iso: [1, -1, 0.8],
+  [ViewName.Front]: [0, -1, 0],
+  [ViewName.Back]: [0, 1, 0],
+  [ViewName.Left]: [-1, 0, 0],
+  [ViewName.Right]: [1, 0, 0],
+  [ViewName.Top]: [0, 0, 1],
+  [ViewName.Bottom]: [0, 0, -1],
+  [ViewName.Iso]: [1, -1, 0.8],
 };
 
 // ---- the scene ----
@@ -746,7 +761,7 @@ export class Viewer {
   setView(name: ViewName): void {
     const dist = this.camera.position.distanceTo(this.controls.target);
     const dir = new THREE.Vector3(...VIEW_DIRS[name]).normalize();
-    if (name === "top" || name === "bottom") dir.y -= POLE_NUDGE;
+    if (name === ViewName.Top || name === ViewName.Bottom) dir.y -= POLE_NUDGE;
     dir.normalize();
     this.camera.position.copy(this.controls.target).addScaledVector(dir, dist);
     this.camera.lookAt(this.controls.target);

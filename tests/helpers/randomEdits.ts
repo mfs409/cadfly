@@ -1,5 +1,5 @@
 import { EXAMPLES } from "../../src/cadfly/examples";
-import { type BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScript, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
+import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScript, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
 import { COMMANDS, commandById } from "../../src/cadfly/language/commands";
 import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "../../src/cadfly/language/program";
 import type { Block, Program } from "../../src/cadfly/language/types";
@@ -160,7 +160,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
       if (!blocks.length) return undefined;
       const block = pick(random, blocks);
       const def = commandById(block.kind)!;
-      const flags: BlockFlag[] = ["collapsed", ...(canHide(def) ? (["hidden"] as const) : []), ...(canDisable(def) ? (["disabled"] as const) : [])];
+      const flags: BlockFlag[] = [BlockFlag.Collapsed, ...(canHide(def) ? [BlockFlag.Hidden] : []), ...(canDisable(def) ? [BlockFlag.Disabled] : [])];
       const flag = pick(random, flags);
       const on = random() < 0.7;
       return { label: `${on ? "set" : "clear"} ${flag} on ${block.kind} ${block.id}`, program: setFlag(program, block.id, flag, on) };

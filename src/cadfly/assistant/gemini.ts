@@ -11,15 +11,23 @@ import { answerSchema } from "./schema";
 
 /**
  * What kind of failure a `GeminiError` is, so that code can act on it without
- * reading its words:
- * - `badKey`: Google does not accept the key (it is wrong, or revoked).
- * - `limit`: the key's limit was reached; waiting helps.
- * - `blocked`: Google refused to answer this request.
- * - `network`: the request never got an answer.
- * - `other`: anything else, including a key that is valid but not allowed to do
- *   this (a region limit, an API that is switched off).
+ * reading its words.
  */
-export type GeminiErrorKind = "badKey" | "limit" | "blocked" | "network" | "other";
+export enum GeminiErrorKind {
+  /** Google does not accept the key (it is wrong, or revoked). */
+  BadKey = "badKey",
+  /** The key's limit was reached; waiting helps. */
+  Limit = "limit",
+  /** Google refused to answer this request. */
+  Blocked = "blocked",
+  /** The request never got an answer. */
+  Network = "network",
+  /**
+   * Anything else, including a key that is valid but not allowed to do this (a
+   * region limit, an API that is switched off).
+   */
+  Other = "other",
+}
 
 /** A call to the Gemini API that did not work, with what Google said */
 export class GeminiError extends Error {
@@ -30,7 +38,7 @@ export class GeminiError extends Error {
     /** For a 429: how long Google asks to wait before trying again, in seconds */
     readonly retryAfter?: number,
     /** What kind of failure it is */
-    readonly kind: GeminiErrorKind = "other",
+    readonly kind: GeminiErrorKind = GeminiErrorKind.Other,
   ) {
     super(message);
     this.name = "GeminiError";
@@ -168,7 +176,7 @@ export class GeminiBackend implements ChatBackend {
     const text = (candidate?.content?.parts ?? []).filter((p) => !p.thought && p.text).map((p) => p.text).join("");
     if (!text) {
       const why = data.promptFeedback?.blockReason ? `blocked (${data.promptFeedback.blockReason})` : (candidate?.finishReason ?? "no answer");
-      throw new GeminiError(`the model gave no reply: ${why}`, res.status, undefined, data.promptFeedback?.blockReason ? "blocked" : "other");
+      throw new GeminiError(`the model gave no reply: ${why}`, res.status, undefined, data.promptFeedback?.blockReason ? GeminiErrorKind.Blocked : GeminiErrorKind.Other);
     }
     return text;
   }
@@ -187,7 +195,7 @@ async function reachGoogle(doFetch: typeof fetch, url: string, init: RequestInit
     return await doFetch(url, init);
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new GeminiError(`could not reach Google (${(e as Error).message})`, 0, undefined, "network");
+    throw new GeminiError(`could not reach Google (${(e as Error).message})`, 0, undefined, GeminiErrorKind.Network);
   }
 }
 
@@ -195,9 +203,9 @@ async function reachGoogle(doFetch: typeof fetch, url: string, init: RequestInit
 function errorFor(res: Response, data: GeminiResponse): GeminiError {
   const said = data.error?.message ?? res.statusText;
   const retry = Number(res.headers.get("retry-after")) || undefined;
-  if (res.status === 429) return new GeminiError(`Google's limit on this key was reached; wait a little and try again (${said})`, 429, retry, "limit");
-  if (res.status === 400 && /api key/i.test(said)) return new GeminiError("Google did not accept this API key", 400, undefined, "badKey");
-  if (res.status === 401) return new GeminiError(`Google did not accept this API key (${said})`, 401, undefined, "badKey");
+  if (res.status === 429) return new GeminiError(`Google's limit on this key was reached; wait a little and try again (${said})`, 429, retry, GeminiErrorKind.Limit);
+  if (res.status === 400 && /api key/i.test(said)) return new GeminiError("Google did not accept this API key", 400, undefined, GeminiErrorKind.BadKey);
+  if (res.status === 401) return new GeminiError(`Google did not accept this API key (${said})`, 401, undefined, GeminiErrorKind.BadKey);
   if (res.status === 403) return new GeminiError(`this API key is not allowed to do that (${said})`, 403);
   return new GeminiError(said || `HTTP ${res.status}`, res.status, retry);
 }

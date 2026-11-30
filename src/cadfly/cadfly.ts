@@ -10,7 +10,7 @@ import { Settings } from "./app/settings";
 import { ToastBox } from "./app/toastBox";
 import { createToolbar } from "./app/toolbar";
 import { View3d } from "./app/view3d";
-import { ShapeEngine } from "./engine";
+import { RunPurpose, ShapeEngine } from "./engine";
 import type { StlFiles } from "./language/files";
 import type { LocalModel } from "./llm";
 import { Editor, SCREEN } from "./ui/editor";
@@ -95,7 +95,7 @@ function builder() {
   panel = new AssistantPanel({ engine, project, runner, settings, relayout: layout });
   stage.world.repeatEvents.push(layout);
   layout();
-  const buttons = createToolbar({ project, settings, lastShapes: () => runner.lastShapes(), buildWithHidden: () => engine.run(project.program(), project.files(), "export", true), problem: () => runner.problem(), notify });
+  const buttons = createToolbar({ project, settings, lastShapes: () => runner.lastShapes(), buildWithHidden: () => engine.run(project.program(), project.files(), RunPurpose.Export, true), problem: () => runner.problem(), notify });
   editor = new Editor(new ProjectEditorHost({ project, runner, settings, buttons, notify }));
 
   // a project file dropped anywhere on the page opens as the Load button does

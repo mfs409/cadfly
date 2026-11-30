@@ -4,13 +4,13 @@
 import wasmUrl from "manifold-3d/manifold.wasm";
 import { installFonts } from "./geometry/fonts";
 import { createManifoldKernel } from "./geometry/manifold";
-import type { FromWorker, ToWorker } from "./protocol";
+import { type FromWorker, LoadStage, type ToWorker } from "./protocol";
 import { type WorkerState, describeError, handleMessage } from "./worker";
 
 /** Send a message to the page, handing over buffers instead of copying them. */
 const post = (m: FromWorker, transfer: ArrayBuffer[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
-post({ type: "progress", stage: "script" });
+post({ type: "progress", stage: LoadStage.Script });
 
 /**
  * The geometry kernel, once it and the fonts have loaded. The page is told at
@@ -25,7 +25,7 @@ const kernel = (async () => {
     post({ type: "failed", message: `the geometry engine (WebAssembly) did not load: ${describeError(e)}` });
     throw e;
   }
-  post({ type: "progress", stage: "wasm" });
+  post({ type: "progress", stage: LoadStage.Wasm });
   try {
     await installFonts(async (file) => {
       const response = await fetch(`./assets/${file}`);

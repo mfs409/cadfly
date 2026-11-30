@@ -1,5 +1,5 @@
 import type { Checker } from "../assistant/assistant";
-import { RunStopped, TIME_LIMIT, type ShapeEngine, stoppedProblem } from "../engine";
+import { RunPurpose, RunStopped, TIME_LIMIT, type ShapeEngine, stoppedProblem } from "../engine";
 import { type LocalModel, WebLlm } from "../llm";
 import { Chat } from "../ui/chat";
 import type { Project } from "./project";
@@ -47,7 +47,7 @@ export class AssistantPanel {
      */
     const checker: Checker = async (p, f) => {
       await runner.requestFonts(p);
-      return engine.run(p, f, "check").catch((e) => {
+      return engine.run(p, f, RunPurpose.Check).catch((e) => {
         if (!(e instanceof RunStopped)) throw e;
         return { problem: stoppedProblem(e.why, Math.round(TIME_LIMIT / 1000), e.detail) };
       });

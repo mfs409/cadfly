@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { ChatMessage } from "../src/cadfly/assistant/backend";
 import Ajv from "ajv";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
-import { GeminiBackend, geminiAnswerSchema, GeminiError } from "../src/cadfly/assistant/gemini";
+import { GeminiBackend, geminiAnswerSchema, GeminiError, GeminiErrorKind } from "../src/cadfly/assistant/gemini";
 
 /** The Gemini backend, against a fake network. */
 
@@ -62,7 +62,7 @@ describe("the Gemini backend", () => {
     expect(err.status).toBe(429);
     expect(err.retryAfter).toBe(12);
     expect(err.message).toMatch(/limit/);
-    expect(err.kind).toBe("limit");
+    expect(err.kind).toBe(GeminiErrorKind.Limit);
   });
 
   test("a bad key is reported plainly, and never repeated back", async () => {
@@ -70,7 +70,7 @@ describe("the Gemini backend", () => {
     const err = await ask(new GeminiBackend({ apiKey: "SECRET", fetch })).catch((e) => e);
     expect(err.message).toBe("Google did not accept this API key");
     expect(err.message).not.toContain("SECRET");
-    expect(err.kind).toBe("badKey");
+    expect(err.kind).toBe(GeminiErrorKind.BadKey);
   });
 
   test("only a key Google does not accept is a bad key: a 403 is not", async () => {
@@ -78,19 +78,19 @@ describe("the Gemini backend", () => {
       const { fetch } = fake({ error: { message } }, status);
       return (await ask(new GeminiBackend({ apiKey: "k", fetch })).catch((e) => e)).kind;
     };
-    expect(await kindOf(401, "unauthenticated")).toBe("badKey");
-    expect(await kindOf(400, "API key not valid")).toBe("badKey");
-    expect(await kindOf(403, "this region is not supported")).toBe("other");
-    expect(await kindOf(403, "API key has been revoked or the API is not enabled")).toBe("other");
-    expect(await kindOf(429, "quota")).toBe("limit");
-    expect(await kindOf(500, "oops")).toBe("other");
+    expect(await kindOf(401, "unauthenticated")).toBe(GeminiErrorKind.BadKey);
+    expect(await kindOf(400, "API key not valid")).toBe(GeminiErrorKind.BadKey);
+    expect(await kindOf(403, "this region is not supported")).toBe(GeminiErrorKind.Other);
+    expect(await kindOf(403, "API key has been revoked or the API is not enabled")).toBe(GeminiErrorKind.Other);
+    expect(await kindOf(429, "quota")).toBe(GeminiErrorKind.Limit);
+    expect(await kindOf(500, "oops")).toBe(GeminiErrorKind.Other);
   });
 
   test("an empty or blocked answer is an error", async () => {
     const empty = fake({ candidates: [{ finishReason: "MAX_TOKENS" }] });
     await expect(ask(new GeminiBackend({ apiKey: "k", fetch: empty.fetch }))).rejects.toThrow(/MAX_TOKENS/);
     const blocked = fake({ promptFeedback: { blockReason: "SAFETY" } });
-    await expect(ask(new GeminiBackend({ apiKey: "k", fetch: blocked.fetch }))).rejects.toMatchObject({ kind: "blocked" });
+    await expect(ask(new GeminiBackend({ apiKey: "k", fetch: blocked.fetch }))).rejects.toMatchObject({ kind: GeminiErrorKind.Blocked });
     await expect(ask(new GeminiBackend({ apiKey: "k", fetch: blocked.fetch }))).rejects.toThrow(/blocked \(SAFETY\)/);
   });
 
@@ -100,7 +100,7 @@ describe("the Gemini backend", () => {
     const err = await ask(new GeminiBackend({ apiKey: "k", fetch: down })).catch((e) => e);
     expect(err).toBeInstanceOf(GeminiError);
     expect(err.status).toBe(0);
-    expect(err.kind).toBe("network");
+    expect(err.kind).toBe(GeminiErrorKind.Network);
     // cast: a stand-in for fetch that is stopped, which is not the type of fetch
     const stopped = (async () => { throw new DOMException("aborted", "AbortError"); }) as unknown as typeof fetch;
     await expect(ask(new GeminiBackend({ apiKey: "k", fetch: stopped }))).rejects.toMatchObject({ name: "AbortError" });

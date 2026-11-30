@@ -29,12 +29,13 @@ export type ToWorker =
   | { type: "font"; id: number; input: string }
   | { type: "swing"; id: number; stills: MeshData[]; moving: MeshData; swing: Swing; from: number; to: number };
 
-/**
- * A step of the engine's start-up that has been reached: the worker's script is
- * running (`script`), or the geometry kernel has loaded and the fonts are being
- * fetched (`wasm`).
- */
-export type LoadStage = "script" | "wasm";
+/** A step of the engine's start-up that has been reached. */
+export enum LoadStage {
+  /** The worker's script is running. */
+  Script = "script",
+  /** The geometry kernel has loaded and the fonts are being fetched. */
+  Wasm = "wasm",
+}
 
 /**
  * The messages the worker sends to the page:

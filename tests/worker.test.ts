@@ -1,3 +1,4 @@
+import { TurnAxis } from "../src/cadfly/geometry/clearance";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import type { Kernel } from "../src/cadfly/geometry/kernel";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
@@ -32,7 +33,7 @@ describe("a joint test", () => {
     const still = k.place(k.box(2, 20, 10), { position: [-6, 10, 5] }).mesh();
     const moving = k.place(k.box(10, 1, 10), { position: [5, 0, 5] }).mesh();
     const release = vi.spyOn(k, "release");
-    const posted = await handle(k, { files: {} }, { type: "swing", id: 4, stills: [still], moving, swing: { axis: "z", through: [0, 0, 0] }, from: 0, to: 180 });
+    const posted = await handle(k, { files: {} }, { type: "swing", id: 4, stills: [still], moving, swing: { axis: TurnAxis.Z, through: [0, 0, 0] }, from: 0, to: 180 });
     expect(posted).toHaveLength(1);
     const answer = posted[0].message;
     if (answer.type !== "swung") throw new Error(`answered ${answer.type}`);

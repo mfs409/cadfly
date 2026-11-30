@@ -1,6 +1,6 @@
 import { stage } from "jetlag2d";
 import { commandById } from "../../language/commands";
-import { addScript, createBlock, insertBlocks, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName } from "../../language/edit";
+import { BlockFlag, addScript, createBlock, insertBlocks, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName } from "../../language/edit";
 import { allBlocks, findBlock, freshScriptName } from "../../language/program";
 import type { Param } from "../../language/types";
 import { openFieldEditor, openInfo } from "../fields";
@@ -21,9 +21,9 @@ import type { EditorContext, Touched } from "./types";
  * changes how a block is shown, not what the program makes.
  */
 const TOGGLES = {
-  blockFold: { flag: "collapsed", undoable: false },
-  power: { flag: "disabled", undoable: true },
-  eye: { flag: "hidden", undoable: true },
+  blockFold: { flag: BlockFlag.Collapsed, undoable: false },
+  power: { flag: BlockFlag.Disabled, undoable: true },
+  eye: { flag: BlockFlag.Hidden, undoable: true },
 } as const;
 
 /**

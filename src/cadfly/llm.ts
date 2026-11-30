@@ -110,8 +110,15 @@ export async function webGpuProblem(gpu: GpuLike | undefined = (navigator as unk
   return undefined;
 }
 
-/** Where a model is: not loaded, being downloaded and started, or ready to answer. */
-export type LlmState = "idle" | "loading" | "ready";
+/** Where a model is. */
+export enum LlmState {
+  /** The model is not loaded. */
+  Idle = "idle",
+  /** The model is being downloaded and started. */
+  Loading = "loading",
+  /** The model is ready to answer. */
+  Ready = "ready",
+}
 
 /** What the chat needs from a model: so a test can put a fake in its place */
 export interface LocalModel extends ChatBackend {
@@ -129,7 +136,7 @@ export interface LocalModel extends ChatBackend {
  */
 export class WebLlm implements LocalModel {
   /** Where the model is. */
-  state: LlmState = "idle";
+  state: LlmState = LlmState.Idle;
   /** Which model is loaded. Empty when none is (it is set when a load finishes and cleared by `stop`). */
   modelId = "";
   /** The running model, while one is loaded. */
@@ -166,9 +173,9 @@ export class WebLlm implements LocalModel {
    * `AbortError` and the model is left stopped, never ready.
    */
   async load(modelId: string, progress: (fraction: number, text: string) => void): Promise<void> {
-    if (this.state === "ready" && this.modelId === modelId) return;
+    if (this.state === LlmState.Ready && this.modelId === modelId) return;
     await this.stop();
-    this.state = "loading";
+    this.state = LlmState.Loading;
     try {
       const webllm = await loadEngineCode();
       const worker = new Worker(WORKER);
@@ -187,10 +194,10 @@ export class WebLlm implements LocalModel {
         creating.then((engine) => engine.unload()).catch(() => undefined);
         throw e;
       }
-      if (this.state !== "loading" || this.worker !== worker) throw new DOMException("loading was stopped", "AbortError");
+      if (this.state !== LlmState.Loading || this.worker !== worker) throw new DOMException("loading was stopped", "AbortError");
       this.giveUpLoading = undefined;
       this.modelId = modelId;
-      this.state = "ready";
+      this.state = LlmState.Ready;
     } catch (e) {
       await this.stop();
       throw e;
@@ -209,7 +216,7 @@ export class WebLlm implements LocalModel {
     this.worker?.terminate();
     this.engine = this.worker = undefined;
     this.modelId = "";
-    this.state = "idle";
+    this.state = LlmState.Idle;
   }
 
   /** Delete a downloaded model from the browser's storage */
@@ -228,7 +235,7 @@ export class WebLlm implements LocalModel {
    */
   async generate(req: GenerateRequest): Promise<string> {
     const engine = this.engine;
-    if (!engine || this.state !== "ready") throw new Error("the model is not loaded");
+    if (!engine || this.state !== LlmState.Ready) throw new Error("the model is not loaded");
     if (req.signal?.aborted) throw new DOMException("aborted", "AbortError");
     const stop = () => void engine.interruptGenerate();
     req.signal?.addEventListener("abort", stop);

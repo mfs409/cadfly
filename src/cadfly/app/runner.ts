@@ -1,8 +1,8 @@
-import { type ShapeEngine, RunStopped, TIME_LIMIT, createFontRequester, stoppedProblem } from "../engine";
+import { type ShapeEngine, RunPurpose, RunStopped, TIME_LIMIT, createFontRequester, stoppedProblem } from "../engine";
 import type { StlFiles } from "../language/files";
 import type { Problem, Program } from "../language/types";
 import type { RunSnapshot } from "../snapshot";
-import { type RunEffect, type RunEvent, type RunState, RUN_DELAY, SLOW_AFTER, initialRunState, newerWaiting, stepRun } from "./runMachine";
+import { RunEffect, type RunEvent, type RunState, RUN_DELAY, SLOW_AFTER, initialRunState, newerWaiting, stepRun } from "./runMachine";
 
 /**
  * Building the program as it changes. A change is built after a short wait, one
@@ -157,26 +157,26 @@ export class Runner {
    */
   private carryOut(effect: RunEffect) {
     switch (effect) {
-      case "armDebounce":
+      case RunEffect.ArmDebounce:
         clearTimeout(this.debounceTimer);
         this.debounceTimer = window.setTimeout(() => this.request(), RUN_DELAY);
         break;
-      case "startBuild":
+      case RunEffect.StartBuild:
         this.startBuild();
         break;
-      case "armSlow":
+      case RunEffect.ArmSlow:
         this.slowTimer = window.setTimeout(() => this.dispatch({ type: "slowElapsed" }), SLOW_AFTER);
         break;
-      case "disarmSlow":
+      case RunEffect.DisarmSlow:
         clearTimeout(this.slowTimer);
         break;
-      case "stopEngineForNewer":
+      case RunEffect.StopEngineForNewer:
         this.host.engine.stop("newer");
         break;
-      case "refresh":
+      case RunEffect.Refresh:
         this.host.refresh();
         break;
-      case "refreshMessage":
+      case RunEffect.RefreshMessage:
         this.host.refreshMessage();
         break;
     }
@@ -190,7 +190,7 @@ export class Runner {
   private startBuild() {
     const built = this.host.program();
     this.host.engine
-      .run(built, this.host.files(), "view", false, this.highlight)
+      .run(built, this.host.files(), RunPurpose.View, false, this.highlight)
       .then(
         (result) => this.finish(result, built),
         (e) => {

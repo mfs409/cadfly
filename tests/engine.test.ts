@@ -1,8 +1,9 @@
+import { TurnAxis } from "../src/cadfly/geometry/clearance";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { RunStopped, TIME_LIMIT, createFontRequester, ShapeEngine, stoppedProblem } from "../src/cadfly/engine";
+import { RunPurpose, RunStopped, TIME_LIMIT, createFontRequester, ShapeEngine, stoppedProblem } from "../src/cadfly/engine";
 import { sameFiles } from "../src/cadfly/language/files";
 import type { Block, Program } from "../src/cadfly/language/types";
-import type { FromWorker, ToWorker } from "../src/cadfly/protocol";
+import { type FromWorker, LoadStage, type ToWorker } from "../src/cadfly/protocol";
 import type { RunSnapshot } from "../src/cadfly/snapshot";
 
 /**
@@ -131,8 +132,8 @@ describe("the files sent to the worker", () => {
   test("a run that was dropped before it was sent does not count as having sent its files", async () => {
     FakeWorker.autoAnswer = false;
     const engine = new ShapeEngine();
-    const first = engine.run(prog("b1"), filesA, "view");
-    const second = engine.run(prog("b2"), filesB, "view"); // waits behind the first
+    const first = engine.run(prog("b1"), filesA, RunPurpose.View);
+    const second = engine.run(prog("b2"), filesB, RunPurpose.View); // waits behind the first
     await settle();
     engine.stop("newer"); // drops the second before it is sent, and ends the first
     expect((await stoppedWhy(first))?.why).toBe("newer");
@@ -265,9 +266,9 @@ describe("loading", () => {
     FakeWorker.autoReady = false;
     const engine = new ShapeEngine();
     await vi.advanceTimersByTimeAsync(25_000);
-    FakeWorker.all[0].say({ type: "progress", stage: "script" });
+    FakeWorker.all[0].say({ type: "progress", stage: LoadStage.Script });
     await vi.advanceTimersByTimeAsync(25_000);
-    FakeWorker.all[0].say({ type: "progress", stage: "wasm" });
+    FakeWorker.all[0].say({ type: "progress", stage: LoadStage.Wasm });
     await vi.advanceTimersByTimeAsync(25_000);
     expect(engine.failure()).toBe("");
     FakeWorker.all[0].say({ type: "ready" });
@@ -317,8 +318,8 @@ describe("stopping", () => {
   test("stopping for the user ends everything, the run in progress and the ones waiting", async () => {
     FakeWorker.autoAnswer = false;
     const engine = new ShapeEngine();
-    const a = stoppedWhy(engine.run(prog("b1"), {}, "view"));
-    const b = stoppedWhy(engine.run(prog("b2"), {}, "check"));
+    const a = stoppedWhy(engine.run(prog("b1"), {}, RunPurpose.View));
+    const b = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.Check));
     await settle();
     engine.stop("user");
     expect((await a)?.why).toBe("user");
@@ -329,8 +330,8 @@ describe("stopping", () => {
   test("a newer program ends a view run that is being built, and the view runs waiting", async () => {
     FakeWorker.autoAnswer = false;
     const engine = new ShapeEngine();
-    const a = stoppedWhy(engine.run(prog("b1"), {}, "view"));
-    const b = stoppedWhy(engine.run(prog("b2"), {}, "view"));
+    const a = stoppedWhy(engine.run(prog("b1"), {}, RunPurpose.View));
+    const b = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.View));
     await settle();
     engine.stop("newer");
     expect((await a)?.why).toBe("newer");
@@ -342,8 +343,8 @@ describe("stopping", () => {
   test("a newer program does not end a check run that is being built, and the check finishes", async () => {
     FakeWorker.autoAnswer = false;
     const engine = new ShapeEngine();
-    const check = engine.run(prog("b1"), {}, "check");
-    const view = stoppedWhy(engine.run(prog("b2"), {}, "view"));
+    const check = engine.run(prog("b1"), {}, RunPurpose.Check);
+    const view = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.View));
     await settle();
     engine.stop("newer");
     expect((await view)?.why).toBe("newer"); // the view run that waited behind the check is dropped (the page builds the newer program next)
@@ -356,8 +357,8 @@ describe("stopping", () => {
   test("a check run that waits behind a view run that is stopped for a newer program still runs, on the new worker", async () => {
     FakeWorker.autoAnswer = false;
     const engine = new ShapeEngine();
-    const view = stoppedWhy(engine.run(prog("b1"), {}, "view"));
-    const check = engine.run(prog("b2"), {}, "check");
+    const view = stoppedWhy(engine.run(prog("b1"), {}, RunPurpose.View));
+    const check = engine.run(prog("b2"), {}, RunPurpose.Check);
     await settle();
     engine.stop("newer");
     expect((await view)?.why).toBe("newer");
@@ -372,8 +373,8 @@ describe("stopping", () => {
   test("an export run is not stopped by a newer program, and asks the worker for the hidden shapes only when told to", async () => {
     FakeWorker.autoAnswer = false;
     const engine = new ShapeEngine();
-    const exported = engine.run(prog("b1"), {}, "export", true);
-    const view = stoppedWhy(engine.run(prog("b2"), {}, "view"));
+    const exported = engine.run(prog("b1"), {}, RunPurpose.Export, true);
+    const view = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.View));
     await settle();
     engine.stop("newer");
     expect((await view)?.why).toBe("newer");
@@ -390,8 +391,8 @@ describe("stopping", () => {
   test("a run that takes too long ends only itself: the runs that wait go on, on a new worker", async () => {
     FakeWorker.autoAnswer = false;
     const engine = new ShapeEngine();
-    const slow = stoppedWhy(engine.run(prog("b1"), {}, "check"));
-    const next = engine.run(prog("b2"), {}, "view");
+    const slow = stoppedWhy(engine.run(prog("b1"), {}, RunPurpose.Check));
+    const next = engine.run(prog("b2"), {}, RunPurpose.View);
     await settle();
     await vi.advanceTimersByTimeAsync(TIME_LIMIT);
     expect((await slow)?.why).toBe("time");
@@ -442,7 +443,7 @@ describe("restarting", () => {
 
 describe("a joint test", () => {
   const mesh = { positions: new Float32Array(), indices: new Uint32Array() };
-  const swing = { axis: "z" as const, through: [0, 0, 0] as [number, number, number] };
+  const swing = { axis: TurnAxis.Z, through: [0, 0, 0] as [number, number, number] };
 
   test("is sent to the worker, and settles with the steps the worker says", async () => {
     const engine = new ShapeEngine();
@@ -471,7 +472,7 @@ describe("the overlap check", () => {
   test("is asked of the worker only when a run wants it", async () => {
     const engine = new ShapeEngine();
     await engine.run([], {});
-    await engine.run([], {}, "view", false, true);
+    await engine.run([], {}, RunPurpose.View, false, true);
     expect(FakeWorker.all[0].runs().map((m) => m.checkOverlaps)).toEqual([undefined, true]);
   });
 });

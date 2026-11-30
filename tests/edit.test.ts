@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import type { Kernel } from "../src/cadfly/geometry/kernel";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import { COMMANDS } from "../src/cadfly/language/commands";
-import { createBlock, fillFaces, insertBlocks, setArg, setFlag, setScriptFold, takeBlock, addScript, dropBlocks, moveScript, removeScript, setScriptInputs, setScriptName, takeOutOfHolder, moveIntoNewHolder } from "../src/cadfly/language/edit";
+import { BlockFlag, createBlock, fillFaces, insertBlocks, setArg, setFlag, setScriptFold, takeBlock, addScript, dropBlocks, moveScript, removeScript, setScriptInputs, setScriptName, takeOutOfHolder, moveIntoNewHolder } from "../src/cadfly/language/edit";
 import { allBlocks, blocksWithin, findBlock, findScript, blocksToWrap, createEmptyProgram, freshScriptName } from "../src/cadfly/language/program";
 import { validateProgram } from "../src/cadfly/language/format";
 import { runProgram } from "../src/cadfly/language/run";
@@ -108,26 +108,26 @@ describe("folding", () => {
   const p = oneScript([blk("b1", "transform", {}, [blk("b2", "box")]), blk("b3", "box")]);
 
   test("setFlag folds and opens a block, leaving everything else as it was", () => {
-    const folded = setFlag(p, "b1", "collapsed", true);
+    const folded = setFlag(p, "b1", BlockFlag.Collapsed, true);
     const [first, second] = folded[0].blocks;
     expect(first.collapsed).toBe(true);
     expect(first.inner).toEqual(p[0].blocks[0].inner);
     expect(second).toEqual(p[0].blocks[1]);
     expect(p[0].blocks[0].collapsed).toBeUndefined(); // the original is untouched
-    const open = setFlag(folded, "b1", "collapsed", false);
+    const open = setFlag(folded, "b1", BlockFlag.Collapsed, false);
     expect(open).toEqual(p); // not even a "collapsed: false" is left behind
     expect("collapsed" in open[0].blocks[0]).toBe(false);
   });
 
   test("a block inside another can be folded, and an unknown id changes nothing", () => {
     const nested = oneScript([blk("b1", "union", {}, [blk("b2", "transform", {}, [blk("b3", "box")])])]);
-    expect(setFlag(nested, "b2", "collapsed", true)[0].blocks[0].inner![0].collapsed).toBe(true);
-    expect(setFlag(p, "zz", "collapsed", true)).toEqual(p);
+    expect(setFlag(nested, "b2", BlockFlag.Collapsed, true)[0].blocks[0].inner![0].collapsed).toBe(true);
+    expect(setFlag(p, "zz", BlockFlag.Collapsed, true)).toEqual(p);
   });
 
   test("folding does not change what the program builds", async () => {
     const run = (prog: Program) => runProgram(k, prog).combined?.volume();
-    expect(run(setFlag(p, "b1", "collapsed", true))).toBeCloseTo(run(p)!);
+    expect(run(setFlag(p, "b1", BlockFlag.Collapsed, true))).toBeCloseTo(run(p)!);
   });
 
   test("the file format checks the flag", () => {
@@ -178,16 +178,16 @@ describe("a change that changes nothing still gives a new program", () => {
   const p = oneScript([blk("b1", "transform", { x: "1" }, [blk("b2", "box")]), blk("b3", "box")]);
 
   test("setFlag: a block that is not there, or already as asked", () => {
-    sameButCopy(setFlag(p, "zz", "hidden", true), p);
-    sameButCopy(setFlag(p, "b3", "hidden", false), p);
-    const hidden = setFlag(p, "b3", "hidden", true);
+    sameButCopy(setFlag(p, "zz", BlockFlag.Hidden, true), p);
+    sameButCopy(setFlag(p, "b3", BlockFlag.Hidden, false), p);
+    const hidden = setFlag(p, "b3", BlockFlag.Hidden, true);
     expect(hidden).not.toBe(p);
-    sameButCopy(setFlag(hidden, "b3", "hidden", true), hidden);
+    sameButCopy(setFlag(hidden, "b3", BlockFlag.Hidden, true), hidden);
     expect(p[0].blocks[1].hidden).toBeUndefined();
   });
 
   test("setFlag: every setting, on and off", () => {
-    for (const flag of ["collapsed", "hidden", "disabled"] as const) {
+    for (const flag of Object.values(BlockFlag)) {
       const on = setFlag(p, "b1", flag, true);
       expect(on[0].blocks[0][flag]).toBe(true);
       expect(flag in setFlag(on, "b1", flag, false)[0].blocks[0]).toBe(false);

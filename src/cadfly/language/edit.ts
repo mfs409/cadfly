@@ -181,18 +181,18 @@ export function setArg(program: Program, blockId: string, paramId: string, value
   return next;
 }
 
-/** The on/off settings of a block, for `setFlag` */
-export type BlockFlag = "collapsed" | "hidden" | "disabled";
+/** The on/off settings of a block, for `setFlag`. */
+export enum BlockFlag {
+  /** The block is folded, so only its header is shown. Nothing else changes. */
+  Collapsed = "collapsed",
+  /** The block is built, but leaves nothing in the picture, the export or the block around it (the eye). */
+  Hidden = "hidden",
+  /** A block that changes what is inside it is switched off, so the shapes inside pass through. */
+  Disabled = "disabled",
+}
 
 /**
- * Turn one of a block's settings on or off. Off removes the setting:
- *
- * - `collapsed`: fold a block that holds others (or open it again): only its
- *   header is shown. Nothing else changes.
- * - `hidden`: the eye on the block: it is built, but leaves nothing in the
- *   picture, the export or the block around it; or show it again.
- * - `disabled`: switch a block that changes what is inside it off (the shapes
- *   inside pass through), or on again.
+ * Turn one of a block's settings on or off. Off removes the setting.
  *
  * @param program The program (not changed).
  * @param blockId The block.

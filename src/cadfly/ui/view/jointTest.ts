@@ -1,4 +1,4 @@
-import type { Swing, SwingStep, TurnAxis } from "../../geometry/clearance";
+import { type Swing, type SwingStep, TurnAxis, turnAxisNamed } from "../../geometry/clearance";
 import type { MeshData, Vec3 } from "../../geometry/kernel";
 import { ACCENT, GOOD_TEXT, INK, INPUT_BG, LINE, MUTED, QUIET_BUTTON, WARNING_TEXT, ERROR_TEXT, el } from "../dom";
 
@@ -235,7 +235,7 @@ export class JointTest {
     this.shapes.forEach((s, i) => mover.appendChild(new Option(s.name, String(i))));
     const other = dropDown();
     const axisChoice = dropDown();
-    for (const a of ["x", "y", "z"]) axisChoice.appendChild(new Option(a, a));
+    for (const a of Object.values(TurnAxis)) axisChoice.appendChild(new Option(a, a));
     const through = [numberBox("0", 64), numberBox("0", 64), numberBox("0", 64)];
     /** Each "through" box with its letter. The one along the line turns is hidden: it says nothing about where the line is. */
     const throughLabeled = through.map((b, i) => {
@@ -243,7 +243,7 @@ export class JointTest {
       w.append(el("span", `color:${MUTED}`, "xyz"[i]), b);
       return w;
     });
-    const showThrough = () => throughLabeled.forEach((w, i) => (w.style.display = i === "xyz".indexOf(axisChoice.value) ? "none" : "inline-flex"));
+    const showThrough = () => throughLabeled.forEach((w, i) => (w.style.display = i === Object.values(TurnAxis).findIndex((a) => a === axisChoice.value) ? "none" : "inline-flex"));
     const from = numberBox("-90", 64);
     const to = numberBox("90", 64);
     const run = smallButton("Sweep", ACCENT);
@@ -265,7 +265,10 @@ export class JointTest {
     };
 
     /** What the boxes say, or undefined if they do not say a line and a range. */
-    const reading = () => readSweep(axisChoice.value as TurnAxis, [...through, from, to].map((b) => b.value));
+    const reading = () => {
+      const axis = turnAxisNamed(axisChoice.value);
+      return axis && readSweep(axis, [...through, from, to].map((b) => b.value));
+    };
 
     /** Show which solids are meant, and where the line is. */
     const showChoice = () => {

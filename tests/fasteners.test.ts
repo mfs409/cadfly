@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import * as fasteners from "../src/cadfly/examples/fasteners";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
-import { OVERLAP_VOLUME, overlapVolume, sweepOverlap } from "../src/cadfly/geometry/clearance";
+import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, TurnAxis } from "../src/cadfly/geometry/clearance";
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import { validateProgram } from "../src/cadfly/language/format";
@@ -213,7 +213,7 @@ describe("clearance test coupon", () => {
     const r = built("clearance-test-coupon");
     for (const x of centres) {
       const pin = k.intersect(part(r, "pins"), slab([x - 5, -5, -1], [x + 5, 5, 10]));
-      const steps = sweepOverlap(k, [part(r, "plate")], pin, { axis: "z", through: [x, 0, 0] }, 0, 360);
+      const steps = sweepOverlap(k, [part(r, "plate")], pin, { axis: TurnAxis.Z, through: [x, 0, 0] }, 0, 360);
       expect(steps.filter((s) => s.overlap > 0), `pin at ${x}`).toEqual([]);
     }
   });
@@ -325,7 +325,7 @@ describe("countersunk hole", () => {
 
   test("the screw turned about its own axis never overlaps the plate", () => {
     const r = built("countersunk-hole");
-    const steps = sweepOverlap(k, [part(r, "plate")], part(r, "screw"), { axis: "z", through: [0, 0, 0] }, 0, 360);
+    const steps = sweepOverlap(k, [part(r, "plate")], part(r, "screw"), { axis: TurnAxis.Z, through: [0, 0, 0] }, 0, 360);
     expect(steps.filter((s) => s.overlap > 0)).toEqual([]);
   });
 
@@ -435,7 +435,7 @@ describe("standoff", () => {
 
   test("the upper standoff turned a full turn about the screw's axis, on the spigot, never overlaps the lower one", () => {
     const r = built("standoff");
-    const steps = sweepOverlap(k, [part(r, "lower standoff")], part(r, "upper standoff"), { axis: "z", through: [12, 0, 0] }, 0, 360);
+    const steps = sweepOverlap(k, [part(r, "lower standoff")], part(r, "upper standoff"), { axis: TurnAxis.Z, through: [12, 0, 0] }, 0, 360);
     expect(steps.length).toBeGreaterThan(30);
     expect(steps.filter((s) => s.overlap > 0)).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { blankBlock, canDisable, canHide, commandById, type CommandDef } from "../language/commands";
-import { addScript, insertBlocks, setArg, setFlag, takeBlock, takeOutOfHolder, moveIntoNewHolder } from "../language/edit";
+import { BlockFlag, addScript, insertBlocks, setArg, setFlag, takeBlock, takeOutOfHolder, moveIntoNewHolder } from "../language/edit";
 import { allBlocks, blocksWithin, canStartScript, createEmptyProgram, findBlock, findBuildIndex, freshScriptId, hasBlocks, idCounter } from "../language/program";
 import { BlockTextError, type NewBlock, parseBlocks } from "./blocktext";
 import { validateProgram } from "../language/format";
@@ -259,7 +259,7 @@ function doSet(ctx: OpContext, op: Extract<Op, { op: "set" }>): void {
     checkCanHide(def, label);
     const on = toFlag(op.value, `${label}, hidden`);
     ctx.changeLog.push(`${on ? "hid" : "showed"} ${describeBlock(found.block)}`);
-    ctx.program = setFlag(ctx.program, op.block, "hidden", on);
+    ctx.program = setFlag(ctx.program, op.block, BlockFlag.Hidden, on);
     return;
   }
   if (op.field === "disabled") {
@@ -267,7 +267,7 @@ function doSet(ctx: OpContext, op: Extract<Op, { op: "set" }>): void {
     checkCanDisable(def, label);
     const off = toFlag(op.value, `${label}, disabled`);
     ctx.changeLog.push(`${off ? "switched off" : "switched on"} ${describeBlock(found.block)}`);
-    ctx.program = setFlag(ctx.program, op.block, "disabled", off);
+    ctx.program = setFlag(ctx.program, op.block, BlockFlag.Disabled, off);
     return;
   }
   const param = def.params.find((p) => p.id === op.field);

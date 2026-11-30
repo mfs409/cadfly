@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { el } from "../dom";
-import { VIEW_DIRS, type ViewName, type Viewer } from "./viewer";
+import { VIEW_DIRS, ViewName, type Viewer } from "./viewer";
 
 /**
  * The axis widget in the corner of the 3D view: six dots, one for each end of
@@ -10,12 +10,12 @@ import { VIEW_DIRS, type ViewName, type Viewer } from "./viewer";
 
 /** How each dot looks: the view it looks along, and its letter and color */
 const AXES: { view: ViewName; label: string; color: string }[] = [
-  { view: "right", label: "X", color: "#d94040" },
-  { view: "left", label: "", color: "#d94040" },
-  { view: "back", label: "Y", color: "#3fa03f" },
-  { view: "front", label: "", color: "#3fa03f" },
-  { view: "top", label: "Z", color: "#3d6fdc" },
-  { view: "bottom", label: "", color: "#3d6fdc" },
+  { view: ViewName.Right, label: "X", color: "#d94040" },
+  { view: ViewName.Left, label: "", color: "#d94040" },
+  { view: ViewName.Back, label: "Y", color: "#3fa03f" },
+  { view: ViewName.Front, label: "", color: "#3fa03f" },
+  { view: ViewName.Top, label: "Z", color: "#3d6fdc" },
+  { view: ViewName.Bottom, label: "", color: "#3d6fdc" },
 ];
 
 /** The widget is this many pixels wide and tall */

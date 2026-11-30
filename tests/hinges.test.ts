@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import * as hinges from "../src/cadfly/examples/hinges";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
-import { OVERLAP_VOLUME, overlapVolume, sweepOverlap } from "../src/cadfly/geometry/clearance";
+import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, TurnAxis } from "../src/cadfly/geometry/clearance";
 import type { Kernel, Solid, Vec3 } from "../src/cadfly/geometry/kernel";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
@@ -134,7 +134,7 @@ const DIRECTIONS: Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0,
 
 /** The angles at which a swing of `moving` about the x axis through (0, 0, height) overlaps `stills` */
 function sweepAngles(stills: Solid[], moving: Solid, height: number, from: number, to: number): number[] {
-  return sweepOverlap(k, stills, moving, { axis: "x", through: [0, 0, height] }, from, to)
+  return sweepOverlap(k, stills, moving, { axis: TurnAxis.X, through: [0, 0, height] }, from, to)
     .filter((step) => step.overlap > 0)
     .map((step) => step.angle);
 }

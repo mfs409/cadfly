@@ -19,15 +19,20 @@ export const SLOW_AFTER = 500;
  */
 export const RESTART_AFTER = 1500;
 
-/**
- * What the builds are doing:
- * - `idle`: nothing is being built and no change is waiting.
- * - `scheduled`: the program changed and the wait for more changes has begun.
- * - `building`: the engine is building the program that is on screen.
- * - `buildingWithNewer`: the engine is building, and the program has changed
- *   since, so the result is not shown and the newer program is built next.
- */
-export type RunPhase = "idle" | "scheduled" | "building" | "buildingWithNewer";
+/** What the builds are doing. */
+export enum RunPhase {
+  /** Nothing is being built and no change is waiting. */
+  Idle = "idle",
+  /** The program changed and the wait for more changes has begun. */
+  Scheduled = "scheduled",
+  /** The engine is building the program that is on screen. */
+  Building = "building",
+  /**
+   * The engine is building, and the program has changed since, so the result
+   * is not shown and the newer program is built next.
+   */
+  BuildingWithNewer = "buildingWithNewer",
+}
 
 /** Everything the rules need to know. */
 export interface RunState {
@@ -57,18 +62,26 @@ export type RunEvent =
   /** The build ended: it gave a result, or was stopped, or failed. */
   | { type: "settled" };
 
-/**
- * What the caller is to do, in the order given.
- * - `armDebounce`: start the wait of `RUN_DELAY` (taking away one that is
- *   running), then send `wanted`.
- * - `startBuild`: give the engine the program as it is now.
- * - `armSlow` and `disarmSlow`: start and take away the timer of `SLOW_AFTER`,
- *   which sends `slowElapsed`.
- * - `stopEngineForNewer`: stop the build in progress, since it is out of date.
- * - `refresh`: draw the editor and the message box again.
- * - `refreshMessage`: draw the message box again.
- */
-export type RunEffect = "armDebounce" | "startBuild" | "armSlow" | "disarmSlow" | "stopEngineForNewer" | "refresh" | "refreshMessage";
+/** What the caller is to do, in the order given. */
+export enum RunEffect {
+  /**
+   * Start the wait of `RUN_DELAY` (taking away one that is running), then send
+   * `wanted`.
+   */
+  ArmDebounce = "armDebounce",
+  /** Give the engine the program as it is now. */
+  StartBuild = "startBuild",
+  /** Start the timer of `SLOW_AFTER`, which sends `slowElapsed`. */
+  ArmSlow = "armSlow",
+  /** Take away the timer of `SLOW_AFTER`. */
+  DisarmSlow = "disarmSlow",
+  /** Stop the build in progress, since it is out of date. */
+  StopEngineForNewer = "stopEngineForNewer",
+  /** Draw the editor and the message box again. */
+  Refresh = "refresh",
+  /** Draw the message box again. */
+  RefreshMessage = "refreshMessage",
+}
 
 /** The state and effects a step gives. */
 export interface RunStep {
@@ -78,12 +91,12 @@ export interface RunStep {
 
 /** Where things start: nothing happening, and the files not back yet. */
 export function initialRunState(): RunState {
-  return { phase: "idle", slow: false, filesLoaded: false };
+  return { phase: RunPhase.Idle, slow: false, filesLoaded: false };
 }
 
 /** Is the engine building the program on screen (or an out-of-date one)? */
 export function buildInProgress(state: RunState): boolean {
-  return state.phase === "building" || state.phase === "buildingWithNewer";
+  return state.phase === RunPhase.Building || state.phase === RunPhase.BuildingWithNewer;
 }
 
 /**
@@ -91,7 +104,7 @@ export function buildInProgress(state: RunState): boolean {
  * newer one is waiting for the engine?
  */
 export function newerWaiting(state: RunState): boolean {
-  return state.phase === "buildingWithNewer";
+  return state.phase === RunPhase.BuildingWithNewer;
 }
 
 /**
@@ -106,16 +119,16 @@ export function stepRun(state: RunState, event: RunEvent): RunStep {
     case "filesLoaded":
       return { state: { ...state, filesLoaded: true }, effects: [] };
     case "changed":
-      return { state: { ...state, phase: state.phase === "idle" ? "scheduled" : state.phase }, effects: ["armDebounce"] };
+      return { state: { ...state, phase: state.phase === RunPhase.Idle ? RunPhase.Scheduled : state.phase }, effects: [RunEffect.ArmDebounce] };
     case "wanted":
       if (!state.filesLoaded) return { state, effects: [] };
-      if (buildInProgress(state)) return { state: { ...state, phase: "buildingWithNewer" }, effects: event.busyFor > RESTART_AFTER ? ["stopEngineForNewer"] : [] };
-      return { state: { ...state, phase: "building" }, effects: ["startBuild", "armSlow"] };
+      if (buildInProgress(state)) return { state: { ...state, phase: RunPhase.BuildingWithNewer }, effects: event.busyFor > RESTART_AFTER ? [RunEffect.StopEngineForNewer] : [] };
+      return { state: { ...state, phase: RunPhase.Building }, effects: [RunEffect.StartBuild, RunEffect.ArmSlow] };
     case "slowElapsed":
-      return buildInProgress(state) ? { state: { ...state, slow: true }, effects: ["refreshMessage"] } : { state, effects: [] };
+      return buildInProgress(state) ? { state: { ...state, slow: true }, effects: [RunEffect.RefreshMessage] } : { state, effects: [] };
     case "settled":
       if (!buildInProgress(state)) return { state, effects: [] };
-      if (newerWaiting(state)) return { state: { ...state, phase: "building", slow: false }, effects: ["disarmSlow", "startBuild", "armSlow"] };
-      return { state: { ...state, phase: "idle", slow: false }, effects: ["disarmSlow", "refresh"] };
+      if (newerWaiting(state)) return { state: { ...state, phase: RunPhase.Building, slow: false }, effects: [RunEffect.DisarmSlow, RunEffect.StartBuild, RunEffect.ArmSlow] };
+      return { state: { ...state, phase: RunPhase.Idle, slow: false }, effects: [RunEffect.DisarmSlow, RunEffect.Refresh] };
   }
 }

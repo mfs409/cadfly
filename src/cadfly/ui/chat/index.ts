@@ -3,7 +3,7 @@ import { readStored, writeStored } from "../storage";
 import type { ChatHost } from "./host";
 import { sendMessage, stopRequest } from "./request";
 import { Settings, buttonCss } from "./settings";
-import { type ChatState, isWorking, newChatState } from "./state";
+import { type ChatState, View, isWorking, newChatState } from "./state";
 
 /**
  * The assistant's bar along the bottom of the page and the panel that opens
@@ -112,14 +112,14 @@ export class Chat {
     send.onclick = () => (isWorking(state) ? stopRequest(state) : void sendMessage(parts));
     // Typing here before a model is set up opens the set-up.
     input.onfocus = () => {
-      if (state.view === "setup" && !state.open) this.setOpen(true); // typing here before a model is set up opens the setup
+      if (state.view === View.Setup && !state.open) this.setOpen(true); // typing here before a model is set up opens the setup
     };
     // Enter sends; Shift+Enter makes a new line. Before a model is connected, Enter shows how to
     // connect one.
     input.onkeydown = (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        if (state.view === "setup") this.setOpen(true); // not connected yet: show how
+        if (state.view === View.Setup) this.setOpen(true); // not connected yet: show how
         else void sendMessage(parts);
       }
     };
@@ -163,9 +163,9 @@ export class Chat {
   /** Show the conversation if a model is connected, else how to get one */
   private async show() {
     const { ready, who } = this.settings.sync();
-    this.state.view = ready ? "conversation" : "setup";
-    this.conversation.style.display = this.state.view === "conversation" ? "flex" : "none";
-    this.settings.element.style.display = this.state.view === "conversation" ? "none" : "flex";
+    this.state.view = ready ? View.Conversation : View.Setup;
+    this.conversation.style.display = this.state.view === View.Conversation ? "flex" : "none";
+    this.settings.element.style.display = this.state.view === View.Conversation ? "none" : "flex";
     this.input.placeholder = ready ? `Describe a shape or a change (Enter to send) - ${who}` : "Set up the assistant first: open the settings with the gear";
     if (ready) return;
     await this.settings.showSetup();
