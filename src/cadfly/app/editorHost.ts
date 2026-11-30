@@ -1,4 +1,4 @@
-import { fillFaces } from "../language/edit";
+import { fillFaces, inlineUse } from "../language/edit";
 import type { StlFiles } from "../language/files";
 import { allBlocks } from "../language/program";
 import type { RunSnapshot } from "../snapshot";
@@ -11,7 +11,7 @@ import type { Settings } from "./settings";
 /**
  * What the block editor is given by the page: the blocks and the ways to change
  * them, what is wrong with them, the project's files and the file menu, the
- * mode, what the measure blocks found, the hull button, and the toolbar.
+ * mode, what the measure blocks found, the hull and Make buttons, and the toolbar.
  */
 
 /** What the editor's host is made from. */
@@ -53,6 +53,19 @@ export function createEditorHost(parts: EditorHostParts): EditorHost {
     mode: settings.currentMode,
     measurements: (blockId) => runner.lastBuild()?.measurements[blockId],
     pressButton(blockId, id) {
+      if (id === "make") {
+        // the script's blocks take the use's place: one step to undo
+        const made = inlineUse(project.program(), blockId);
+        if ("refused" in made) {
+          notify(`This use was not replaced: ${made.refused}.`);
+          return;
+        }
+        project.record();
+        project.setProgram(made.program);
+        const renamed = Object.entries(made.renamed).map(([from, to]) => `${from} is now ${to}`);
+        notify(`Put the blocks of the script here, with a set for each input${renamed.length ? ` (${renamed.join(", ")}, since this script already has those names)` : ""}.`);
+        return;
+      }
       if (id !== "hull") return;
       const lastBuild: RunSnapshot | undefined = runner.lastBuild();
       // the faces come from the last build, which is of this program only if nothing has changed since

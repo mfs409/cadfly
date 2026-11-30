@@ -1,7 +1,7 @@
 import { RESERVED } from "../geometry/expr";
 import { blankBlock, blockWith, commandById } from "./commands";
-import { VARIABLE_NAME, inputNames } from "./env";
-import { allBlocks, blocksToWrap, blocksWithin, findBlock, findBuildIndex, findScript, freshScriptId, idCounter, isGlobalScript, type BlockLocation, type InsertPoint } from "./program";
+import { VARIABLE_NAME, inputNames, splitValues } from "./env";
+import { allBlocks, blocksToWrap, blocksWithin, canHold, canHoldInScript, findBlock, findBuildIndex, findScript, freshScriptId, idCounter, isGlobalScript, pointLists, type BlockLocation, type InsertPoint } from "./program";
 import { BUILD, type Block, type Point, type Program, type Script } from "./types";
 
 /**
@@ -406,6 +406,156 @@ export function fillFaces(program: Program, facesId: string, faces: number[][]):
   const nextId = idCounter(next);
   found.block.inner = [...(found.block.inner ?? []), ...faces.map((corners) => blockWith("face", nextId(), { corners: corners.join(" ") }))];
   return next;
+}
+
+/** The ends of the names that a `measure` block sets (`part_w`, `part_x0`, ...) */
+const MEASURE_ENDS = ["w", "d", "h", "x0", "x1", "y0", "y1", "z0", "z1"];
+
+/** The names a `measure` block with this name sets: the name itself, and the name with each end */
+function measureNames(prefix: string): string[] {
+  return [prefix, ...MEASURE_ENDS.map((end) => `${prefix}_${end}`)];
+}
+
+/**
+ * Every variable name the blocks mention, in expressions and in the fields that
+ * hold a name, and every name a `measure` in them sets.
+ *
+ * @param blocks The blocks (not changed), with the blocks inside them.
+ * @param definedOnly Give only the names the blocks give a value to (a `set`,
+ *                    a counter, a `measure`), not the names they only read.
+ */
+function namesIn(blocks: readonly Block[], definedOnly = false): Set<string> {
+  const names = new Set<string>();
+  // the visit only reads: each callback hands back what it was given
+  const copy = structuredClone(blocks) as Block[];
+  rewriteNames(copy, { expression: (t) => (definedOnly || variableWords(t).forEach((w) => names.add(w)), t), variable: (n) => (names.add(n), n), script: (n) => n });
+  for (const b of blocksWithin(copy)) if (b.kind === "measure" && typeof b.args.name === "string") measureNames(b.args.name).forEach((n) => names.add(n));
+  return names;
+}
+
+/** What `inlineUse` did: the new program, or why it was not done */
+export type InlinedUse = { program: Program; renamed: Record<string, string> } | { refused: string };
+
+/**
+ * Take the place of a `use` block with the blocks of the script it uses, which
+ * is what the "Make" button on a `use` does. The blocks come in a cluster, in
+ * the same place, and the cluster starts with a `set` for each input of the
+ * script, with the value (as written, an expression) that the `use` gave it.
+ * The script itself is left as it is.
+ *
+ * A `use` runs its script where it sees only the global variables, and the
+ * cluster runs among the variables of the script that held the `use`, so a
+ * name could mean something else after the change. Everything the cluster
+ * gives a value to (the inputs, the variables its `set` blocks make, the names
+ * its `measure` blocks make) keeps its name unless the script that held the
+ * `use`, a global variable or the `use`'s own values already mention it, and
+ * is then renamed (`width` to `width2`) everywhere in the cluster. A counter of
+ * a `repeat` needs no renaming, since it exists only inside its `repeat`.
+ * Nothing is done where that cannot be enough, so that the result always makes
+ * what the `use` made:
+ *
+ * - The script reads a global variable that the script holding the `use` gives
+ *   a value of its own (which the `use` did not see).
+ * - The script gives a value to a variable that is also a global one.
+ * - The blocks of the script cannot go where the `use` is (inside a block that
+ *   takes only some kinds).
+ * - The script has no blocks and no inputs.
+ *
+ * A `use` makes one shape of what its script makes, and the cluster does not:
+ * at the top of `build` it makes the shapes as separate parts, as the `use`
+ * already showed them. A hidden `use` makes a cluster that is hidden.
+ *
+ * @param program The program (not changed).
+ * @param useId The id of the `use` block.
+ * @returns The new program, and the names that were changed (old to new), or
+ *          why nothing was done.
+ */
+export function inlineUse(program: Program, useId: string): InlinedUse {
+  const next = structuredClone(program);
+  const found = findBlock(next, useId);
+  if (!found || found.block.kind !== "use") return { refused: "there is no use block here" };
+  const use = found.block;
+  const scriptName = String(use.args.name ?? "");
+  const script = next.find((s) => s.name === scriptName && s.name !== BUILD);
+  if (!script) return { refused: `there is no script called "${scriptName}" to put here` };
+  let inputs: string[];
+  try {
+    inputs = inputNames(script.inputs ?? "");
+  } catch (e) {
+    return { refused: `the inputs of the script ${scriptName} are not right: ${(e as Error).message}` };
+  }
+  const values = splitValues(String(use.args.values ?? ""));
+  if (values.length !== inputs.length) return { refused: `${scriptName} needs ${inputs.length} value${inputs.length === 1 ? "" : "s"} but this use gives ${values.length}` };
+  const body = structuredClone(script.blocks);
+  if (!body.length && !inputs.length) return { refused: `the script ${scriptName} has nothing in it` };
+
+  // what the cluster gives a value to, and what it only reads
+  const sets = new Set(blocksWithin(body).filter((b) => b.kind === "set" && typeof b.args.name === "string").map((b) => String(b.args.name)));
+  const measures = new Set(blocksWithin(body).filter((b) => b.kind === "measure" && typeof b.args.name === "string").map((b) => String(b.args.name)));
+  const counters = new Set(blocksWithin(body).filter((b) => b.kind === "repeat" && typeof b.args.counter === "string").map((b) => String(b.args.counter)));
+  const measured = new Set([...measures].flatMap(measureNames));
+  const own = new Set([...inputs, ...sets, ...measured]);
+  const bodyNames = namesIn(body);
+
+  // what the use's surroundings have
+  const holder = found.script;
+  const holderNames = new Set([...namesIn(holder.blocks), ...(holder.inputs ? splitValues(holder.inputs) : [])]);
+  const globals = new Set(globalNames(next));
+  const surroundings = new Set([...holderNames, ...globals, ...namesIn(next.filter(isGlobalScript).flatMap((s) => s.blocks))]);
+
+  // the script reads a global that the holding script has its own value for
+  const holderDefines = new Set([...namesIn(holder.blocks, true), ...(holder.inputs ? splitValues(holder.inputs) : [])]);
+  for (const name of bodyNames) {
+    if (!own.has(name) && !counters.has(name) && !RESERVED.has(name) && holderDefines.has(name)) {
+      return { refused: `the script ${scriptName} reads ${name}, a variable that this script also gives a value: after the change it would read that value instead` };
+    }
+  }
+  for (const name of [...sets, ...measured]) {
+    if (!inputs.includes(name) && globals.has(name)) return { refused: `the script ${scriptName} gives a value to ${name}, which is also a global variable: the change would hide the global one in this script` };
+  }
+
+  // rename what the surroundings already mention
+  const taken = new Set<string>([...RESERVED, ...surroundings, ...bodyNames, ...inputs]);
+  const renames = new Map<string, string>();
+  for (const name of [...inputs, ...sets]) {
+    if (!surroundings.has(name) || renames.has(name)) continue;
+    const renamed = freeName(name, taken);
+    taken.add(renamed);
+    renames.set(name, renamed);
+  }
+  const measureRenames = new Map<string, string>();
+  for (const prefix of measures) {
+    if (!measureNames(prefix).some((n) => surroundings.has(n))) continue;
+    let renamed = freeName(prefix, taken);
+    while (measureNames(renamed).some((n) => taken.has(n))) renamed = freeName(renamed, taken);
+    measureNames(renamed).forEach((n) => taken.add(n));
+    measureRenames.set(prefix, renamed);
+    for (const end of MEASURE_ENDS) renames.set(`${prefix}_${end}`, `${renamed}_${end}`);
+  }
+  const newName = (name: string) => renames.get(name) ?? name;
+  rewriteNames(body, { expression: (t) => renameInExpression(t, renames), variable: newName, script: (n) => n });
+  for (const b of blocksWithin(body)) if (b.kind === "measure" && measureRenames.has(String(b.args.name))) b.args.name = measureRenames.get(String(b.args.name))!;
+
+  // the cluster: a set for each input, then the script's blocks, with new ids
+  const nextId = idCounter(next, body);
+  const renumber = (blocks: Block[]) => {
+    for (const b of blocks) {
+      b.id = nextId();
+      if (b.inner) renumber(b.inner);
+    }
+  };
+  renumber(body);
+  const cluster = [...inputs.map((name, i) => blockWith("set", nextId(), { name: newName(name), value: values[i] })), ...body];
+  if (use.hidden === true) for (const b of body) if (commandById(b.kind)?.make) b.hidden = true;
+
+  const fits = found.parent ? canHold(cluster, found.parent.kind, pointLists(next).get(found.parent.id) ?? null) : canHoldInScript(cluster, holder);
+  if (!fits) return { refused: `the blocks of the script ${scriptName} cannot go where this use is: the block around it does not take some of them` };
+
+  found.siblings.splice(found.index, 1, ...cluster);
+  const changed: Record<string, string> = {};
+  for (const [from, to] of renames) if (inputs.includes(from) || sets.has(from)) changed[from] = to;
+  for (const [from, to] of measureRenames) changed[from] = to;
+  return { program: next, renamed: changed };
 }
 
 /**

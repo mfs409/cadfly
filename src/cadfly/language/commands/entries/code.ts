@@ -118,7 +118,8 @@ export const codeEntries: readonly CommandEntry[] = [
    * `MAX_SCRIPT_DEPTH` levels, to stop a script that uses itself. What the
    * script makes is merged into one shape, but when the `use` is at the top of
    * `build` and the script makes several solids, they are also reported as
-   * parts (`Env.partsOfUse`).
+   * parts (`Env.partsOfUse`). Its "Make" button puts the script's blocks in
+   * its place, with a `set` for each input.
    */
   {
     id: "use",
@@ -127,6 +128,8 @@ export const codeEntries: readonly CommandEntry[] = [
     word: "use",
     category: "code",
     params: [text("name", "", "script"), text("values", "with", "")],
+    // "Make" puts the script's blocks here in its place
+    button: { id: "make", label: "Make", when: () => true },
     make: (env, a) => {
       const name = a.variableName("name");
       const script = env.scripts.get(name);

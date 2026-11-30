@@ -35,6 +35,13 @@ describe("the tokens of a header", () => {
     expect(groupsOf(vertex, opts(), false, 0).groups[0].map((t) => t.kind)).toEqual(["fold"]);
   });
 
+  test("a use has the Make button, which a folded one does not show", () => {
+    const use = blk("u", "use", { name: "plate", values: "1" });
+    expect(groupsOf(use).groups.flat().filter((t) => t.kind === "button")).toMatchObject([{ text: "Make" }]);
+    expect(kinds(groupsOf(box("a")).groups).flat()).not.toContain("button");
+    expect(kinds(groupsOf({ ...use, collapsed: true }, opts(), false, 0).groups).flat()).not.toContain("button");
+  });
+
   test("a folded block is only its button", () => {
     const g = groupsOf({ ...box("a"), collapsed: true });
     expect(g.folded).toBe(true);
