@@ -31,6 +31,7 @@ export enum GeminiErrorKind {
 
 /** A call to the Gemini API that did not work, with what Google said */
 export class GeminiError extends Error {
+  /** Say what went wrong, with the status, how long to wait, and the kind of failure (each documented below). */
   constructor(
     message: string,
     /** The HTTP status, or 0 if the request never got an answer */
@@ -53,9 +54,8 @@ export interface GeminiOptions {
   model?: string;
   /** For tests, or to go through your own server (which then holds the key) */
   baseUrl?: string;
+  /** Stands in for `fetch`, for tests. */
   fetch?: typeof fetch;
-  /** Extra room, in tokens, for a model that "thinks" before it answers: its thoughts count against the limit */
-  thinkingRoom?: number;
   /** For tests: how to wait between tries when Google is busy */
   sleep?(ms: number): Promise<void>;
 }
@@ -89,6 +89,12 @@ const BASE = "https://generativelanguage.googleapis.com/v1beta";
 /** How random the model's writing is: low, since a program has to be right */
 const TEMPERATURE = 0.1;
 
+/**
+ * Extra room, in tokens, for a model that "thinks" before it answers: its
+ * thoughts count against the limit
+ */
+const THINKING_ROOM = 2048;
+
 /** How many times a request is tried again when Google says it is busy (503) */
 const MAX_BUSY_RETRIES = 3;
 
@@ -100,14 +106,20 @@ const BUSY_BACKOFF_MS = 2000;
  * model thinking aloud and is not part of the answer.
  */
 interface Part {
+  /** The words of the part. */
   text?: string;
+  /** Is this the model thinking aloud? */
   thought?: boolean;
 }
 /** The parts of what Google sends back that are used here, whether the request worked or not. */
 interface GeminiResponse {
+  /** The answers the model gave; the first is used. */
   candidates?: { content?: { parts?: Part[] }; finishReason?: string }[];
+  /** Why the request was blocked, if it was. */
   promptFeedback?: { blockReason?: string };
+  /** How many tokens the request used. */
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+  /** What went wrong, when the request failed. */
   error?: { message?: string };
 }
 
@@ -123,6 +135,7 @@ export class GeminiBackend implements ChatBackend {
   /** The tokens Google has written so far, thinking included, for working out the cost */
   outputTokens = 0;
 
+  /** @param options The key, the model, and stand-ins for tests. */
   constructor(private options: GeminiOptions) {}
 
   /** Ask Google whether the key works, without generating anything (so it costs nothing). Throws a GeminiError if not. */
@@ -141,7 +154,7 @@ export class GeminiBackend implements ChatBackend {
    * @param req The messages, the schema the reply must match, and the most the model may write.
    */
   async generate(req: GenerateRequest): Promise<string> {
-    const { apiKey, model = GEMINI_DEFAULT_MODEL, baseUrl = BASE, thinkingRoom = 2048 } = this.options;
+    const { apiKey, model = GEMINI_DEFAULT_MODEL, baseUrl = BASE } = this.options;
     const doFetch = this.options.fetch ?? fetch;
     const system = req.messages.filter((m) => m.role === "system").map((m) => m.content);
     const body = {
@@ -149,7 +162,7 @@ export class GeminiBackend implements ChatBackend {
       contents: req.messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
       generationConfig: {
         temperature: TEMPERATURE,
-        maxOutputTokens: req.maxTokens + thinkingRoom,
+        maxOutputTokens: req.maxTokens + THINKING_ROOM,
         responseMimeType: "application/json",
         responseJsonSchema: geminiAnswerSchema(),
       },
@@ -165,7 +178,8 @@ export class GeminiBackend implements ChatBackend {
         signal: req.signal,
       });
       if (res.status !== 503 || busy >= MAX_BUSY_RETRIES) break;
-      await (this.options.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms))))(BUSY_BACKOFF_MS * 2 ** busy);
+      req.signal?.throwIfAborted();
+      await (this.options.sleep ?? ((ms) => waitUnlessAborted(ms, req.signal)))(BUSY_BACKOFF_MS * 2 ** busy);
     }
     const data = (await res.json().catch(() => ({}))) as GeminiResponse;
     if (!res.ok) throw errorFor(res, data);
@@ -180,6 +194,27 @@ export class GeminiBackend implements ChatBackend {
     }
     return text;
   }
+}
+
+/**
+ * Wait, but stop at once when the signal aborts, so that a person who pressed
+ * Stop is not kept waiting out a pause between tries.
+ *
+ * @param ms How long to wait, in milliseconds.
+ * @param signal What may cut the wait short; the wait then fails as an abort does.
+ */
+function waitUnlessAborted(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 /**

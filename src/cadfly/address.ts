@@ -1,4 +1,4 @@
-import { findModeName } from "./ui/modes";
+import { findModeName } from "./language/modes";
 
 /**
  * What the page's address can ask for, as plain functions of its query string
@@ -42,7 +42,7 @@ export function wantsTestHandle(search: string): boolean {
 }
 
 /** The query parameter that names a project to open: `?load=<address>`. */
-export const LOAD_PARAM = "load";
+const LOAD_PARAM = "load";
 
 /** The hosts that may be reached without encryption: this computer only. */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);

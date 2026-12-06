@@ -193,7 +193,7 @@ export function pointListOf(kind: string, within: string | null): string | null 
  * @param parentKind The kind of the block that would hold it.
  * @param kind The kind of the block to put there.
  * @param list The point holder whose list the blocks inside the parent are, or
- *             null if it is not a list of points (see `pointListOf`).
+ *             null if it is not a list of points.
  */
 export function accepts(parentKind: string, kind: string, list: string | null = null): boolean {
   if (!commandById(kind)) return false;
@@ -218,7 +218,7 @@ export function accepts(parentKind: string, kind: string, list: string | null = 
  * @param blocks The blocks to put there, with the blocks inside them.
  * @param parentKind The kind of the block that would hold them.
  * @param list The point holder whose list the blocks inside the parent are, or
- *             null if it is not a list of points (see `pointListOf`).
+ *             null if it is not a list of points.
  */
 export function canHold(blocks: Block[], parentKind: string, list: string | null): boolean {
   return blocks.every((b) => accepts(parentKind, b.kind, list) && canHold(b.inner ?? [], b.kind, pointListOf(b.kind, list)));
@@ -228,7 +228,7 @@ export function canHold(blocks: Block[], parentKind: string, list: string | null
  * Can these blocks, with everything inside them, be put directly in this
  * script's list of blocks? Each has to be one that the script takes
  * (`acceptsInScript`), and everything inside it has to belong where it is
- * (see `canHold`). A `repeat` of points has no place in a script, for example.
+ * (a `repeat` of points has no place in a script, for example).
  *
  * @param blocks The blocks to put there, with the blocks inside them.
  * @param script The script.
@@ -239,7 +239,7 @@ export function canHoldInScript(blocks: Block[], script: Script): boolean {
 
 /**
  * For every block that holds blocks (by id), the point holder whose list of
- * points the blocks inside it are, or null (see `pointListOf`). A block that
+ * points the blocks inside it are, or null. A block that
  * holds none, or that is not a holder, has an entry that says null.
  *
  * @param program The program.

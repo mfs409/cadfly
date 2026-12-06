@@ -6,8 +6,8 @@
 
 import type { Solid } from "../../../geometry/kernel";
 import { ProgramError } from "../../env";
-import { type FlatPiece, isFlat } from "../../types";
-import { caption, singlePiece, merged, baseAndRest } from "../helpers";
+import { Category, type FlatPiece, isFlat } from "../../types";
+import { caption, singlePiece, merged, baseAndRest, WhenBaseHidden } from "../helpers";
 import { SHAPES } from "../types";
 import type { CommandEntry } from "../types";
 import { commandById } from "../lookup";
@@ -24,7 +24,7 @@ export const combineEntries: readonly CommandEntry[] = [
     plain: true,
     short: "merges the shapes inside",
     word: "union",
-    category: "combine",
+    category: Category.Combine,
     params: [caption("name")],
     inner: SHAPES,
     buildsInner: true,
@@ -40,13 +40,13 @@ export const combineEntries: readonly CommandEntry[] = [
     hint: "cuts every shape after the first out of the first",
     short: "cuts every shape after the first out of the first",
     word: "subtract",
-    category: "combine",
+    category: Category.Combine,
     params: [caption("name")],
     inner: SHAPES,
     buildsInner: true,
     baseFirst: true,
     make: (env, a, kids) => {
-      const pair = baseAndRest(env, a, kids, "cut out of it", "nothing");
+      const pair = baseAndRest(env, a, kids, "cut out of it", WhenBaseHidden.Nothing);
       if ("done" in pair) return pair.done;
       const { base, rest } = pair;
       const cutter = merged(env, a, rest);
@@ -69,7 +69,7 @@ export const combineEntries: readonly CommandEntry[] = [
     plain: true,
     short: "keeps only where the shapes inside overlap",
     word: "intersect",
-    category: "combine",
+    category: Category.Combine,
     params: [caption("name")],
     inner: SHAPES,
     buildsInner: true,

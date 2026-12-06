@@ -83,12 +83,6 @@ export class History<T> {
     this.past = this.past.map(change);
     this.future = this.future.map(change);
   }
-
-  /** Forget every state, both ways. */
-  clear() {
-    this.past = [];
-    this.future = [];
-  }
 }
 
 /**
@@ -98,7 +92,9 @@ export class History<T> {
  * project, with none of its text copied.
  */
 export interface ProjectState {
+  /** The blocks. */
   program: Program;
+  /** The project's STL files. */
   files: StlFiles;
 }
 

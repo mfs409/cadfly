@@ -259,7 +259,7 @@ export const splineCoupling: ExampleSpec = {
  * The "Oldham coupling" example: two shafts that do not line up, joined by a
  * floating disc. The lower hub has a tongue along x, the upper hub has a tongue
  * along y, and the disc between them has a slot across each face, crossed, so
- * that each tongue slides in a slot. The disc's centre sits where the two
+ * that each tongue slides in a slot. The disc's center sits where the two
  * tongues cross, so when the shafts are `offset` apart sideways it moves with
  * the turn, and the two hubs turn together at the same speed. Every sliding
  * surface has `clearance` of room. `turn` turns the lower hub, and the disc and
@@ -290,7 +290,7 @@ export const oldhamCoupling: ExampleSpec = {
     # From the bottom: the lower plate, a clearance, the disc, a clearance, the upper plate.
     set name=disc_z value="plate_t + clearance"
     set name=top_plate_z value="disc_z + disc_t + clearance"
-    # The disc's centre is where the line of the lower tongue meets the line of the upper one.
+    # The disc's center is where the line of the lower tongue meets the line of the upper one.
     set name=disc_x value="offset * cos(turn) * cos(turn)"
     set name=disc_y value="offset * cos(turn) * sin(turn)"
     transform rz=turn

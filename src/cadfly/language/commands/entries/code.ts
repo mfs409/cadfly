@@ -7,7 +7,7 @@
 
 import { evaluateExpr, ExprError } from "../../../geometry/expr";
 import { ProgramError, inputNames, splitValues } from "../../env";
-import { BUILD, isFlat } from "../../types";
+import { BUILD, Category, isFlat } from "../../types";
 import { chosenBranch, expr, text, merged, mergedSolid } from "../helpers";
 import { SHAPES } from "../types";
 import type { CommandEntry } from "../types";
@@ -36,7 +36,7 @@ export const codeEntries: readonly CommandEntry[] = [
     hint: "a number variable, like width",
     plain: true,
     word: "set",
-    category: "code",
+    category: Category.Code,
     params: [{ id: "name", label: "", type: { kind: "var" }, default: "width" }, expr("value", "=", "40")],
     run: (env, a) => {
       const name = a.variableName("name");
@@ -57,7 +57,7 @@ export const codeEntries: readonly CommandEntry[] = [
     hint: "builds what is inside again and again, counting 0, 1, 2, ... in the counter variable; results are merged",
     short: "repeats what is inside, counting 0, 1, 2... in the counter variable",
     word: "repeat",
-    category: "code",
+    category: Category.Code,
     params: [expr("times", "", "3"), { id: "counter", label: "times, counting with", type: { kind: "var" }, default: "i" }],
     inner: SHAPES,
     buildsInner: true,
@@ -83,7 +83,7 @@ export const codeEntries: readonly CommandEntry[] = [
     hint: "builds the shapes inside only when the condition is true: a comparison like i % 2 == 0, or true or false; an else block inside holds what is built when it is false",
     short: "builds the shapes inside when the condition is true; its else block when it is false",
     word: "if",
-    category: "code",
+    category: Category.Code,
     params: [expr("condition", "", "true")],
     inner: [...SHAPES, "else"],
     starter: (nextId) => [blankBlock("else", nextId())], // an if starts with its else, empty
@@ -101,7 +101,7 @@ export const codeEntries: readonly CommandEntry[] = [
     hint: "inside an if: holds what is built when the condition is false",
     plain: true,
     word: "else",
-    category: "code",
+    category: Category.Code,
     piece: true,
     partOf: "an if",
     params: [],
@@ -109,7 +109,7 @@ export const codeEntries: readonly CommandEntry[] = [
   },
 
   /**
-   * Builds a named script (a function), giving each of its inputs the value
+   * Builds a named script, giving each of its inputs the value
    * written for it (`values`: "40, 10", each an expression worked out here,
    * where the script is used). The script sees the global variables and its own
    * inputs and variables, and nothing of the blocks around this one: its inputs
@@ -126,7 +126,7 @@ export const codeEntries: readonly CommandEntry[] = [
     hint: 'builds a named script with a value for each of its inputs, like values="40, 10"',
     short: "builds a script, like values=\"40, 10\"",
     word: "use",
-    category: "code",
+    category: Category.Code,
     params: [text("name", "", "script"), text("values", "with", "")],
     // "Make" puts the script's blocks here in its place
     button: { id: "make", label: "Make", when: () => true },
@@ -189,7 +189,7 @@ export const codeEntries: readonly CommandEntry[] = [
     hint: "builds the shapes inside and sets name_w, name_d, name_h (size) and name_x0 name_x1 name_y0 name_y1 name_z0 name_z1 (edges)",
     short: "sets name_w, name_d, name_h and name_x0..name_z1 (size, edges)",
     word: "measure",
-    category: "code",
+    category: Category.Code,
     params: [{ id: "name", label: "as", type: { kind: "var" }, default: "part" }],
     inner: SHAPES,
     buildsInner: true,

@@ -12,13 +12,13 @@
  * `acceptingPoints` and `nearestPoint` pick among those points, and `hit`
  * finds what is under a pointer.
  *
- * It knows how blocks are drawn, not what they build, and it asks the language
- * only what a block is made of and where blocks may go. It needs no browser.
+ * It knows how blocks are drawn, not what they build, and asks only what a
+ * block is made of and where blocks may go. It needs no browser.
  */
 
 export { acceptingPoints, nearestPoint } from "./drop";
 export { fitText } from "./header";
-export { type Hit, hit, rectContains } from "./hit";
+export { type Hit, HitKind, hit, rectContains } from "./hit";
 export { grownRects, nearestReaching } from "./reach";
 export { layoutProgram } from "./layout";
 export { blockOutline, roundedPolygon } from "./outline";
@@ -32,9 +32,10 @@ export {
   type Metrics,
   metricsForTouch,
   type Part,
-  type PartKind,
+  PartKind,
   type PlainScriptLayout,
   type ProgramLayout,
   type Rect,
+  ScriptHeaderKind,
   type ScriptLayout,
 } from "./types";

@@ -1,13 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { BlockTextError, type NewBlock, formatBlocks, parseBlocks } from "../src/cadfly/assistant/blocktext";
+import { BlockTextError, parseBlocks } from "../src/cadfly/assistant/blocktext";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { programView } from "../src/cadfly/assistant/prompt";
 
 /** Reading and writing the block text that the model is shown and writes. */
-
-/** Blocks without empty `args`, so "no fields" is the same however it is written */
-const plain = (blocks: NewBlock[]): NewBlock[] => blocks.map(({ args, inner, ...rest }) => ({ ...rest, ...(args && Object.keys(args).length ? { args } : {}), ...(inner ? { inner: plain(inner) } : {}) }));
 
 const why = (text: string) => {
   try {
@@ -80,26 +77,13 @@ describe("reading block text", () => {
   });
 });
 
-describe("writing block text", () => {
-  test("fields come in the order the block shows them, flags bare, defaults left out", () => {
-    const blocks: NewBlock[] = [{ kind: "circle", args: { hole: true, r: "3", u: "8", v: "8" } }];
-    expect(formatBlocks(blocks)).toBe("circle u=8 v=8 r=3 hole");
-    expect(formatBlocks([{ kind: "circle", args: { hole: false, r: "3" } }])).toBe("circle r=3");
-  });
-
-  test("values with spaces are quoted, and what is inside is indented", () => {
-    const text = formatBlocks([{ kind: "transform", args: { x: "i * 12" }, inner: [{ kind: "box", args: { name: "a b", w: "2" } }] }]);
-    expect(text).toBe('transform x="i * 12"\n  box name="a b" w=2');
-  });
-
-  test("what is written reads back the same, for every worked example", () => {
+describe("block text the model sees", () => {
+  test("every worked example's block text reads", () => {
     for (const ex of WORKED_EXAMPLES) {
       for (const o of ex.ops) {
         const texts = [(o as { blocks?: unknown }).blocks, (o as { with?: unknown }).with].filter((x): x is string => typeof x === "string");
         for (const text of texts) {
-          const blocks = parseBlocks(text);
-          expect(plain(parseBlocks(formatBlocks(blocks))), ex.user).toEqual(plain(blocks));
-          expect(formatBlocks(blocks), ex.user).toBe(text); // the examples are written the way the writer writes block text
+          expect(parseBlocks(text).length, ex.user).toBeGreaterThan(0);
         }
       }
     }
@@ -113,13 +97,6 @@ describe("writing block text", () => {
 });
 
 describe("as ops", () => {
-  test("block text written back out builds the same program as the text that was read", () => {
-    const text = "extrude name=plate height=5\n  rectangle w=40 h=30\n  circle u=8 v=8 r=3 hole";
-    const first = applyOps([], [{ op: "append", blocks: text }]).program;
-    const again = applyOps([], [{ op: "append", blocks: formatBlocks(parseBlocks(text)) }]).program;
-    expect(again).toEqual(first);
-  });
-
   test("a mistake in the text is an op error that names the op and the line", () => {
     expect(() => applyOps([], [{ op: "append", blocks: "box w=1\nbox \"x" }])).toThrow(/op 1 \(append\): line 2/);
   });

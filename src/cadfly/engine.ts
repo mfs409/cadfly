@@ -1,4 +1,5 @@
 import type { Swing, SwingStep } from "./geometry/clearance";
+import { pageFileAddress } from "./offline/manifest";
 import { builtInFont } from "./geometry/fonts";
 import type { MeshData } from "./geometry/kernel";
 import { googleFontId, parseGoogleFont } from "./geometry/googlefont";
@@ -18,7 +19,8 @@ import type { RunSnapshot } from "./snapshot";
  * again.
  */
 
-const WORKER = "./engine.bundle.js";
+/** The engine worker's plain file name; the address it is loaded from comes from the page's file list. */
+const WORKER = "engine.bundle.js";
 /** A run that takes longer than this (ms), from when the engine starts on it, is stopped */
 export const TIME_LIMIT = 20_000;
 /**
@@ -29,14 +31,27 @@ export const TIME_LIMIT = 20_000;
  */
 const LOAD_STAGE_LIMIT = 30_000;
 
-/**
- * Why a run gave no result: it was stopped by the person (`user`), took too long
- * (`time`), was stale because the program changed (`newer`), the engine could
- * not start (`failed`, and `detail` says why), or the engine reported an error
- * while building it (`error`, and `detail` says what).
- */
+/** Why a run gave no result */
+export enum StopReason {
+  /** The person stopped it. */
+  User = "user",
+  /** It took too long. */
+  Time = "time",
+  /** It was stale, because the program changed. */
+  Newer = "newer",
+  /** The engine could not start; the detail says why. */
+  Failed = "failed",
+  /** The engine reported an error while building it; the detail says what. */
+  Error = "error",
+}
+
+/** A run that gave no result, and why. */
 export class RunStopped extends Error {
-  constructor(readonly why: "user" | "time" | "newer" | "failed" | "error", readonly detail = "") {
+  /**
+   * @param why Why the run gave no result.
+   * @param detail What the engine said, for `Failed` and `Error`.
+   */
+  constructor(readonly why: StopReason, readonly detail = "") {
     super("stopped");
   }
 }
@@ -59,26 +74,91 @@ export enum RunPurpose {
 
 /** A run that has been asked for, and what to do with its answer. */
 interface PendingRun {
+  /** What the answer is matched to. */
   id: number;
+  /** The blocks to build. */
   program: Program;
+  /** The project's STL files. */
   files: StlFiles;
+  /** What the run is for. */
   purpose: RunPurpose;
+  /** Build the blocks with their eye shut as well? */
   withHidden: boolean;
+  /** Find which shapes overlap? */
   checkOverlaps: boolean;
+  /** Called with the result. */
   resolve: (snapshot: RunSnapshot) => void;
+  /** Called when the engine stopped first. */
   reject: (why: RunStopped) => void;
 }
 
 /** A joint test that has not been answered. */
 interface PendingSwing {
+  /** Called with the angles and how much overlaps at each. */
   resolve: (steps: SwingStep[]) => void;
+  /** Called when the engine stopped first. */
   reject: (why: RunStopped) => void;
 }
 
 /** A font request that has not been answered. */
 interface PendingFont {
+  /** Called when the font has arrived. */
   resolve: () => void;
+  /** Called when the engine stopped first. */
   reject: (why: RunStopped) => void;
+}
+
+/** What it takes to ask for the fonts that a program's text blocks use. */
+export interface FontEngine {
+  /**
+   * Ask the engine to fetch a Google font.
+   *
+   * @param input The font's name or address.
+   */
+  loadGoogleFont(input: string): Promise<void>;
+  /**
+   * Ask to be told when the engine has to start again.
+   *
+   * @param listener Called on each restart.
+   * @returns A function that takes the listener away.
+   */
+  addRestartListener(listener: () => void): () => void;
+}
+
+/** What it takes to build a program and say whether the engine is up. */
+export interface BuildingEngine {
+  /** Is the engine started and able to build? */
+  ready(): boolean;
+  /**
+   * Build a program.
+   *
+   * @param program The blocks to build.
+   * @param files The project's STL files.
+   * @param purpose What the build is for.
+   */
+  run(program: Program, files: StlFiles, purpose?: RunPurpose): Promise<RunSnapshot>;
+}
+
+/** What the runner needs of the engine: building, stopping, and fonts. */
+export interface RunnerEngine extends FontEngine {
+  /**
+   * Build a program.
+   *
+   * @param program The blocks to build.
+   * @param files The project's STL files.
+   * @param purpose What the build is for.
+   * @param withHidden Build the blocks with their eye shut as well.
+   * @param checkOverlaps Find which shapes overlap.
+   */
+  run(program: Program, files: StlFiles, purpose?: RunPurpose, withHidden?: boolean, checkOverlaps?: boolean): Promise<RunSnapshot>;
+  /**
+   * Stop the build that is going on.
+   *
+   * @param why The reason the person or the page gives.
+   */
+  stop(why?: StopReason): void;
+  /** How long (ms) the build going on has gone on; 0 when none is. */
+  busyFor(): number;
 }
 
 /**
@@ -88,7 +168,7 @@ interface PendingFont {
  * watch it. Runs are one at a time, in order, and a new worker starts after any
  * stop.
  */
-export class ShapeEngine {
+export class ShapeEngine implements FontEngine, BuildingEngine, RunnerEngine {
   /** The worker the engine runs in. */
   private worker!: Worker;
   /** Has the worker said it has loaded? */
@@ -147,7 +227,7 @@ export class ShapeEngine {
    */
   run(program: Program, files: StlFiles, purpose: RunPurpose = RunPurpose.View, withHidden = false, checkOverlaps = false): Promise<RunSnapshot> {
     return new Promise<RunSnapshot>((resolve, reject) => {
-      if (this.failed) return reject(new RunStopped("failed", this.failed));
+      if (this.failed) return reject(new RunStopped(StopReason.Failed, this.failed));
       this.queue.push({ id: this.nextId++, program, files, purpose, withHidden, checkOverlaps, resolve, reject });
       this.pump();
     });
@@ -156,7 +236,7 @@ export class ShapeEngine {
   /** Ask the engine to fetch a Google font; resolves when it is in (or has failed, which the text block then says) */
   loadGoogleFont(input: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      if (this.failed) return reject(new RunStopped("failed", this.failed));
+      if (this.failed) return reject(new RunStopped(StopReason.Failed, this.failed));
       const id = this.nextId++;
       this.fonts.set(id, { resolve, reject });
       this.worker.postMessage({ type: "font", id, input } satisfies ToWorker);
@@ -177,7 +257,7 @@ export class ShapeEngine {
    */
   swing(stills: MeshData[], moving: MeshData, swing: Swing, from: number, to: number): Promise<SwingStep[]> {
     return new Promise<SwingStep[]>((resolve, reject) => {
-      if (this.failed) return reject(new RunStopped("failed", this.failed));
+      if (this.failed) return reject(new RunStopped(StopReason.Failed, this.failed));
       const id = this.nextId++;
       this.swings.set(id, { resolve, reject });
       this.worker.postMessage({ type: "swing", id, stills, moving, swing, from, to } satisfies ToWorker);
@@ -190,9 +270,9 @@ export class ShapeEngine {
    * the program on screen does not end a `check` run. In every case the engine
    * starts again if it was ended, with its fonts to load again.
    */
-  stop(why: RunStopped["why"] = "user"): void {
-    if (why === "newer") {
-      const reason = new RunStopped("newer");
+  stop(why: StopReason = StopReason.User): void {
+    if (why === StopReason.Newer) {
+      const reason = new RunStopped(StopReason.Newer);
       this.rejectQueued(reason, RunPurpose.View);
       if (this.building?.purpose === RunPurpose.View) this.restart(reason);
       return;
@@ -200,6 +280,21 @@ export class ShapeEngine {
     const reason = new RunStopped(why);
     this.rejectQueued(reason);
     this.restart(reason);
+  }
+
+  /**
+   * Shut the engine down for good (the page is closing): end the worker, reject
+   * everything waiting, and refuse later runs. Unlike `stop`, the engine is not
+   * started again.
+   */
+  dispose(): void {
+    this.worker.terminate();
+    clearTimeout(this.loadTimer);
+    this.failed = "the 3D engine was shut down";
+    const why = new RunStopped(StopReason.User);
+    this.rejectBuilding(why);
+    this.rejectQueued(why);
+    this.rejectFonts(why);
   }
 
   /** How long (ms) the run in progress has been going, or 0 when none is */
@@ -269,7 +364,7 @@ export class ShapeEngine {
     this.worker.terminate();
     clearTimeout(this.loadTimer);
     this.failed = `the 3D engine did not start: ${detail}`;
-    const why = new RunStopped("failed", this.failed);
+    const why = new RunStopped(StopReason.Failed, this.failed);
     this.rejectBuilding(why);
     this.rejectQueued(why);
     this.rejectFonts(why);
@@ -287,12 +382,12 @@ export class ShapeEngine {
     this.isReady = false;
     this.failed = "";
     this.sentFiles = null; // a new worker has no files
-    this.worker = new Worker(WORKER);
+    this.worker = new Worker(pageFileAddress(WORKER));
     // a worker whose script is missing, or that fails as it loads, raises an
     // error here; one whose script never arrives says nothing, so it is timed
     this.worker.onerror = (e) => this.fail(e.message || `${WORKER} could not be loaded (is it built and served next to the page?)`);
     // an answer the page cannot read (a result that cannot be copied) ends what was being built
-    this.worker.onmessageerror = () => this.restart(new RunStopped("error", "the engine's answer could not be read"));
+    this.worker.onmessageerror = () => this.restart(new RunStopped(StopReason.Error, "the engine's answer could not be read"));
     this.armLoadTimer();
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.handle(e.data);
   }
@@ -321,7 +416,7 @@ export class ShapeEngine {
    */
   private timedOut(run: PendingRun): void {
     if (this.building !== run) return;
-    this.restart(new RunStopped("time"));
+    this.restart(new RunStopped(StopReason.Time));
   }
 
   /**
@@ -389,14 +484,14 @@ export class ShapeEngine {
         else if (this.building?.id === m.id) {
           const run = this.building;
           this.clearBuilding();
-          run.reject(new RunStopped("error", m.message));
+          run.reject(new RunStopped(StopReason.Error, m.message));
           this.pump();
         } else if (this.swings.has(m.id)) {
           const test = this.swings.get(m.id)!;
           this.swings.delete(m.id);
-          test.reject(new RunStopped("error", m.message));
+          test.reject(new RunStopped(StopReason.Error, m.message));
         } else {
-          this.settleFont(m.id, new RunStopped("error", m.message));
+          this.settleFont(m.id, new RunStopped(StopReason.Error, m.message));
         }
         break;
     }
@@ -407,13 +502,12 @@ export class ShapeEngine {
  * What a run that gave no result says is wrong.
  *
  * @param why Why the run gave no result.
- * @param seconds The time limit, in seconds, for the message about taking too long.
  * @param detail What the engine said, for `failed` and `error`.
  */
-export function stoppedProblem(why: RunStopped["why"], seconds: number, detail = ""): Problem {
-  if (why === "failed") return { blockId: "", message: `Cannot build: ${detail}. Reload the page; if it keeps happening, the engine files may be missing from the server, or this browser may not support them.` };
-  if (why === "error") return { blockId: "", message: `The 3D engine failed while building this: ${detail}.` };
-  const cause = why === "time" ? `building this took more than ${seconds} seconds, so it was stopped` : "building this was stopped";
+export function stoppedProblem(why: StopReason, detail = ""): Problem {
+  if (why === StopReason.Failed) return { blockId: "", message: `Cannot build: ${detail}. Reload the page; if it keeps happening, the engine files may be missing from the server, or this browser may not support them.` };
+  if (why === StopReason.Error) return { blockId: "", message: `The 3D engine failed while building this: ${detail}.` };
+  const cause = why === StopReason.Time ? `building this took more than ${Math.round(TIME_LIMIT / 1000)} seconds, so it was stopped` : "building this was stopped";
   return { blockId: "", message: `Stopped: ${cause}. Some shape is probably too big or too detailed (rounding, filleting, chamfering or hollowing a shape with many curves is slow): use fewer sides on the curves, or finish a smaller shape.` };
 }
 
@@ -429,7 +523,7 @@ export function stoppedProblem(why: RunStopped["why"], seconds: number, detail =
  * @param engine The engine to ask.
  * @param again Called when a font has arrived.
  */
-export function createFontRequester(engine: Pick<ShapeEngine, "loadGoogleFont" | "addRestartListener">, again: () => void): (program: Program) => Promise<void> {
+export function createFontRequester(engine: FontEngine, again: () => void): (program: Program) => Promise<void> {
   const requested = new Set<string>();
   engine.addRestartListener(() => requested.clear());
   return (program) => {

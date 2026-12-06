@@ -208,6 +208,36 @@ export function setFlag(program: Program, blockId: string, flag: BlockFlag, on: 
   return next;
 }
 
+/**
+ * Open whatever hides a block: its script if the script is folded over it, the
+ * blocks it is inside if they are folded, and the block itself if it is
+ * folded. Nothing else changes.
+ *
+ * @param program The program (not changed).
+ * @param blockId The block to bring into sight.
+ * @returns A new program (a copy of the one given, if there is no such block).
+ */
+export function unfoldTo(program: Program, blockId: string): Program {
+  const next = structuredClone(program);
+  /** Open the block, or the folded ones around it; true if it is in this list. */
+  const open = (blocks: Block[]): boolean => {
+    for (const b of blocks) {
+      if (b.id === blockId || (b.inner && open(b.inner))) {
+        delete b.collapsed;
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const script of next) {
+    const at = script.blocks.findIndex((top) => open([top]));
+    // a folded script shows only its first block
+    if (at > 0) delete script.collapsed;
+    if (at >= 0) break;
+  }
+  return next;
+}
+
 /** A place on the workspace, rounded to 2 decimals and not less than 0 */
 function roundedPlace(at: Point): Point {
   /** Round to 2 decimals, and not below 0. */
@@ -269,7 +299,7 @@ function checkScriptName(program: Program, name: string, renamingId?: string): v
 }
 
 /**
- * Add a new, empty named script (a function) to the program.  It gets a new id,
+ * Add a new, empty named script to the program.  It gets a new id,
  * and goes at the end of the program's list, so the
  * caller finds it as the last script.
  *

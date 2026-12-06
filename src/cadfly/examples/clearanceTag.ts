@@ -8,7 +8,7 @@ import type { ScriptText } from "./types";
  */
 
 /**
- * `tag`: `n` round pits in a row along x, centred on the origin, to be cut out
+ * `tag`: `n` round pits in a row along x, centered on the origin, to be cut out
  * of a part. Put the origin on the flat face the pits go into: they reach
  * 0.6 mm either side of it, so they are 0.6 mm deep in the part. With `n` of 0
  * (what the examples give when they are not a row), the one pit it must make is
@@ -18,7 +18,7 @@ export const tagScript: ScriptText = {
   name: "tag",
   inputs: "n",
   text: `
-        # n round pits in a row along x, centred on the origin, reaching 0.6 mm
+        # n round pits in a row along x, centered on the origin, reaching 0.6 mm
         # either side of the origin's level, so a face there gets pits 0.6 mm deep.
         # They show which copy of a row a printed part is: one pit for the first,
         # two for the second, and so on. If n is 0 the one pit this has to make is

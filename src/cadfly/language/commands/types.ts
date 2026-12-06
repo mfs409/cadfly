@@ -5,16 +5,35 @@
  * A command is one kind of block: its word, its fields (`params`), and what it
  * builds. What a command builds: a program is a tree. A block with `make`
  * builds one shape, either a solid or a flat shape in its own u, v plane. If it
- * builds its inner blocks (`buildsInner`), the shapes inside are built first and
- * handed to `make` as `kids`, and `make` merges or changes them into the one
- * shape the block stands for. A block with `run`
- * builds nothing, and only sets something up (a variable). A block with
- * `sketch` is a flat shape drawn from its fields.
+ * builds its inner blocks (`buildsInner`), the shapes inside are built first
+ * and handed to `make` as `kids`, and `make` merges or changes them into the
+ * one shape the block stands for. A block with `run` builds nothing, and only
+ * sets something up (a variable). A block with `sketch` is a flat shape drawn
+ * from its fields.
  */
 
 import type { SketchShape } from "../../geometry/sketch";
 import { BlockArgs, Env, type Overlay } from "../env";
 import type { Block, Category, Param, Shape } from "../types";
+
+/**
+ * The colors a block can have, each named by what it is for. The color itself
+ * is not part of the language: the theme says what each one looks like.
+ */
+export enum BlockColor {
+  /** Control blocks, and the Code tab */
+  Code = "code",
+  /** Solid shapes, and the Shapes tab */
+  Shapes = "shapes",
+  /** Flat shapes, and the Sketch tab */
+  Sketch = "sketch",
+  /** Blocks that move and turn shapes, and the Place tab */
+  Place = "place",
+  /** Blocks that join, cut and finish shapes, and the Combine tab */
+  Combine = "combine",
+  /** Blocks that do something with variables (set, measure) */
+  Variable = "variable",
+}
 
 /**
  * One command, as the rest of the program sees it. Only `id`, `word`,
@@ -33,8 +52,11 @@ export interface CommandDef {
   hint: string;
   /** The palette tab the block is offered in */
   category: Category;
-  /** The color of the block: its category's, unless `COLOR_OVERRIDES` says otherwise */
-  color: string;
+  /**
+   * The color of the block: its category's, unless `COLOR_OVERRIDES` says
+   * otherwise
+   */
+  color: BlockColor;
   /** The block's fields, in the order they are drawn */
   params: Param[];
   /** The kinds of block that may sit inside this one (a C-shaped block) */
@@ -114,10 +136,11 @@ export interface CommandDef {
    */
   observer?: boolean;
   /**
-   * The block changes the shapes inside it (transform, round, fillet, ...)
-   * rather than making or combining them. It has a power switch
-   * (`Block.disabled`) besides its eye: disabled, it does nothing and the
-   * shapes inside pass through as they were.
+   * The block changes the shapes inside it (transform, round, fillet, ...), or
+   * cuts or keeps parts of them (subtract, intersect), rather than making
+   * them. It has a power switch (`Block.disabled`) besides its eye: disabled,
+   * it does nothing and the shapes inside pass through as they were, joined
+   * (so a subtract that is switched off shows its cutters too).
    */
   modifier?: boolean;
   /**
@@ -148,8 +171,8 @@ export type CommandEntry = Omit<CommandDef, "color">;
 
 /**
  * May a block of this kind be hidden (the eye)? Only a block that makes a shape
- * of its own can be: not one that sets a variable, one that only reports on what
- * is inside it, or a piece of a bigger block.
+ * of its own can be: not one that sets a variable, one that only reports on
+ * what is inside it, or a piece of a bigger block.
  *
  * @param def The command the block is of.
  */
@@ -191,7 +214,7 @@ export const MAX_BUILT_BLOCKS = 5000;
  * block that is one point of the list: a polygon's `point`, a solid's section
  * of `vertex` blocks, and a sweep's path (its `vertex` blocks, beside the flat
  * shape it carries). `repeat`, `if` and `set` may be used in such a list to
- * make the points: see `POINT_LIST_FLOW`.
+ * make the points, so what is inside one depends on where it is.
  */
 export const POINT_HOLDERS: Readonly<Record<string, string>> = { polygon: "point", vertices: "vertex", sweep: "vertex" };
 

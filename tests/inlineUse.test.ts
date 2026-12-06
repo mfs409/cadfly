@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import { inlineUse } from "../src/cadfly/language/edit";
 import { EXAMPLES } from "../src/cadfly/examples";
 import { readExample } from "../src/cadfly/examples/read";
@@ -17,10 +16,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * already have, and where that cannot be promised nothing is done.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** A program from the text of its scripts (`build` and others, each with its inputs if it has any) */
 function program(scripts: { name?: string; inputs?: string; text: string }[]): Program {

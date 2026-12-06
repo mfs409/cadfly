@@ -6,7 +6,7 @@ import { generateWithRetry, isSamplerGlitch } from "../src/cadfly/assistant/retr
 const glitch = () => new Error("Grammar matcher rejected the newly sampled token.");
 
 describe("retrying when the sampler glitches", () => {
-  test("recognises the known errors and nothing else", () => {
+  test("recognizes the known errors and nothing else", () => {
     expect(isSamplerGlitch(glitch())).toBe(true);
     expect(isSamplerGlitch(new Error("Invalid token id 1739415078 for GrammarMatcher"))).toBe(true);
     expect(isSamplerGlitch(new Error("Unable to find a compatible GPU"))).toBe(false);

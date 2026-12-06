@@ -1,6 +1,6 @@
 import type { Param } from "../../language/types";
 import { grownRects, nearestReaching } from "./reach";
-import type { BlockLayout, Part, ProgramLayout, Rect, ScriptLayout } from "./types";
+import { type BlockLayout, type Part, PartKind, type ProgramLayout, type Rect, ScriptHeaderKind, type ScriptLayout } from "./types";
 
 /**
  * What is under a pointer: the buttons, chips, fields and frames that the
@@ -8,6 +8,36 @@ import type { BlockLayout, Part, ProgramLayout, Rect, ScriptLayout } from "./typ
  * smaller than a comfortable size to touch has a larger area to touch it by,
  * where there is room, so that a finger can find it.
  */
+
+/** What kind of thing is under a pointer */
+export enum HitKind {
+  /** The fold button of a block's header. */
+  BlockFold = "blockFold",
+  /** The eye of a block's header. */
+  Eye = "eye",
+  /** The power switch of a block's header. */
+  Power = "power",
+  /** The "?" of a block that reports on what is inside it. */
+  Info = "info",
+  /** A block's own button. */
+  Button = "button",
+  /** The +/- button of a script. */
+  ScriptFold = "scriptFold",
+  /** The chip with a script's name. */
+  ScriptName = "scriptName",
+  /** The chip with a script's inputs. */
+  ScriptInputs = "scriptInputs",
+  /** The button that removes a script. */
+  ScriptRemove = "scriptRemove",
+  /** The rest of a script's header. */
+  ScriptHeader = "scriptHeader",
+  /** A field to edit. */
+  Field = "field",
+  /** A tick to turn over. */
+  Flag = "flag",
+  /** A block, anywhere else on it. */
+  Block = "block",
+}
 
 /**
  * What is under a pointer, as `hit` finds it. Every kind names the block
@@ -29,19 +59,19 @@ import type { BlockLayout, Part, ProgramLayout, Rect, ScriptLayout } from "./typ
  *   the strip of a folded script, which stands for its first block).
  */
 export type Hit =
-  | { kind: "blockFold"; blockId: string }
-  | { kind: "eye"; blockId: string }
-  | { kind: "power"; blockId: string }
-  | { kind: "info"; blockId: string; rect: Rect }
-  | { kind: "button"; blockId: string; id: string }
-  | { kind: "scriptFold"; scriptId: string }
-  | { kind: "scriptName"; scriptId: string; rect: Rect }
-  | { kind: "scriptInputs"; scriptId: string; rect: Rect }
-  | { kind: "scriptRemove"; scriptId: string }
-  | { kind: "scriptHeader"; scriptId: string }
-  | { kind: "field"; blockId: string; param: Param; rect: Rect }
-  | { kind: "flag"; blockId: string; param: Param }
-  | { kind: "block"; blockId: string };
+  | { kind: HitKind.BlockFold; blockId: string }
+  | { kind: HitKind.Eye; blockId: string }
+  | { kind: HitKind.Power; blockId: string }
+  | { kind: HitKind.Info; blockId: string; rect: Rect }
+  | { kind: HitKind.Button; blockId: string; id: string }
+  | { kind: HitKind.ScriptFold; scriptId: string }
+  | { kind: HitKind.ScriptName; scriptId: string; rect: Rect }
+  | { kind: HitKind.ScriptInputs; scriptId: string; rect: Rect }
+  | { kind: HitKind.ScriptRemove; scriptId: string }
+  | { kind: HitKind.ScriptHeader; scriptId: string }
+  | { kind: HitKind.Field; blockId: string; param: Param; rect: Rect }
+  | { kind: HitKind.Flag; blockId: string; param: Param }
+  | { kind: HitKind.Block; blockId: string };
 
 /** Is the point (x, y) inside the rectangle (or on its edge)? */
 export function rectContains(r: Rect, x: number, y: number): boolean {
@@ -53,12 +83,12 @@ export function rectContains(r: Rect, x: number, y: number): boolean {
  * no entry here is a field, a flag or a caption, which are answered by the
  * field they show (a word or label that shows none is not answered at all).
  */
-const PART_HITS: Partial<Record<Part["kind"], (b: BlockLayout, part: Part) => Hit>> = {
-  fold: (b) => ({ kind: "blockFold", blockId: b.block.id }),
-  eye: (b) => ({ kind: "eye", blockId: b.block.id }),
-  power: (b) => ({ kind: "power", blockId: b.block.id }),
-  button: (b) => ({ kind: "button", blockId: b.block.id, id: b.def.button!.id }),
-  info: (b, part) => ({ kind: "info", blockId: b.block.id, rect: part.rect }),
+const PART_HITS: Partial<Record<PartKind, (b: BlockLayout, part: Part) => Hit>> = {
+  [PartKind.Fold]: (b) => ({ kind: HitKind.BlockFold, blockId: b.block.id }),
+  [PartKind.Eye]: (b) => ({ kind: HitKind.Eye, blockId: b.block.id }),
+  [PartKind.Power]: (b) => ({ kind: HitKind.Power, blockId: b.block.id }),
+  [PartKind.Button]: (b) => ({ kind: HitKind.Button, blockId: b.block.id, id: b.def.button!.id }),
+  [PartKind.Info]: (b, part) => ({ kind: HitKind.Info, blockId: b.block.id, rect: part.rect }),
 };
 
 /**
@@ -72,10 +102,10 @@ const PART_HITS: Partial<Record<Part["kind"], (b: BlockLayout, part: Part) => Hi
 function answerFor(b: BlockLayout, part: Part): Hit | undefined {
   const answer = PART_HITS[part.kind];
   if (answer) return answer(b, part);
-  const param = part.param ?? part.captionParam;
+  const param = part.param;
   if (!param) return undefined;
   const blockId = b.block.id;
-  return part.kind === "flag" ? { kind: "flag", blockId, param } : { kind: "field", blockId, param, rect: part.rect };
+  return part.kind === PartKind.Flag ? { kind: HitKind.Flag, blockId, param } : { kind: HitKind.Field, blockId, param, rect: part.rect };
 }
 
 /**
@@ -118,20 +148,43 @@ function hitPart(b: BlockLayout, x: number, y: number, min: number): Hit | undef
 const reaching = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + 2 * by, h: r.h + 2 * by });
 
 /**
+ * The buttons and chips of each script's header that were listed already, so
+ * that finding what is under a pointer, which happens at every move of it,
+ * does not make them again for a layout that has not changed
+ */
+const listedHeaderParts = new WeakMap<ScriptLayout, { rect: Rect; answer: Hit }[]>();
+
+/**
  * The buttons and chips of a script's header, in the order they are tried, with
  * what each answers.
  *
  * @param s The script's layout.
  */
 function headerParts(s: ScriptLayout): { rect: Rect; answer: Hit }[] {
+  const kept = listedHeaderParts.get(s);
+  if (kept) return kept;
   const parts: { rect: Rect; answer: Hit }[] = [];
-  if (s.button) parts.push({ rect: s.button, answer: { kind: "scriptFold", scriptId: s.scriptId } });
-  if (s.kind === "editable") {
-    parts.push({ rect: s.nameChip.rect, answer: { kind: "scriptName", scriptId: s.scriptId, rect: s.nameChip.rect } });
-    parts.push({ rect: s.inputsChip.rect, answer: { kind: "scriptInputs", scriptId: s.scriptId, rect: s.inputsChip.rect } });
-    parts.push({ rect: s.remove, answer: { kind: "scriptRemove", scriptId: s.scriptId } });
+  if (s.button) parts.push({ rect: s.button, answer: { kind: HitKind.ScriptFold, scriptId: s.scriptId } });
+  if (s.kind === ScriptHeaderKind.Editable) {
+    parts.push({ rect: s.nameChip.rect, answer: { kind: HitKind.ScriptName, scriptId: s.scriptId, rect: s.nameChip.rect } });
+    parts.push({ rect: s.inputsChip.rect, answer: { kind: HitKind.ScriptInputs, scriptId: s.scriptId, rect: s.inputsChip.rect } });
+    parts.push({ rect: s.remove, answer: { kind: HitKind.ScriptRemove, scriptId: s.scriptId } });
   }
+  listedHeaderParts.set(s, parts);
   return parts;
+}
+
+/**
+ * Is the point on the frame of a block: any row of its header, its spine or
+ * its footer?
+ *
+ * @param b The block's layout.
+ * @param x Where the pointer is.
+ * @param y Where the pointer is.
+ */
+function onFrame(b: BlockLayout, x: number, y: number): boolean {
+  for (const r of b.rows) if (rectContains(r, x, y)) return true;
+  return (b.spine !== undefined && rectContains(b.spine, x, y)) || (b.footer !== undefined && rectContains(b.footer, x, y));
 }
 
 /**
@@ -196,11 +249,11 @@ export function hit(layout: ProgramLayout, x: number, y: number, min = 0): Hit |
     const b = layout.blocks[i];
     const onPart = hitPart(b, x, y, min);
     if (onPart) return onPart;
-    if ([...b.rows, b.spine, b.footer].some((r) => r && rectContains(r, x, y))) return { kind: "block", blockId: b.block.id };
+    if (onFrame(b, x, y)) return { kind: HitKind.Block, blockId: b.block.id };
   }
   for (const s of layout.scripts) {
-    if (rectContains(s.header, x, y)) return { kind: "scriptHeader", scriptId: s.scriptId };
-    if (s.firstId && s.strip && rectContains(s.strip, x, y)) return { kind: "block", blockId: s.firstId };
+    if (rectContains(s.header, x, y)) return { kind: HitKind.ScriptHeader, scriptId: s.scriptId };
+    if (s.firstId && s.strip && rectContains(s.strip, x, y)) return { kind: HitKind.Block, blockId: s.firstId };
   }
   return undefined;
 }

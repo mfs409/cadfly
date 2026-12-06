@@ -105,6 +105,14 @@ export interface Placement {
   position?: Vec3;
 }
 
+/** The shape that rolls over a solid to round it or hollow it */
+export enum ProbeShape {
+  /** A ball: smooth, so edges come out rounded. */
+  Ball = "ball",
+  /** A diamond (an octahedron): flat faces, so edges come out beveled. */
+  Diamond = "diamond",
+}
+
 /**
  * The geometry operations the language needs. Every dimension is supplied by
  * the caller, in the same units throughout (millimeters, for printing).
@@ -141,20 +149,20 @@ export interface Kernel {
    * a shape (cut the eroded copy out of it), and, followed by `dilate`, to
    * round off its outside edges.
    *
-   * Distance is measured with the `element`: a `ball` (ordinary distance, so
-   * curved results are smooth) or a `diamond` (an octahedron, which gives flat
+   * Distance is measured with the `probe`: a ball (ordinary distance, so
+   * curved results are smooth) or a diamond (an octahedron, which gives flat
    * bevels). `detail` is how many segments the ball has: more is rounder, and
    * much slower on shapes that are not convex.
    */
-  erode(s: Solid, r: number, element?: "ball" | "diamond", detail?: number): Solid;
+  erode(s: Solid, r: number, probe?: ProbeShape, detail?: number): Solid;
   /**
    * Grow a solid: move every face outward by `r`, so the result is every point
    * within `r` of the original. Outside edges and corners come out rounded (a
-   * `ball`) or beveled (a `diamond`). Followed by `erode`, it fills in the
-   * inside corners where shapes join. `element` is the probe's shape (a `ball` or a `diamond`) and `detail` is how
-    * many segments the ball has.
+   * ball) or beveled (a diamond). Followed by `erode`, it fills in the inside
+   * corners where shapes join. `probe` is the probe's shape and `detail` is how
+   * many segments the ball has.
    */
-  dilate(s: Solid, r: number, element?: "ball" | "diamond", detail?: number): Solid;
+  dilate(s: Solid, r: number, probe?: ProbeShape, detail?: number): Solid;
   /**
    * A flat shape from outlines read even-odd: an outline inside another is a
    * hole, one inside that is solid again, and so on
@@ -183,10 +191,9 @@ export interface Kernel {
   flatMirror(f: Flat, axis: 0 | 1): Flat;
   /**
    * Grow (`delta` above 0) or shrink the outline by `delta`. When growing,
-   * corners that stick out become `round` (the default) or `sharp` (pointed,
-   * cut off if the point would be more than twice `delta` away).
+   * corners that stick out become round.
    */
-  flatOffset(f: Flat, delta: number, corners?: "round" | "sharp"): Flat;
+  flatOffset(f: Flat, delta: number): Flat;
   /**
    * Push a flat shape up from z = 0 to `height`. The top may be turned by
    * `twist` degrees and scaled by `scaleTop` (1 keeps the size, 0.5 makes the

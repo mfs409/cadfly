@@ -1,8 +1,7 @@
-import { ExprError, RESERVED, evaluateExpr } from "../geometry/expr";
+import { ExprError, RESERVED, ValueKind, evaluateExpr } from "../geometry/expr";
 import type { Kernel, Solid, Vec3 } from "../geometry/kernel";
-import type { CommandDef } from "./commands";
 import type { StlFiles } from "./files";
-import type { Block, Problem, Script, Shape } from "./types";
+import type { Block, Param, Problem, Script, Shape } from "./types";
 
 /**
  * What a running program carries with it. `Env` holds the variables and
@@ -262,10 +261,10 @@ export class BlockArgs {
    * @param env What the program knows (the variables to work expressions out
    *            with, in particular).
    * @param block The block that is running, whose fields are read.
-   * @param def The block's command, which says what its fields are and their
-   *            defaults.
+   * @param def The block's command, of which only the fields are used: they say
+   *            what the fields are and their defaults.
    */
-  constructor(readonly env: Env, readonly block: Block, private def: CommandDef) { }
+  constructor(readonly env: Env, readonly block: Block, private def: { params: readonly Param[] }) { }
 
   /** What to call a field in a message: its label, else its id */
   private label(id: string) {
@@ -302,7 +301,7 @@ export class BlockArgs {
    * program, saying what is wrong, if it is not a number.
    */
   num(id: string): number {
-    return this.evaluate(id, "number");
+    return this.evaluate(id, ValueKind.Number);
   }
 
   /**
@@ -311,14 +310,14 @@ export class BlockArgs {
    * complete.
    */
   truth(id: string): boolean {
-    return this.evaluate(id, "truth") !== 0;
+    return this.evaluate(id, ValueKind.Truth) !== 0;
   }
 
   /**
    * What a field holds, worked out as the kind of value it wants (yes is 1 and
    * no is 0). An expression that is wrong stops the program, with its message.
    */
-  private evaluate(id: string, want: "number" | "truth"): number {
+  private evaluate(id: string, want: ValueKind): number {
     try {
       return evaluateExpr(String(this.raw(id)), this.env.scope, want);
     } catch (e) {

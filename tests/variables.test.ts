@@ -1,18 +1,14 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
+import { describe, expect, test } from "vitest";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block, Script } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { programView } from "../src/cadfly/assistant/prompt";
 import { box, set, three } from "./helpers/blocks";
 
 /** Variables, globals, scripts and `use` when a program runs. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 let n = 0;
 

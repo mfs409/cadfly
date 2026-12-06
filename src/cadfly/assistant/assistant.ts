@@ -12,8 +12,7 @@ import { MAX_OPS, answerSchema } from "./schema";
  * program. `ask` builds the messages for the model, gets its answer, reads it,
  * applies the ops it asks for, and builds the result to find out whether it
  * works. When something goes wrong the model is told what, and tries again, up
- * to a limit. Nothing here talks to a particular model: that is a
- * `ChatBackend`.
+ * to a limit. Nothing here talks to a particular model: a backend does that.
  */
 
 /**
@@ -39,11 +38,17 @@ export function checkerFor(kernel: Kernel): Checker {
   return async (program, files) => runProgram(kernel, program, files);
 }
 
+/**
+ * How many times the model may try: the first, and then a repair after it is
+ * told what went wrong
+ */
+const MAX_ATTEMPTS = 2;
+
 /** Settings for one request. Every one has a default. */
 export interface AskOptions {
+  /** How much the prompt may hold. Default: `DEFAULT_BUDGET`. */
   budget?: PromptBudget;
-  /** How many times the model may try: the first, and then repairs after it is told what went wrong. Default 2. */
-  attempts?: number;
+  /** Cancels the request. */
   signal?: AbortSignal;
   /** The answer schema to hand the backend. Default: the compact one, `answerSchema()`. */
   schema?: object;
@@ -84,6 +89,7 @@ export interface AskResult {
 
 /** What the model saw, and how much of its limited memory (the context window) that took */
 export interface PromptInfo {
+  /** The messages that were sent. */
   messages: ChatMessage[];
   /** An estimate of how many tokens the messages take */
   tokens: number;
@@ -172,14 +178,14 @@ interface Candidate {
  * an answer that could be applied is the request a failure.
  *
  * @param backend The model to ask.
- * @param check How to build the program that an answer makes (see `checkerFor`).
+ * @param check How to build the program that an answer makes.
  * @param state The program, and what the model is told about it.
  * @param text The request.
  * @param options Settings for this request.
  */
 export async function ask(backend: ChatBackend, check: Checker, state: AssistantState, text: string, options: AskOptions = {}): Promise<AskResult> {
   const budget = options.budget ?? DEFAULT_BUDGET;
-  const maxAttempts = Math.max(1, options.attempts ?? 2);
+  const maxAttempts = MAX_ATTEMPTS;
   const schema = options.schema ?? answerSchema();
   const files = state.files ?? {};
   const promptState = { ...state, files: summarizeStlFiles(files) };

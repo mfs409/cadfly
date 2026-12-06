@@ -426,7 +426,7 @@ export const scissorLift: ExampleSpec = {
  * the rod instead. The thread is made without any spiral blocks: a shape with
  * two lobes is extruded with a twist, which makes a two-start thread whose
  * lead (`lead`, the distance the nut travels for one turn of the rod) is
- * twice the distance between neighbouring crests. The nut's hole is the same
+ * twice the distance between neighboring crests. The nut's hole is the same
  * shape a gap bigger, twisted the same way. `turn` is the rod's angle in
  * degrees: the nut is at `lead * turn / 360` along the rod. The rod has a
  * collar at each end that holds it in its bearings.
@@ -555,7 +555,7 @@ export const gimbal: ExampleSpec = {
     # ring2 tips the inner ring about its y pins.
     set name=ring1 value=0
     set name=ring2 value=0
-    # Print it as it is drawn, flat. The rings are drawn centred on the middle
+    # Print it as it is drawn, flat. The rings are drawn centered on the middle
     # of the ring thickness, and then lifted by half of it.
     transform z="thick / 2"
       subtract name="outer ring"

@@ -1,6 +1,6 @@
 import { TurnAxis } from "../src/cadfly/geometry/clearance";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { RunPurpose, RunStopped, TIME_LIMIT, createFontRequester, ShapeEngine, stoppedProblem } from "../src/cadfly/engine";
+import { RunPurpose, RunStopped, StopReason, TIME_LIMIT, createFontRequester, ShapeEngine, stoppedProblem } from "../src/cadfly/engine";
 import { sameFiles } from "../src/cadfly/language/files";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { type FromWorker, LoadStage, type ToWorker } from "../src/cadfly/protocol";
@@ -135,9 +135,9 @@ describe("the files sent to the worker", () => {
     const first = engine.run(prog("b1"), filesA, RunPurpose.View);
     const second = engine.run(prog("b2"), filesB, RunPurpose.View); // waits behind the first
     await settle();
-    engine.stop("newer"); // drops the second before it is sent, and ends the first
-    expect((await stoppedWhy(first))?.why).toBe("newer");
-    expect((await stoppedWhy(second))?.why).toBe("newer");
+    engine.stop(StopReason.Newer); // drops the second before it is sent, and ends the first
+    expect((await stoppedWhy(first))?.why).toBe(StopReason.Newer);
+    expect((await stoppedWhy(second))?.why).toBe(StopReason.Newer);
     FakeWorker.autoAnswer = true;
     await engine.run(prog("b3"), filesB);
     expect(filesOf(FakeWorker.all[1])).toEqual([filesB]);
@@ -164,7 +164,7 @@ describe("how long a run may take", () => {
     expect(FakeWorker.all).toHaveLength(1);
     expect(engine.busyFor()).toBe(TIME_LIMIT - 1);
     await vi.advanceTimersByTimeAsync(1);
-    expect((await run)?.why).toBe("time");
+    expect((await run)?.why).toBe(StopReason.Time);
     expect(FakeWorker.all[0].terminated).toBe(true);
     expect(FakeWorker.all).toHaveLength(2);
     expect(engine.busyFor()).toBe(0);
@@ -194,7 +194,7 @@ describe("how long a run may take", () => {
     await vi.advanceTimersByTimeAsync(TIME_LIMIT - 1);
     expect(FakeWorker.all).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1);
-    expect((await slow)?.why).toBe("time");
+    expect((await slow)?.why).toBe(StopReason.Time);
   });
 
   test("the time limit starts when the engine starts on the run, not while it is still loading", async () => {
@@ -218,9 +218,9 @@ describe("a worker that says it failed", () => {
     const id = FakeWorker.all[0].runs()[0].id;
     FakeWorker.all[0].say({ type: "failed", id, message: "out of memory" });
     const stopped = await bad;
-    expect(stopped?.why).toBe("error");
+    expect(stopped?.why).toBe(StopReason.Error);
     expect(stopped?.detail).toBe("out of memory");
-    expect(stoppedProblem("error", 20, "out of memory").message).toMatch(/failed while building.*out of memory/);
+    expect(stoppedProblem(StopReason.Error, "out of memory").message).toMatch(/failed while building.*out of memory/);
     expect(FakeWorker.all[0].terminated).toBe(false);
     expect(engine.busyFor()).toBe(0);
     FakeWorker.autoAnswer = true;
@@ -234,12 +234,12 @@ describe("a worker that says it failed", () => {
     const waiting = stoppedWhy(engine.run(prog("b1"), {}));
     FakeWorker.all[0].say({ type: "failed", message: "the geometry engine (WebAssembly) did not load: bad magic number" });
     const stopped = await waiting;
-    expect(stopped?.why).toBe("failed");
+    expect(stopped?.why).toBe(StopReason.Failed);
     expect(stopped?.detail).toBe("the 3D engine did not start: the geometry engine (WebAssembly) did not load: bad magic number");
     expect(engine.failure()).toBe(stopped?.detail);
     expect(FakeWorker.all[0].terminated).toBe(true);
-    expect((await stoppedWhy(engine.run(prog("b2"), {})))?.why).toBe("failed");
-    expect(stoppedProblem("failed", 20, stopped!.detail).message).not.toContain("is it built");
+    expect((await stoppedWhy(engine.run(prog("b2"), {})))?.why).toBe(StopReason.Failed);
+    expect(stoppedProblem(StopReason.Failed, stopped!.detail).message).not.toContain("is it built");
   });
 
   test("an answer the page cannot read ends the run with a reason, and the engine starts again", async () => {
@@ -248,7 +248,7 @@ describe("a worker that says it failed", () => {
     const run = stoppedWhy(engine.run(prog("b1"), {}));
     await settle();
     FakeWorker.all[0].onmessageerror?.();
-    expect((await run)?.why).toBe("error");
+    expect((await run)?.why).toBe(StopReason.Error);
     expect(FakeWorker.all).toHaveLength(2);
     expect(FakeWorker.all[0].terminated).toBe(true);
   });
@@ -283,7 +283,7 @@ describe("loading", () => {
     await vi.advanceTimersByTimeAsync(29_999);
     expect(engine.failure()).toBe("");
     await vi.advanceTimersByTimeAsync(1);
-    expect(engine.failure()).toMatch(/no sign of life from \.\/engine\.bundle\.js for 30 seconds/);
+    expect(engine.failure()).toMatch(/no sign of life from .*engine\.bundle\.js for 30 seconds/);
     expect(FakeWorker.all[0].terminated).toBe(true);
   });
 
@@ -321,9 +321,9 @@ describe("stopping", () => {
     const a = stoppedWhy(engine.run(prog("b1"), {}, RunPurpose.View));
     const b = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.Check));
     await settle();
-    engine.stop("user");
-    expect((await a)?.why).toBe("user");
-    expect((await b)?.why).toBe("user");
+    engine.stop(StopReason.User);
+    expect((await a)?.why).toBe(StopReason.User);
+    expect((await b)?.why).toBe(StopReason.User);
     expect(FakeWorker.all[0].terminated).toBe(true);
   });
 
@@ -333,9 +333,9 @@ describe("stopping", () => {
     const a = stoppedWhy(engine.run(prog("b1"), {}, RunPurpose.View));
     const b = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.View));
     await settle();
-    engine.stop("newer");
-    expect((await a)?.why).toBe("newer");
-    expect((await b)?.why).toBe("newer");
+    engine.stop(StopReason.Newer);
+    expect((await a)?.why).toBe(StopReason.Newer);
+    expect((await b)?.why).toBe(StopReason.Newer);
     expect(FakeWorker.all[0].terminated).toBe(true);
     expect(FakeWorker.all).toHaveLength(2);
   });
@@ -346,8 +346,8 @@ describe("stopping", () => {
     const check = engine.run(prog("b1"), {}, RunPurpose.Check);
     const view = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.View));
     await settle();
-    engine.stop("newer");
-    expect((await view)?.why).toBe("newer"); // the view run that waited behind the check is dropped (the page builds the newer program next)
+    engine.stop(StopReason.Newer);
+    expect((await view)?.why).toBe(StopReason.Newer); // the view run that waited behind the check is dropped (the page builds the newer program next)
     expect(FakeWorker.all[0].terminated).toBe(false);
     const w = FakeWorker.all[0];
     w.say({ type: "ran", id: w.runs()[0].id, result: answerFor("b1") });
@@ -360,8 +360,8 @@ describe("stopping", () => {
     const view = stoppedWhy(engine.run(prog("b1"), {}, RunPurpose.View));
     const check = engine.run(prog("b2"), {}, RunPurpose.Check);
     await settle();
-    engine.stop("newer");
-    expect((await view)?.why).toBe("newer");
+    engine.stop(StopReason.Newer);
+    expect((await view)?.why).toBe(StopReason.Newer);
     await settle();
     expect(FakeWorker.all).toHaveLength(2);
     const w = FakeWorker.all[1];
@@ -376,8 +376,8 @@ describe("stopping", () => {
     const exported = engine.run(prog("b1"), {}, RunPurpose.Export, true);
     const view = stoppedWhy(engine.run(prog("b2"), {}, RunPurpose.View));
     await settle();
-    engine.stop("newer");
-    expect((await view)?.why).toBe("newer");
+    engine.stop(StopReason.Newer);
+    expect((await view)?.why).toBe(StopReason.Newer);
     const w = FakeWorker.all[0];
     expect(w.terminated).toBe(false);
     expect(w.runs()[0].withHidden).toBe(true);
@@ -395,7 +395,7 @@ describe("stopping", () => {
     const next = engine.run(prog("b2"), {}, RunPurpose.View);
     await settle();
     await vi.advanceTimersByTimeAsync(TIME_LIMIT);
-    expect((await slow)?.why).toBe("time");
+    expect((await slow)?.why).toBe(StopReason.Time);
     await settle();
     const w = FakeWorker.all[1];
     expect(w.runs()).toHaveLength(1);
@@ -464,7 +464,7 @@ describe("a joint test", () => {
     expect(await failing).toMatchObject({ why: "error", detail: "bad mesh" });
     const stopped = stoppedWhy(engine.swing([mesh], mesh, swing, 0, 90));
     engine.stop();
-    expect((await stopped)?.why).toBe("user");
+    expect((await stopped)?.why).toBe(StopReason.User);
   });
 });
 
@@ -474,5 +474,22 @@ describe("the overlap check", () => {
     await engine.run([], {});
     await engine.run([], {}, RunPurpose.View, false, true);
     expect(FakeWorker.all[0].runs().map((m) => m.checkOverlaps)).toEqual([undefined, true]);
+  });
+});
+
+describe("shutting down", () => {
+  test("ends the worker, rejects what is waiting, and refuses later runs without starting a new worker", async () => {
+    FakeWorker.autoAnswer = false;
+    const engine = new ShapeEngine();
+    await settle();
+    const running = stoppedWhy(engine.run(prog("a"), {}));
+    const waiting = stoppedWhy(engine.run(prog("b"), {}));
+    engine.dispose();
+    expect((await running)?.why).toBe(StopReason.User);
+    expect((await waiting)?.why).toBe(StopReason.User);
+    expect(FakeWorker.all).toHaveLength(1);
+    expect(FakeWorker.all[0].terminated).toBe(true);
+    expect((await stoppedWhy(engine.run(prog("c"), {})))?.why).toBe(StopReason.Failed);
+    expect(FakeWorker.all).toHaveLength(1);
   });
 });

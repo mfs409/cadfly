@@ -5,3 +5,4 @@ eval/out/
 eval/reports/
 key.secret
 coverage/
+src/cadfly/web/public/

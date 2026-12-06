@@ -365,7 +365,7 @@ export const ballDetent: ExampleSpec = {
     # -- heights --
     set name=pitch value="360 / notches"
     set name=arm_z value="floor_thick + arm_room"
-    # the ball's centre at rest, when it is in a dimple
+    # the ball's center at rest, when it is in a dimple
     set name=ball_rest value="arm_z + arm_thick + 0.5"
     # how far the ball must be from a surface: its radius and the gap
     set name=near value="ball_radius + gap"
@@ -419,7 +419,7 @@ export const coilSpring: ExampleSpec = {
     set name=turns value=6
     set name=wire_radius value=1.2
     set name=coil_radius value=6
-    # the rise of the wire for each turn, centre to centre
+    # the rise of the wire for each turn, center to center
     set name=pitch value=4
     # the points of the path in each turn
     set name=steps value=24
@@ -458,7 +458,7 @@ export const leafSpring: ExampleSpec = {
   name: "Leaf spring",
   description: "A thin zigzag strip joins a fixed block to a free platform in one piece, with a stop beside it. Pull moves the platform.",
   build: `
-    # the strip is made of bars this thick and long, side by side this far apart, centre to centre
+    # the strip is made of bars this thick and long, side by side this far apart, center to center
     set name=bars value=5
     set name=bar_thick value=1.2
     set name=bar_length value=12
@@ -471,7 +471,7 @@ export const leafSpring: ExampleSpec = {
     set name=travel value=4
     set name=pull value=0
     set name=live_pitch value="pitch + pull / (bars + 1)"
-    # where each bar's centre is: the fixed block's face is at x=0, as if it were bar -1
+    # where each bar's center is: the fixed block's face is at x=0, as if it were bar -1
     set name=end_y value="bar_length / 2 - bar_thick / 2"
     set name=platform_x value="(bars + 1) * live_pitch - bar_thick"
     union name=spring

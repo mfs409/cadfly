@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
@@ -15,10 +15,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * overlap, and the whole is as many separate bodies as there are parts.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The gear examples by id */
 const BY_ID = new Map<string, ExampleSpec>(Object.values(gearExamples).map((spec) => [spec.id, spec]));
@@ -145,7 +142,7 @@ describe("the gear examples", () => {
 });
 
 describe("spur gear pair", () => {
-  // 14 and 21 teeth, module 2: pitch radii 14 and 21, so the centres are 35 apart
+  // 14 and 21 teeth, module 2: pitch radii 14 and 21, so the centers are 35 apart
   test("the teeth reach 1 module above the pitch circle and 1.25 below it, and there are 2 corners at the tip of each", () => {
     const [a, b] = solidsOf(build("spur-gear-pair"));
     const first = radii(a);
@@ -154,7 +151,7 @@ describe("spur gear pair", () => {
     expect(first.find((r) => r > 5)).toBeCloseTo(11.5, 2);
     const tips = corners(a).filter(([x, y, z]) => z < 0.01 && Math.hypot(x, y) > 15.99);
     expect(tips).toHaveLength(2 * 14);
-    // the second gear, measured from where it should be: its radii are right only if its centre is
+    // the second gear, measured from where it should be: its radii are right only if its center is
     const second = radii(b, 35, 0);
     expect(second[second.length - 1]).toBeCloseTo(23, 2);
     expect(second.find((r) => r > 5)).toBeCloseTo(18.5, 2);
@@ -183,7 +180,7 @@ describe("spur gear pair", () => {
     // one tooth of the first gear moves the second by one tooth of its own, 360 / 21 degrees the other way
     const half = solidsOf(build("spur-gear-pair", { turn: String(360 / 14) }));
     const shifted = corners(half[1]).every(([x, y, z]) => {
-      // rotate the second gear back by one of its teeth, about its centre
+      // rotate the second gear back by one of its teeth, about its center
       const t = (360 / 21) * (Math.PI / 180);
       const [dx, dy] = [x - 35, y];
       const [rx, ry] = [dx * Math.cos(t) - dy * Math.sin(t) + 35, dx * Math.sin(t) + dy * Math.cos(t)];
@@ -203,7 +200,7 @@ describe("rack and pinion", () => {
     const { min, max } = rack.bounds();
     // 14 teeth, each 2 * pi long
     expect(max[0] - min[0]).toBeCloseTo(14 * 2 * Math.PI, 3);
-    // the teeth stand 1 module above the pitch line, which is 12 below the pinion's centre
+    // the teeth stand 1 module above the pitch line, which is 12 below the pinion's center
     expect(max[1]).toBeCloseTo(-12 + 2, 5);
     // and the bar is 5 thick below the roots, which are 1.25 modules down
     expect(min[1]).toBeCloseTo(-12 - 2.5 - 5, 5);

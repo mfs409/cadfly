@@ -1,5 +1,6 @@
 import type { ChatBackend, GenerateRequest } from "./assistant/backend";
 import { generateWithRetry } from "./assistant/retry";
+import { pageFileAddress } from "./offline/manifest";
 
 /**
  * Running a language model in the browser with WebLLM. The engine's code is
@@ -17,10 +18,15 @@ type LoadedModel = Awaited<ReturnType<WebLLMModule["CreateWebWorkerMLCEngine"]>>
 
 /** The models offered.  Sizes are what the browser downloads once, and the video memory it then needs. */
 export interface ModelChoice {
+  /** What the engine calls the model. */
   id: string;
+  /** What the person sees in the list. */
   label: string;
+  /** How much the browser downloads, once. */
   download: string;
+  /** How much video memory it then needs. */
   memory: string;
+  /** What to know about it, in a few words. */
   note: string;
 }
 
@@ -31,10 +37,10 @@ export const MODELS: ModelChoice[] = [
   { id: "Qwen3-8B-q4f16_1-MLC", label: "Qwen3 8B", download: "about 4.5 GB", memory: "5.7 GB", note: "for strong graphics cards" },
 ];
 
-/** Where the engine's code is served. */
-const SCRIPT = "./webllm.bundle.js";
-/** Where the worker that runs a model is served. */
-const WORKER = "./webllm.worker.bundle.js";
+/** The plain file name of the engine's code. */
+const SCRIPT = "webllm.bundle.js";
+/** The plain file name of the worker that runs a model. */
+const WORKER = "webllm.worker.bundle.js";
 
 /** The name of the browser cache the library keeps a model's files in. */
 const MODEL_CACHE = "webllm/model";
@@ -55,7 +61,7 @@ function loadEngineCode(): Promise<WebLLMModule> {
     const have = loadedEngineCode();
     if (have) return resolve(have);
     const script = document.createElement("script");
-    script.src = SCRIPT;
+    script.src = pageFileAddress(SCRIPT);
     script.onload = () => {
       const code = loadedEngineCode();
       if (code) resolve(code);
@@ -78,6 +84,7 @@ function loadEngineCode(): Promise<WebLLMModule> {
  * hands out, and the optional features that adapter has.
  */
 interface GpuLike {
+  /** Ask for the graphics adapter, or null when there is none. */
   requestAdapter(): Promise<{ features?: { has(feature: string): boolean } } | null>;
 }
 
@@ -122,11 +129,30 @@ export enum LlmState {
 
 /** What the chat needs from a model: so a test can put a fake in its place */
 export interface LocalModel extends ChatBackend {
+  /** Where the model is: not loaded, loading, or ready. */
   readonly state: LlmState;
+  /** The model that is loaded or being loaded. */
   readonly modelId: string;
+  /**
+   * Is the model already kept in this browser?
+   *
+   * @param modelId The model.
+   */
   isDownloaded(modelId: string): Promise<boolean>;
+  /**
+   * Load a model, downloading it if it is not kept yet.
+   *
+   * @param modelId The model.
+   * @param progress Called as it loads, with how far (0 to 1) and in words.
+   */
   load(modelId: string, progress: (fraction: number, text: string) => void): Promise<void>;
+  /** Stop the model, or the load that is in progress, and free its memory. */
   stop(): Promise<void>;
+  /**
+   * Take a model out of what this browser keeps.
+   *
+   * @param modelId The model.
+   */
   remove(modelId: string): Promise<void>;
 }
 
@@ -178,7 +204,7 @@ export class WebLlm implements LocalModel {
     this.state = LlmState.Loading;
     try {
       const webllm = await loadEngineCode();
-      const worker = new Worker(WORKER);
+      const worker = new Worker(pageFileAddress(WORKER));
       this.worker = worker;
       // `stop` rejects this, so a load that is given up does not wait for the engine
       const given = new Promise<never>((_, reject) => {

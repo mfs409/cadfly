@@ -74,7 +74,7 @@ export const chainLinks: ExampleSpec = {
         # The links next to each other can be as close as half a link plus half a
         # gap, and as far apart as the hole is long less the gap, and a link two
         # along must not touch this one. The pitch (the distance between the
-        # middles of neighbours) starts a little under halfway between, and stretch
+        # middles of neighbors) starts a little under halfway between, and stretch
         # moves it from there in mm: keep it between -1.5 and 1.5.
         set name=nearest value="(hole_l + 2 * bar + gap) / 2"
         set name=farthest value="hole_l - gap"
@@ -106,7 +106,7 @@ export const chainLinks: ExampleSpec = {
         # One link: a ring in the shape of a running track, with a hole hole_l long
         # and hole_w wide, a bar all round it, and wire thick. Its middle is at x
         # along the chain. lie is 0 for a link that lies flat and 90 for one that
-        # stands up; the link is drawn flat, centred on the ground plane, then
+        # stands up; the link is drawn flat, centered on the ground plane, then
         # turned about the chain and lifted so that standing links rest on the
         # ground and the flat ones lie at the same height as their middles.
         set name=outer_w value="hole_w + 2 * bar"
@@ -468,7 +468,7 @@ export const genevaDrive: ExampleSpec = {
         # drawn with its own middle at the origin and a slot toward the driver (-x).
         # A slot is as wide as the pin plus gap each side and goes in as far as the
         # pin gets. Between the slots are curved edges, as round as the driver's
-        # rim plus gap, centred where the driver's axle is when the wheel is held.
+        # rim plus gap, centered where the driver's axle is when the wheel is held.
         set name=reach value="axles * sin(45)"
         set name=plate value=3
         set name=arm value="thick"

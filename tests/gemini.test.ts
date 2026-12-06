@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { ChatMessage } from "../src/cadfly/assistant/backend";
 import Ajv from "ajv";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
@@ -116,6 +116,16 @@ describe("the Gemini backend", () => {
     const always = fake({ error: { message: "high demand" } }, 503);
     await expect(ask(new GeminiBackend({ apiKey: "k", fetch: always.fetch, sleep: async () => {} }))).rejects.toThrow(/high demand/);
     expect(always.calls).toHaveLength(4);
+  });
+
+  test("Stop ends the wait between tries at once", async () => {
+    const busy = fake({ error: { message: "high demand" } }, 503);
+    const stop = new AbortController();
+    const asked = ask(new GeminiBackend({ apiKey: "k", fetch: busy.fetch }), undefined, stop.signal);
+    await vi.waitFor(() => expect(busy.calls).toHaveLength(1));
+    stop.abort();
+    await expect(asked).rejects.toMatchObject({ name: "AbortError" });
+    expect(busy.calls).toHaveLength(1);
   });
 
   test("the schema it sends accepts every worked example", () => {

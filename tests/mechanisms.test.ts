@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import * as mechanisms from "../src/cadfly/examples/mechanisms";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
@@ -16,10 +16,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * with the real geometry kernel.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The examples of the file, as they are written */
 const SPECS: ExampleSpec[] = Object.values(mechanisms);

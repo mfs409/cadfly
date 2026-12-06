@@ -1,22 +1,24 @@
 import { describe, expect, test } from "vitest";
 import { addScript } from "../src/cadfly/language/edit";
 import type { Program } from "../src/cadfly/language/types";
-import { DEFAULT_METRICS, type Rect, grownRects, hit, layoutProgram, metricsForTouch, nearestReaching } from "../src/cadfly/ui/layout";
-import { hotspotAt } from "../src/cadfly/ui/editor/panels";
-import type { Hotspot } from "../src/cadfly/ui/editor/types";
+import { DEFAULT_METRICS, HitKind, PartKind, type Rect, ScriptHeaderKind, grownRects, hit, layoutProgram, metricsForTouch, nearestReaching } from "../src/cadfly/ui/layout";
 import { blk, box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 
 /**
  * How far something to touch reaches when it is smaller than a finger: the rule
  * that grows rectangles into free room, and what it does to what a touch finds
- * in the workspace, the toolbar and the palette. Also the taller rows that a
+ * in the workspace. Also the taller rows that a
  * small screen gives a block's header so that what is on them can be touched.
  */
 
+/** A rectangle from its corner and its size. */
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
+/** A large open area that rectangles may grow into. */
 const room = r(0, 0, 100, 100);
+/** Whether two rectangles share any area, not counting a shared edge. */
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** The rectangles grown to at least this size, each within the limit. */
 const grow = (rects: Rect[], min: number, limit: Rect = room) => grownRects(rects, rects.map(() => limit), min);
 
 describe("growing small rectangles to a size", () => {
@@ -148,34 +150,34 @@ describe("what a touch finds in the workspace when things are small", () => {
 
   test("with no minimum, a touch is answered where things are drawn, and nowhere else", () => {
     const l = lay(holder);
-    const fold = l.blocks[0].parts.find((p) => p.kind === "fold")!.rect;
-    expect(hit(l, fold.x + fold.w / 2, fold.y + fold.h / 2)).toEqual({ kind: "blockFold", blockId: "h" });
+    const fold = l.blocks[0].parts.find((p) => p.kind === PartKind.Fold)!.rect;
+    expect(hit(l, fold.x + fold.w / 2, fold.y + fold.h / 2)).toEqual({ kind: HitKind.BlockFold, blockId: "h" });
     // in the row's left padding, beside the button
-    expect(hit(l, fold.x - 0.05, fold.y + fold.h / 2)).toEqual({ kind: "block", blockId: "h" });
-    expect(hit(l, fold.x - 0.05, fold.y + fold.h / 2, 0)).toEqual({ kind: "block", blockId: "h" });
+    expect(hit(l, fold.x - 0.05, fold.y + fold.h / 2)).toEqual({ kind: HitKind.Block, blockId: "h" });
+    expect(hit(l, fold.x - 0.05, fold.y + fold.h / 2, 0)).toEqual({ kind: HitKind.Block, blockId: "h" });
   });
 
   test("with a minimum, a touch a little beside a small button is answered by it, within the row", () => {
     const l = lay(holder);
-    const fold = l.blocks[0].parts.find((p) => p.kind === "fold")!.rect;
+    const fold = l.blocks[0].parts.find((p) => p.kind === PartKind.Fold)!.rect;
     const mid = fold.y + fold.h / 2;
-    expect(hit(l, fold.x - 0.05, mid, 0.5)).toEqual({ kind: "blockFold", blockId: "h" });
+    expect(hit(l, fold.x - 0.05, mid, 0.5)).toEqual({ kind: HitKind.BlockFold, blockId: "h" });
     // above the row, in no block at all, nothing reaches
     expect(hit(l, fold.x + fold.w / 2, row(l).y - 0.05, 0.5)).toBeUndefined();
     // a touch on the button is the button either way
-    expect(hit(l, fold.x + fold.w / 2, mid, 0.5)).toEqual({ kind: "blockFold", blockId: "h" });
+    expect(hit(l, fold.x + fold.w / 2, mid, 0.5)).toEqual({ kind: HitKind.BlockFold, blockId: "h" });
   });
 
   test("a part is never given room that another part of the row takes: a word is still nothing, and a neighbor still its own", () => {
     const l = lay(oneScript([blk("b1", "box", { w: "40", d: "30", h: "5" })]));
     const parts = l.blocks[0].parts;
-    const fields = parts.filter((p) => p.kind === "field");
-    const label = parts.find((p) => p.kind === "label")!;
+    const fields = parts.filter((p) => p.kind === PartKind.Field);
+    const label = parts.find((p) => p.kind === PartKind.Label)!;
     // the middle of a label that is between a field and the word answers as the block, not as a grown field
     const labelMid = { x: label.rect.x + label.rect.w / 2, y: label.rect.y + label.rect.h / 2 };
-    expect(hit(l, labelMid.x, labelMid.y, 0.8)).toEqual({ kind: "block", blockId: "b1" });
+    expect(hit(l, labelMid.x, labelMid.y, 0.8)).toEqual({ kind: HitKind.Block, blockId: "b1" });
     // every field is still found at its own middle
-    for (const f of fields) expect(hit(l, f.rect.x + f.rect.w / 2, f.rect.y + f.rect.h / 2, 0.8)).toMatchObject({ kind: "field" });
+    for (const f of fields) expect(hit(l, f.rect.x + f.rect.w / 2, f.rect.y + f.rect.h / 2, 0.8)).toMatchObject({ kind: HitKind.Field });
   });
 
   test("a block drawn on top is not answered through by the reach of a button on one underneath", () => {
@@ -186,7 +188,7 @@ describe("what a touch finds in the workspace when things are small", () => {
     ];
     const l = lay(program);
     const first = l.blocks.find((b) => b.block.id === "under")!;
-    const fold = first.parts.find((p) => p.kind === "fold")!.rect;
+    const fold = first.parts.find((p) => p.kind === PartKind.Fold)!.rect;
     // the two blocks sit on one another; a touch beside the fold button of the one underneath is on the one on top
     expect(hit(l, fold.x - 0.05, fold.y + fold.h / 2, 0.5)).toMatchObject({ blockId: "over" });
   });
@@ -194,51 +196,27 @@ describe("what a touch finds in the workspace when things are small", () => {
   test("a script's header buttons reach within the header", () => {
     const program = addScript(oneScript([box("b")]), "leg", "w");
     const l = layoutProgram(program, { x: 1, y: 2, width: 8, measure, mode: { blocks: [], switches: true, scripts: true } });
-    const s = l.scripts.find((x) => x.kind === "editable")!;
-    if (s.kind !== "editable") throw new Error("expected an editable header");
+    const s = l.scripts.find((x) => x.kind === ScriptHeaderKind.Editable)!;
+    if (s.kind !== ScriptHeaderKind.Editable) throw new Error("expected an editable header");
     const mid = s.remove.y + s.remove.h / 2;
     // just right of the remove button, inside the header
     const inside = s.remove.x + s.remove.w + 0.03;
     if (inside <= s.header.x + s.header.w) {
-      expect(hit(l, inside, mid, 0.6)).toEqual({ kind: "scriptRemove", scriptId: s.scriptId });
-      expect(hit(l, inside, mid)).not.toEqual({ kind: "scriptRemove", scriptId: s.scriptId });
+      expect(hit(l, inside, mid, 0.6)).toEqual({ kind: HitKind.ScriptRemove, scriptId: s.scriptId });
+      expect(hit(l, inside, mid)).not.toEqual({ kind: HitKind.ScriptRemove, scriptId: s.scriptId });
     }
     // on the button itself it is the button, whatever the minimum
-    expect(hit(l, s.remove.x + s.remove.w / 2, mid, 0.6)).toEqual({ kind: "scriptRemove", scriptId: s.scriptId });
-  });
-});
-
-describe("what a touch finds on the toolbar and the palette when things are small", () => {
-  const spot = (id: number, rect: Rect): Hotspot => ({ rect, touched: { kind: "button", index: id } });
-  // two tabs 0.06 apart on the toolbar, 0.6 high from y 0.12 (the toolbar is 0.85 high)
-  const toolbar = [spot(1, r(0.1, 0.12, 0.6, 0.6)), spot(2, r(0.76, 0.12, 0.6, 0.6))];
-
-  test("a touch on a hotspot is that hotspot", () => {
-    expect(hotspotAt(toolbar, 0.3, 0.4, 0.7)?.touched).toEqual({ kind: "button", index: 1 });
-  });
-
-  test("a touch just above or below a small hotspot, in the bar, finds it, once it is given a minimum", () => {
-    expect(hotspotAt(toolbar, 0.3, 0.05, 0)).toBeUndefined();
-    expect(hotspotAt(toolbar, 0.3, 0.05, 0.8)?.touched).toEqual({ kind: "button", index: 1 });
-    expect(hotspotAt(toolbar, 0.3, 0.8, 0.8)?.touched).toEqual({ kind: "button", index: 1 });
-  });
-
-  test("between two small hotspots the space goes to the nearer, and a point is never in two", () => {
-    const left = hotspotAt(toolbar, 0.72, 0.4, 0.7)?.touched;
-    const right = hotspotAt(toolbar, 0.74, 0.4, 0.7)?.touched;
-    expect(left).toEqual({ kind: "button", index: 1 });
-    expect(right).toEqual({ kind: "button", index: 2 });
-  });
-
-  test("nothing reaches below the toolbar", () => {
-    expect(hotspotAt(toolbar, 0.3, 0.9, 5)).toBeUndefined();
+    expect(hit(l, s.remove.x + s.remove.w / 2, mid, 0.6)).toEqual({ kind: HitKind.ScriptRemove, scriptId: s.scriptId });
   });
 });
 
 describe("rows tall enough to touch", () => {
   /** The smallest touch target, in CSS pixels */
   const FINGER_PX = 44;
-  /** The minimum, in meters, that a screen of this many pixels to the meter gives */
+  /**
+   * The minimum, in meters, that a screen of this many pixels to the meter
+   * gives
+   */
   const minAt = (pixelsPerMeter: number) => FINGER_PX / pixelsPerMeter;
   const measure = (t: string) => t.length * 0.1;
   const wrapped = oneScript([blk("b1", "repeat", { times: "a-very-long-expression-to-make-the-header-wrap-onto-more-rows-than-one", counter: "i" }, [box("b2")])]);
@@ -272,22 +250,22 @@ describe("rows tall enough to touch", () => {
   test("on every row of a wrapped header, a field can be touched anywhere within the minimum's height of its middle", () => {
     const min = minAt(50);
     const l = layoutProgram(wrapped, { x: 1, y: 2, width: 8, measure, metrics: metricsForTouch(min) });
-    const fields = l.blocks[0].parts.filter((p) => p.kind === "field");
+    const fields = l.blocks[0].parts.filter((p) => p.kind === PartKind.Field);
     const rowsWithFields = new Set(fields.map((f) => l.blocks[0].rows.findIndex((row) => f.rect.y >= row.y - 1e-9 && f.rect.y + f.rect.h <= row.y + row.h + 1e-9)));
     expect(rowsWithFields.size).toBeGreaterThan(1);
     for (const f of fields) {
       const x = f.rect.x + f.rect.w / 2;
       const mid = f.rect.y + f.rect.h / 2;
       // a little inside the minimum's reach, above and below the middle
-      for (const dy of [-(min / 2 - 0.01), min / 2 - 0.01]) expect(hit(l, x, mid + dy, min)).toMatchObject({ kind: "field", blockId: "b1" });
+      for (const dy of [-(min / 2 - 0.01), min / 2 - 0.01]) expect(hit(l, x, mid + dy, min)).toMatchObject({ kind: HitKind.Field, blockId: "b1" });
     }
   });
 
   test("with the default rows, the same field is not reached that far, which is why the rows grow", () => {
     const min = minAt(50);
     const l = layoutProgram(wrapped, { x: 1, y: 2, width: 8, measure });
-    const reached = (f: Rect) => hit(l, f.x + f.w / 2, f.y + f.h / 2 - (min / 2 - 0.01), min)?.kind === "field";
-    const fields = l.blocks[0].parts.filter((p) => p.kind === "field");
+    const reached = (f: Rect) => hit(l, f.x + f.w / 2, f.y + f.h / 2 - (min / 2 - 0.01), min)?.kind === HitKind.Field;
+    const fields = l.blocks[0].parts.filter((p) => p.kind === PartKind.Field);
     expect(fields.some((f) => !reached(f.rect))).toBe(true);
   });
 });

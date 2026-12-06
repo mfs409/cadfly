@@ -1,9 +1,11 @@
+import { FitResult, fitResult } from "./fit";
 import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { type Swing, turnOffset } from "../../geometry/clearance";
 import type { MeshData, Vec3 } from "../../geometry/kernel";
 import { faceTriangles } from "../../geometry/polyhedron";
+import type { ViewColors } from "./colors";
 
 /**
  * The 3D view: a three.js scene with the shapes a program built, a grid and
@@ -23,6 +25,7 @@ import { faceTriangles } from "../../geometry/polyhedron";
 
 /** A shape to draw */
 export interface ShapeDisplay {
+  /** The triangles of the shape. */
   mesh: MeshData;
   /**
    * A flat shape or a sketch, drawn as a thin slab: its boundary is drawn as a
@@ -53,7 +56,7 @@ export interface OverlayPoint {
 export interface OverlayFace {
   /** The face's corners, in order */
   ring: Vec3[];
-  /** Its name, drawn at its centre */
+  /** Its name, drawn at its center */
   label: string;
   /** True if the face has the problem that stopped the program: it is red */
   broken: boolean;
@@ -93,20 +96,20 @@ export const VIEW_DIRS: Readonly<Record<ViewName, Vec3>> = {
 
 // ---- the scene ----
 
-/** The background of the view, behind the grid */
-const BACKGROUND_COLOR = 0xf0f0f0;
-/** The colors of the grid's centre lines and of its other lines */
-const GRID_CENTER_COLOR = 0x888888;
-const GRID_LINE_COLOR = 0xcccccc;
 /** The grid is this many mm across, in this many squares */
 const GRID_SIZE = 200;
+/** How many squares the grid has along each side. */
 const GRID_DIVISIONS = 20;
 /** The axes drawn at the origin are this long, in mm */
 const AXES_LENGTH = 30;
 
-/** The camera's field of view (degrees), and the nearest and farthest it draws */
+/**
+ * The camera's field of view (degrees), and the nearest and farthest it draws
+ */
 const CAMERA_FOV = 50;
+/** The nearest distance from the camera that is drawn, in mm. */
 const CAMERA_NEAR = 0.1;
+/** The farthest distance from the camera that is drawn, in mm. */
 const CAMERA_FAR = 5000;
 /** Where the camera starts, looking at the origin (z is up, as in CAD) */
 const CAMERA_START: Vec3 = [60, -80, 50];
@@ -125,22 +128,20 @@ const POLE_NUDGE = 0.001;
  */
 const MAX_PIXEL_RATIO = 2;
 
+/**
+ * A press that moves less than this many pixels before it is let go is a tap
+ */
+const TAP_SLOP_PX = 6;
+
 /** How much room "fit to view" leaves around the model (1.1 = 10% more) */
 const FIT_MARGIN = 1.1;
 
 // ---- the shapes ----
 
-/**
- * The colors given to shapes, in turn. None is red: red is kept for a shape
- * that overlaps another (`CLASH_COLOR`).
- */
-const PALETTE = [0x4a90d9, 0x5fb36b, 0xe0a040, 0xa874d0, 0xc4b84a, 0x45b5b5];
 /** How solid a shape drawn faint is (0 is invisible) */
 const FADED_OPACITY = 0.15;
-/** The color of the line a joint turns about */
-const AXIS_COLOR = 0xffd54a;
-/** The color of a shape that overlaps another */
-const CLASH_COLOR = 0xe53935;
+/** How solid those shapes are (0 is invisible) */
+const GHOST_OPACITY = 0.45;
 /**
  * Normals are smoothed across an edge whose faces meet at less than this angle
  * (radians), so curves look round and a pyramid's edges stay sharp
@@ -151,20 +152,12 @@ const CREASE_ANGLE = Math.PI / 6;
  * (degrees)
  */
 const EDGE_ANGLE = 30;
-/** The colors of the lines drawn at the edges of a shape, a sketch and a piece */
-const EDGE_COLOR = 0x103050;
-const SKETCH_EDGE_COLOR = 0x050c18;
-const PIECE_EDGE_COLOR = 0xffffff;
 
 // ---- the marks ----
 
-/** The colors of a face mark, and of one that has the problem */
-const FACE_COLOR = 0x1aa6a0;
-const FACE_OUTLINE_COLOR = 0x0b5f5b;
-const BROKEN_FACE_COLOR = 0xe53935;
-const BROKEN_FACE_OUTLINE_COLOR = 0xb71c1c;
 /** How see-through the two sides of a face mark are */
 const FACE_FRONT_OPACITY = 0.5;
+/** How solid the striped back of a face mark is (0 is invisible). */
 const FACE_BACK_OPACITY = 0.85;
 /**
  * The stripes on the back of a face repeat this often along the face, in mm
@@ -173,11 +166,6 @@ const STRIPE_REPEAT = 6;
 /** Below this, the sum of squares of a vector's parts counts as zero */
 const TINY = 1e-12;
 
-/** The colors of a corner's dot, its ring, and its number */
-const DOT_COLOR = 0xff7a00;
-const DOT_RING_COLOR = 0xffffff;
-const TAG_INK_COLOR = 0x1f2842;
-const WHITE = 0xffffff;
 
 /**
  * The size of each kind of mark on the screen. A mark does not shrink with
@@ -185,8 +173,11 @@ const WHITE = 0xffffff;
  * times 1.07 at this field of view (a dot is about 2.5% of the height).
  */
 const DOT_SCALE = 0.024;
+/** The height of a corner's number, as a part of the view's height. */
 const TAG_SCALE = 0.042;
+/** The width of a face's name, as a part of the view's height. */
 const FACE_LABEL_WIDTH_SCALE = 0.05;
+/** The height of a face's name, as a part of the view's height. */
 const FACE_LABEL_HEIGHT_SCALE = 0.034;
 /** A number's anchor, so that the number sits up and to the right of its dot */
 const TAG_ANCHOR = -0.15;
@@ -196,8 +187,11 @@ const TAG_ANCHOR = -0.15;
  * face and its outline, then the dots, then the labels
  */
 const ORDER_FACE = 8;
+/** The draw order of a face mark's outline. */
 const ORDER_FACE_OUTLINE = 9;
+/** The draw order of a corner's dot. */
 const ORDER_DOT = 10;
+/** The draw order of a corner's number and of a face's name. */
 const ORDER_LABEL = 11;
 /** The edges of a piece of a flat shape are drawn over the shape they are in */
 const ORDER_PIECE_EDGES = 10;
@@ -208,7 +202,9 @@ const MARKER_PX = 64;
 const FACE_LABEL_PX = { width: 96, height: 64 };
 /** The size in pixels of the stripes picture, and how its stripes are drawn */
 const STRIPES_PX = 64;
+/** The distance in pixels between the starts of neighboring stripes. */
 const STRIPE_SPACING_PX = 32;
+/** The width in pixels of each stripe. */
 const STRIPE_WIDTH_PX = 14;
 
 /** A color as CSS text, for drawing on a canvas */
@@ -226,6 +222,18 @@ function disposeObject(root: THREE.Object3D): void {
     const { material } = holder;
     for (const m of Array.isArray(material) ? material : material ? [material] : []) m.dispose();
   });
+}
+
+/**
+ * Take everything out of a group and release what it held.
+ *
+ * @param group The group to empty.
+ */
+function clearGroup(group: THREE.Group): void {
+  for (const child of [...group.children]) {
+    group.remove(child);
+    disposeObject(child);
+  }
 }
 
 /** A three.js geometry for kernel mesh data, with only the triangles */
@@ -269,16 +277,18 @@ function disc(g: CanvasRenderingContext2D, fill: number, ring: number): void {
   g.stroke();
 }
 
-/** The picture a corner's dot is drawn from: an orange disc with a white ring */
-function dotTexture(): THREE.Texture {
-  return drawnTexture(MARKER_PX, MARKER_PX, (g) => disc(g, DOT_COLOR, DOT_RING_COLOR));
+/**
+ * The picture a corner's dot is drawn from: an orange disc with a white ring
+ */
+function dotTexture(colors: ViewColors): THREE.Texture {
+  return drawnTexture(MARKER_PX, MARKER_PX, (g) => disc(g, colors.dot, colors.dotRing));
 }
 
 /** The picture a corner's number is drawn from: a white disc with the number */
-function tagTexture(label: string): THREE.Texture {
+function tagTexture(label: string, colors: ViewColors): THREE.Texture {
   return drawnTexture(MARKER_PX, MARKER_PX, (g) => {
-    disc(g, WHITE, DOT_COLOR);
-    g.fillStyle = css(TAG_INK_COLOR);
+    disc(g, colors.markLight, colors.dot);
+    g.fillStyle = css(colors.tagInk);
     g.font = `bold ${label.length > 2 ? 26 : 34}px sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -287,14 +297,14 @@ function tagTexture(label: string): THREE.Texture {
 }
 
 /** The picture a face's name is drawn from: white text on a rounded teal tag */
-function faceLabelTexture(label: string): THREE.Texture {
+function faceLabelTexture(label: string, colors: ViewColors): THREE.Texture {
   const { width, height } = FACE_LABEL_PX;
   return drawnTexture(width, height, (g) => {
-    g.fillStyle = css(FACE_OUTLINE_COLOR);
+    g.fillStyle = css(colors.faceOutline);
     g.beginPath();
     g.roundRect(4, 8, width - 8, height - 16, 16);
     g.fill();
-    g.fillStyle = css(WHITE);
+    g.fillStyle = css(colors.markLight);
     g.font = "bold 30px sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -313,10 +323,10 @@ function faceLabelTexture(label: string): THREE.Texture {
  *
  * @param ring The face's corners, in order, at least three.
  */
-function faceFrame(ring: Vec3[]): { centre: THREE.Vector3; normal: THREE.Vector3; along: THREE.Vector3; across: THREE.Vector3 } {
-  const centre = new THREE.Vector3();
-  for (const p of ring) centre.add(new THREE.Vector3(...p));
-  centre.multiplyScalar(1 / ring.length);
+function faceFrame(ring: Vec3[]): { center: THREE.Vector3; normal: THREE.Vector3; along: THREE.Vector3; across: THREE.Vector3 } {
+  const center = new THREE.Vector3();
+  for (const p of ring) center.add(new THREE.Vector3(...p));
+  center.multiplyScalar(1 / ring.length);
 
   const normal = new THREE.Vector3();
   ring.forEach((p, i) => {
@@ -338,7 +348,7 @@ function faceFrame(ring: Vec3[]): { centre: THREE.Vector3; normal: THREE.Vector3
       break;
     }
   }
-  return { centre, normal, along, across: normal.clone().cross(along) };
+  return { center, normal, along, across: normal.clone().cross(along) };
 }
 
 /**
@@ -359,11 +369,18 @@ export class Viewer {
   /** The shapes of the program, as built by `setShapes` */
   private readonly model = new THREE.Group();
   /**
+   * The shapes of a proposed change, drawn faint over the model (nothing, most
+   * of the time)
+   */
+  private readonly ghost = new THREE.Group();
+  /**
    * What was drawn for each shape of the last `setShapes`, by the shape's
    * place in the list (a mesh and its edge lines; none for a piece drawn only
    * as lines): what `turnShape` moves
    */
   private shapeParts: THREE.Object3D[][] = [];
+  /** What is told which shape was tapped, if anything is listening */
+  private onTap: ((index: number | undefined) => void) | undefined;
   /**
    * Points to look at in the world (the corners and faces of a solid), each a
    * dot with its number beside it
@@ -383,9 +400,13 @@ export class Viewer {
   /**
    * @param container The element to draw in. The viewer adds its canvas to it
    *                  and follows its size.
+   * @param colors The colors to draw with.
    */
-  constructor(private readonly container: HTMLElement) {
-    this.scene.background = new THREE.Color(BACKGROUND_COLOR);
+  constructor(
+    private readonly container: HTMLElement,
+    private readonly colors: ViewColors,
+  ) {
+    this.scene.background = new THREE.Color(colors.background);
     this.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, CAMERA_NEAR, CAMERA_FAR);
     this.camera.up.set(0, 0, 1); // Z-up, as in CAD and 3D printing
     this.camera.position.set(...CAMERA_START);
@@ -394,22 +415,78 @@ export class Viewer {
     container.appendChild(this.renderer.domElement);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
+    // the controls move the camera inside their own wheel and key handlers too, which the frame loop's update then finds nothing left to do for
+    this.controls.addEventListener("change", () => this.requestRender());
 
-    const grid = new THREE.GridHelper(GRID_SIZE, GRID_DIVISIONS, GRID_CENTER_COLOR, GRID_LINE_COLOR);
+    this.watchTaps(this.renderer.domElement);
+
+    const grid = new THREE.GridHelper(GRID_SIZE, GRID_DIVISIONS, colors.gridCenter, colors.gridLine);
     grid.rotation.x = Math.PI / 2; // GridHelper is XZ by default; lay it on XY
     const axes = new THREE.AxesHelper(AXES_LENGTH);
     this.helpers.push(grid, axes);
-    this.scene.add(grid, axes, this.model, this.markers);
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+    this.scene.add(grid, axes, this.model, this.markers, this.ghost);
+    this.scene.add(new THREE.AmbientLight(colors.light, 0.6));
+    const sun = new THREE.DirectionalLight(colors.light, 1.2);
     sun.position.set(50, -40, 100);
     this.scene.add(sun);
 
     window.addEventListener("resize", this.onResize);
+    // the renderer is told to draw again after it makes its context again, and only the viewer knows that the scene is still the same
+    this.renderer.domElement.addEventListener("webglcontextrestored", this.onContextRestored);
     this.sizeWatch = new ResizeObserver(this.onResize);
     this.sizeWatch.observe(container);
     this.resize();
     this.renderer.setAnimationLoop(this.frame);
+  }
+
+  /**
+   * Say what to do when the view is tapped (pressed and let go without moving
+   * far, which is not a turn, pan or zoom of the camera).
+   *
+   * @param fn Told the place, in the list given to `setShapes`, of the shape
+   *           under the tap, or undefined if the tap was on no shape.
+   */
+  onShapeTap(fn: ((index: number | undefined) => void) | undefined): void {
+    this.onTap = fn;
+  }
+
+  /**
+   * Tell a tap from a drag on the picture, and find the shape under a tap.
+   *
+   * @param canvas The element the scene is drawn on.
+   */
+  private watchTaps(canvas: HTMLCanvasElement): void {
+    let down: { id: number; x: number; y: number } | undefined;
+    canvas.addEventListener("pointerdown", (e) => {
+      down = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : undefined;
+    });
+    canvas.addEventListener("pointerup", (e) => {
+      const was = down;
+      down = undefined;
+      if (!was || was.id !== e.pointerId || Math.hypot(e.clientX - was.x, e.clientY - was.y) > TAP_SLOP_PX) return;
+      this.onTap?.(this.shapeAt(e.clientX, e.clientY));
+    });
+    canvas.addEventListener("pointercancel", () => (down = undefined));
+  }
+
+  /**
+   * The shape under a point of the screen, the nearest one if several are in
+   * line.
+   *
+   * @param clientX Where, across the page.
+   * @param clientY Where, down the page.
+   * @returns The shape's place in the list given to `setShapes`, or undefined
+   *          if nothing is there.
+   */
+  private shapeAt(clientX: number, clientY: number): number | undefined {
+    const box = this.renderer.domElement.getBoundingClientRect();
+    if (!box.width || !box.height) return undefined;
+    const ndc = new THREE.Vector2(((clientX - box.left) / box.width) * 2 - 1, -(((clientY - box.top) / box.height) * 2 - 1));
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    const meshes = this.shapeParts.map((parts) => parts[0]).filter((m): m is THREE.Object3D => m !== undefined);
+    const nearest = ray.intersectObjects(meshes, false)[0];
+    return nearest ? this.shapeParts.findIndex((parts) => parts[0] === nearest.object) : undefined;
   }
 
   /**
@@ -429,11 +506,13 @@ export class Viewer {
   dispose(): void {
     this.renderer.setAnimationLoop(null);
     window.removeEventListener("resize", this.onResize);
+    this.renderer.domElement.removeEventListener("webglcontextrestored", this.onContextRestored);
     this.sizeWatch.disconnect();
     this.hooks.clear();
     this.controls.dispose();
     this.clearModel();
     this.clearMarkers();
+    clearGroup(this.ghost);
     for (const h of this.helpers) h.dispose();
     for (const t of this.textures.values()) t.dispose();
     this.textures.clear();
@@ -456,12 +535,12 @@ export class Viewer {
   setOverlays(points: OverlayPoint[], faces: OverlayFace[]): void {
     this.clearMarkers();
     for (const { at, label } of points) {
-      const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texture("dot", dotTexture), depthTest: false, sizeAttenuation: false }));
+      const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texture("dot", () => dotTexture(this.colors)), depthTest: false, sizeAttenuation: false }));
       dot.position.set(...at);
       dot.scale.set(DOT_SCALE, DOT_SCALE, 1);
       dot.renderOrder = ORDER_DOT;
       // the number sits up and to the right of its dot
-      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texture(`tag:${label}`, () => tagTexture(label)), depthTest: false, sizeAttenuation: false }));
+      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texture(`tag:${label}`, () => tagTexture(label, this.colors)), depthTest: false, sizeAttenuation: false }));
       tag.position.set(...at);
       tag.center.set(TAG_ANCHOR, TAG_ANCHOR);
       tag.scale.set(TAG_SCALE, TAG_SCALE, 1);
@@ -481,7 +560,7 @@ export class Viewer {
   private faceObject({ ring, label, broken }: OverlayFace): THREE.Object3D {
     const group = new THREE.Group();
     if (ring.length < 3) return group;
-    const { centre, along, across } = faceFrame(ring);
+    const { center, along, across } = faceFrame(ring);
     // stripes run across the face: each point gets its distance along two
     // directions in the face's plane, so that the stripes picture repeats every
     // STRIPE_REPEAT mm
@@ -490,14 +569,14 @@ export class Viewer {
     for (const triangle of faceTriangles(ring)) {
       for (const i of triangle) {
         positions.push(...ring[i]);
-        const d = new THREE.Vector3(...ring[i]).sub(centre);
+        const d = new THREE.Vector3(...ring[i]).sub(center);
         uvs.push(d.dot(along) / STRIPE_REPEAT, d.dot(across) / STRIPE_REPEAT);
       }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    const color = broken ? BROKEN_FACE_COLOR : FACE_COLOR;
+    const color = broken ? this.colors.brokenFace : this.colors.face;
     // the side that faces you when the corners go counterclockwise: solid; the
     // other side: striped
     const front = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: FACE_FRONT_OPACITY, side: THREE.FrontSide, depthWrite: false }));
@@ -505,11 +584,11 @@ export class Viewer {
     front.renderOrder = back.renderOrder = ORDER_FACE;
     const outline = new THREE.LineLoop(
       new THREE.BufferGeometry().setFromPoints(ring.map((p) => new THREE.Vector3(...p))),
-      new THREE.LineBasicMaterial({ color: broken ? BROKEN_FACE_OUTLINE_COLOR : FACE_OUTLINE_COLOR, depthTest: false }),
+      new THREE.LineBasicMaterial({ color: broken ? this.colors.brokenFaceOutline : this.colors.faceOutline, depthTest: false }),
     );
     outline.renderOrder = ORDER_FACE_OUTLINE;
-    const name = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texture(`face:${label}`, () => faceLabelTexture(label)), depthTest: false, sizeAttenuation: false }));
-    name.position.copy(centre);
+    const name = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texture(`face:${label}`, () => faceLabelTexture(label, this.colors)), depthTest: false, sizeAttenuation: false }));
+    name.position.copy(center);
     name.scale.set(FACE_LABEL_WIDTH_SCALE, FACE_LABEL_HEIGHT_SCALE, 1);
     name.renderOrder = ORDER_LABEL;
     group.add(front, back, outline, name);
@@ -525,7 +604,7 @@ export class Viewer {
   private stripes(color: number): THREE.Texture {
     return this.texture(`stripes:${color}`, () => {
       const texture = drawnTexture(STRIPES_PX, STRIPES_PX, (g) => {
-        g.fillStyle = css(WHITE);
+        g.fillStyle = css(this.colors.markLight);
         g.fillRect(0, 0, STRIPES_PX, STRIPES_PX);
         g.strokeStyle = css(color);
         g.lineWidth = STRIPE_WIDTH_PX;
@@ -558,10 +637,7 @@ export class Viewer {
 
   /** Remove every mark from the view, releasing what they hold */
   private clearMarkers(): void {
-    for (const child of [...this.markers.children]) {
-      this.markers.remove(child);
-      disposeObject(child);
-    }
+    clearGroup(this.markers);
   }
 
   /** The element the view is drawn in; overlays are added to it */
@@ -598,12 +674,26 @@ export class Viewer {
   private readonly onResize = (): void => this.resize();
 
   /**
+   * Called when the browser gives the graphics context back after taking it
+   * away (a tab left alone for long, or a driver reset). The renderer makes
+   * its state again by itself (and keeps the context from being lost for good
+   * by canceling the browser's default for losing it), but the loop draws only
+   * what changed, and nothing did, so the canvas would stay blank. If the
+   * context is never given back, the canvas stays blank, and nothing here can
+   * help that.
+   */
+  private readonly onContextRestored = (): void => this.requestRender();
+
+  /**
    * Make the canvas fill the container. Does nothing while the container has no
    * size (it is hidden): the camera keeps what it had.
    */
   private resize(): void {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (!w || !h) return;
+    // the pixel ratio changes with the browser's zoom and with the screen the window is on, so it is read again with the size
+    const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h);
     this.updateProjection();
   }
@@ -622,10 +712,7 @@ export class Viewer {
 
   /** Remove every shape from the view, releasing what they hold */
   private clearModel(): void {
-    for (const child of [...this.model.children]) {
-      this.model.remove(child);
-      disposeObject(child);
-    }
+    clearGroup(this.model);
   }
 
   /**
@@ -644,20 +731,39 @@ export class Viewer {
         // the edges of a piece are drawn in front of the shape it is in, in the
         // order the pieces were put together
         const plain = plainGeometry(shape.mesh);
-        const lines = new THREE.LineSegments(new THREE.EdgesGeometry(plain, EDGE_ANGLE), new THREE.LineBasicMaterial({ color: PIECE_EDGE_COLOR, depthTest: false }));
+        const lines = new THREE.LineSegments(new THREE.EdgesGeometry(plain, EDGE_ANGLE), new THREE.LineBasicMaterial({ color: this.colors.pieceEdge, depthTest: false }));
         plain.dispose();
         lines.renderOrder = ORDER_PIECE_EDGES;
         this.model.add(lines);
         continue;
       }
-      const own = PALETTE[color++ % PALETTE.length];
-      const material = new THREE.MeshStandardMaterial({ color: shape.clash === undefined ? own : CLASH_COLOR, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
+      const own = this.colors.shapes[color++ % this.colors.shapes.length];
+      const material = new THREE.MeshStandardMaterial({ color: shape.clash === undefined ? own : this.colors.clash, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
       const geometry = shadedGeometry(shape.mesh);
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, EDGE_ANGLE), new THREE.LineBasicMaterial({ color: shape.outline ? SKETCH_EDGE_COLOR : EDGE_COLOR }));
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, EDGE_ANGLE), new THREE.LineBasicMaterial({ color: shape.outline ? this.colors.sketchEdge : this.colors.edge }));
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.ownColor = own;
       this.shapeParts.push([mesh, edges]);
       this.model.add(mesh, edges);
+    }
+    this.requestRender();
+  }
+
+  /**
+   * Show the shapes of a change that is only proposed, see-through and in one
+   * color, over the model as it is. They are not part of the model: nothing
+   * measures, fits to or exports them.
+   *
+   * @param shapes What would be built, or `undefined` to take the ghost away.
+   */
+  setGhost(shapes: ShapeDisplay[] | undefined): void {
+    clearGroup(this.ghost);
+    for (const shape of shapes ?? []) {
+      if (shape.linesOnly) continue;
+      const geometry = shadedGeometry(shape.mesh);
+      const material = new THREE.MeshStandardMaterial({ color: this.colors.ghost, transparent: true, opacity: GHOST_OPACITY, depthWrite: false, side: THREE.DoubleSide });
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, EDGE_ANGLE), new THREE.LineBasicMaterial({ color: this.colors.ghost }));
+      this.ghost.add(new THREE.Mesh(geometry, material), edges);
     }
     this.requestRender();
   }
@@ -679,7 +785,7 @@ export class Viewer {
       part.position.set(...move);
       part.rotation.set(0, 0, 0);
       part.rotation[swing.axis] = THREE.MathUtils.degToRad(degrees);
-      if (part instanceof THREE.Mesh) (part.material as THREE.MeshStandardMaterial).color.set(red ? CLASH_COLOR : part.userData.ownColor);
+      if (part instanceof THREE.Mesh) (part.material as THREE.MeshStandardMaterial).color.set(red ? this.colors.clash : part.userData.ownColor);
     }
     this.requestRender();
   }
@@ -728,7 +834,7 @@ export class Viewer {
       const k = { x: 0, y: 1, z: 2 }[swing.axis];
       // a rod and not a line, which would be a single pixel wide and lost against the model
       const thick = Math.max(reach / 150, 0.15);
-      const material = new THREE.MeshBasicMaterial({ color: AXIS_COLOR });
+      const material = new THREE.MeshBasicMaterial({ color: this.colors.jointAxis });
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, reach * 2, 12), material);
       // a cylinder stands along y: lay it along the axis
       if (k === 0) rod.rotation.z = Math.PI / 2;
@@ -738,7 +844,7 @@ export class Viewer {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(thick * 3, 16, 12), material);
       ball.position.set(...swing.through);
       // the same again, faint, drawn only where the model is in front of it, so the whole line can be followed
-      const faint = new THREE.MeshBasicMaterial({ color: AXIS_COLOR, transparent: true, opacity: 0.3, depthFunc: THREE.GreaterDepth, depthWrite: false });
+      const faint = new THREE.MeshBasicMaterial({ color: this.colors.jointAxis, transparent: true, opacity: 0.3, depthFunc: THREE.GreaterDepth, depthWrite: false });
       for (const part of [rod, ball, new THREE.Mesh(rod.geometry, faint), new THREE.Mesh(ball.geometry, faint)]) {
         part.userData.axis = true;
         part.position.set(...swing.through);
@@ -774,10 +880,13 @@ export class Viewer {
    * Center the orbit target on the model and back off far enough to see all of
    * it, looking from where the camera is now. Does nothing if there is no
    * model.
+   *
+   * @returns What it did: that there was no model, that it moved the camera, or
+   *          that the model was already framed.
    */
-  fitToView(): void {
+  fitToView(): FitResult {
     const box = new THREE.Box3().setFromObject(this.model);
-    if (box.isEmpty()) return;
+    if (box.isEmpty()) return FitResult.Nothing;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const dir = this.camera.position.clone().sub(this.controls.target);
     // the camera is on its target (it cannot say which way it is looking): use
@@ -788,10 +897,14 @@ export class Viewer {
     const vertical = THREE.MathUtils.degToRad(this.camera.fov);
     const fov = Math.min(vertical, 2 * Math.atan(Math.tan(vertical / 2) * this.camera.aspect));
     const dist = (sphere.radius / Math.sin(fov / 2)) * FIT_MARGIN;
+    const place = (v: THREE.Vector3): [number, number, number] => [v.x, v.y, v.z];
+    const to = { position: place(sphere.center.clone().addScaledVector(dir, dist)), target: place(sphere.center) };
+    const result = fitResult(true, { position: place(this.camera.position), target: place(this.controls.target) }, to, dist);
     this.controls.target.copy(sphere.center);
     this.camera.position.copy(sphere.center).addScaledVector(dir, dist);
     this.controls.update();
     this.updateProjection();
     this.requestRender();
+    return result;
   }
 }

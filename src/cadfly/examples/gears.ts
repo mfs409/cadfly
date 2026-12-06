@@ -13,7 +13,7 @@ import type { ExampleSpec } from "./types";
 
 /**
  * The script that draws the outline of a ring of involute teeth, flat and
- * centred on the origin, with the first tooth pointing along +x. It is shared
+ * centered on the origin, with the first tooth pointing along +x. It is shared
  * by the examples that follow, each of which carries its own copy.
  *
  * A tooth flank is the path of the end of a string that is unwound from the
@@ -77,7 +77,7 @@ const GEAR = `
   # radius of the shaft hole, and backlash how much narrower than half a pitch
   # each pair of meeting teeth is made, so that they do not touch. twist turns
   # the top of the gear that many degrees (0 makes straight teeth). The gear is
-  # turned by turn degrees about its axis, and then its bottom centre is put at
+  # turned by turn degrees about its axis, and then its bottom center is put at
   # x, y, z.
   transform x=x y=y z=z rz=turn
     subtract name=gear
@@ -94,7 +94,7 @@ const GEAR_INPUTS = "teeth, module, thick, bore, backlash, twist, x, y, z, turn"
 
 /**
  * The "Spur gear pair" example: two involute gears with straight teeth. The
- * distance between their centres is the module times the sum of the tooth
+ * distance between their centers is the module times the sum of the tooth
  * counts, divided by 2, which puts the two pitch circles just touching; the
  * teeth are a little narrow so that the gears do not touch. The second gear
  * turns the other way, and slower in proportion to its teeth.
@@ -118,7 +118,7 @@ export const spurGearPair: ExampleSpec = {
         set name=bore value=2.5
         # how much narrower a pair of teeth is than the gap between them, in mm
         set name=backlash value=0.3
-        # the pitch circles touch when the centres are this far apart
+        # the pitch circles touch when the centers are this far apart
         set name=distance value="module * (teeth1 + teeth2) / 2"
         # the second gear turns the other way, slower by teeth1 / teeth2; it
         # starts half a tooth round, so that a tooth of the first gear faces a
@@ -192,11 +192,11 @@ export const rackAndPinion: ExampleSpec = {
               # the teeth are listed from the right end to the left, so the
               # outline goes round counter-clockwise
               repeat times=teeth counter=i
-                set name=centre value="(teeth / 2 - 0.5 - i) * pitch"
-                point u="centre + root_half" v="-1.25 * module"
-                point u="centre + tip_half" v=module
-                point u="centre - tip_half" v=module
-                point u="centre - root_half" v="-1.25 * module"
+                set name=center value="(teeth / 2 - 0.5 - i) * pitch"
+                point u="center + root_half" v="-1.25 * module"
+                point u="center + tip_half" v=module
+                point u="center - tip_half" v=module
+                point u="center - root_half" v="-1.25 * module"
       `,
     },
   ],
@@ -343,7 +343,7 @@ export const planetaryGear: ExampleSpec = {
         # for the three planets to fit, the ring has the sun's teeth and two
         # planets' teeth
         set name=ring_teeth value="sun_teeth + 2 * planet_teeth"
-        # the planets' centres are on a circle that touches both pitch circles
+        # the planets' centers are on a circle that touches both pitch circles
         set name=orbit value="module * (sun_teeth + planet_teeth) / 2"
         # the ring is held still, so the carrier that holds the planets turns at
         # sun_teeth / (sun_teeth + ring_teeth) of the sun's turn

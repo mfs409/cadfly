@@ -9,7 +9,7 @@ import type { Solid, Vec3 } from "../../../geometry/kernel";
 import { PolyhedronError, hullFaces, parseCorners, polyhedronSolid } from "../../../geometry/polyhedron";
 import { meshOfFile } from "../../../geometry/stl";
 import { BlockArgs, Env, ProgramError } from "../../env";
-import type { Block, Param } from "../../types";
+import { type Block, Category, type Param } from "../../types";
 import { expr, caption, text, flag, verticesOf } from "../helpers";
 import type { CommandEntry } from "../types";
 import { commandById, blankBlock, blockWith } from "../lookup";
@@ -79,7 +79,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "a part from a project STL file (choose Import STL file... in its file list to add one); scale 25.4 is inches; it sits on the ground, its bottom center at x y z",
     short: "a part from a project STL file; scale 25.4 is inches",
     word: "import",
-    category: "shapes",
+    category: Category.Shapes,
     params: [{ id: "file", label: "", type: { kind: "file" }, default: "" }, expr("scale", "scale", "1"), ...positionParams()],
     make: (env, a) => {
       const name = a.text("file");
@@ -110,7 +110,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "sits on the ground, its bottom center at x y z (all 0 at first)",
     plain: true,
     word: "box",
-    category: "shapes",
+    category: Category.Shapes,
     params: [caption("name"), expr("w", "width", "10"), expr("d", "depth", "10"), expr("h", "height", "10"), ...positionParams()],
     make: (env, a) => sitAt(env, a, env.kernel.box(a.positive("w"), a.positive("d"), a.positive("h"))),
   },
@@ -124,7 +124,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "axis along z, sits on the ground, its bottom center at x y z; leave top radius empty for a cylinder, or give a smaller one for a cone (0 makes a point)",
     short: "an empty top radius is a cylinder; a smaller one is a cone (0 a point)",
     word: "cylinder",
-    category: "shapes",
+    category: Category.Shapes,
     params: [caption("name"), expr("r", "radius", "5"), { ...text("top", "top radius", ""), type: { kind: "text" } }, expr("h", "height", "10"), ...positionParams()],
     make: (env, a) => {
       const rLow = a.nonNegative("r");
@@ -143,7 +143,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "sits on the ground, its bottom at x y z",
     plain: true,
     word: "sphere",
-    category: "shapes",
+    category: Category.Shapes,
     params: [caption("name"), expr("r", "radius", "5"), ...positionParams()],
     make: (env, a) => sitAt(env, a, env.kernel.sphere(a.positive("r"), CURVE_SEGMENTS)),
   },
@@ -160,7 +160,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "a solid from points. Its vertices section lists the corners (numbered from 1): on their own they make the smallest convex solid around them (a pyramid is 5 points). Put faces in its faces section to switch to exact mode: each face lists vertex numbers in order, and together the faces must close the shape",
     short: "a solid from vertices (numbered from 1): convex around them, or with faces listing vertex numbers, exactly those faces",
     word: "solid",
-    category: "shapes",
+    category: Category.Shapes,
     params: [caption("name")],
     inner: ["vertices", "faces"],
     // a square pyramid to start with: five vertices, and no faces, so it is
@@ -210,7 +210,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "the corners of a solid, in order: they are numbered from 1 and faces refer to them by number; show draws them in the 3D view, each with its number",
     plain: true,
     word: "vertices",
-    category: "shapes",
+    category: Category.Shapes,
     piece: true,
     automatic: true,
     partOf: "a solid",
@@ -228,7 +228,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "optional: the flat faces of a solid. With none, the solid is the convex shape around its vertices; with some, it is exactly these faces",
     plain: true,
     word: "faces",
-    category: "shapes",
+    category: Category.Shapes,
     piece: true,
     automatic: true,
     partOf: "a solid",
@@ -243,7 +243,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "a corner point at x y z",
     plain: true,
     word: "vertex",
-    category: "shapes",
+    category: Category.Shapes,
     piece: true,
     numbered: "",
     partOf: "vertices",
@@ -258,7 +258,7 @@ export const shapesEntries: readonly CommandEntry[] = [
     hint: "the vertex numbers going around one face, like 1 2 3 4 (around the edge, not across; either direction). In the 3D view each face is solid on one side and striped on the other: list the corners counterclockwise as seen from outside and the outside is the solid side",
     short: "the vertex numbers going around one face, like 1 2 3 4 (counterclockwise from outside: the outside is the solid side)",
     word: "face",
-    category: "shapes",
+    category: Category.Shapes,
     piece: true,
     numbered: "f",
     partOf: "faces",

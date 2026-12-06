@@ -36,6 +36,7 @@ export enum RunPhase {
 
 /** Everything the rules need to know. */
 export interface RunState {
+  /** What the build is doing. */
   phase: RunPhase;
   /** Has the build gone on for a moment? */
   slow: boolean;
@@ -85,7 +86,9 @@ export enum RunEffect {
 
 /** The state and effects a step gives. */
 export interface RunStep {
+  /** The state after the step. */
   state: RunState;
+  /** What the runner is to carry out, in order. */
   effects: RunEffect[];
 }
 

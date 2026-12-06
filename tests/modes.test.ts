@@ -1,13 +1,12 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { buildMessages, examplesFor, systemPrompt } from "../src/cadfly/assistant/prompt";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { COMMANDS, commandById } from "../src/cadfly/language/commands";
 import { parseProject, serializeProject } from "../src/cadfly/language/format";
-import { layoutProgram } from "../src/cadfly/ui/layout";
-import { EVERYTHING, UI_MODES, allowsScripts, canDropFree, hiddenKindsUsed, modeByName, offeredKinds, offers } from "../src/cadfly/ui/modes";
+import { PartKind, layoutProgram } from "../src/cadfly/ui/layout";
+import { EVERYTHING, UI_MODES, allowsScripts, canDropFree, hiddenKindsUsed, modeByName, offeredKinds, offers } from "../src/cadfly/language/modes";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { runProgram } from "../src/cadfly/language/run";
 import { ask, checkerFor } from "../src/cadfly/assistant/assistant";
@@ -20,10 +19,7 @@ import { blk, box } from "./helpers/blocks";
  * assistant offer in each.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const named = (n: string) => modeByName(n)!;
 const measure = (t: string) => t.length * 0.1;
@@ -129,7 +125,7 @@ describe("scripts in a mode", () => {
 describe("what a block shows", () => {
   const first = named("First steps");
   const lay = (b: Block, mode?: ReturnType<typeof named>) => layoutProgram(oneScript([b]), { x: 1, y: 2, width: 8, measure, mode }).blocks[0];
-  const labels = (b: Block, mode?: ReturnType<typeof named>) => lay(b, mode).parts.filter((x) => x.kind === "label").map((x) => x.text);
+  const labels = (b: Block, mode?: ReturnType<typeof named>) => lay(b, mode).parts.filter((x) => x.kind === PartKind.Label).map((x) => x.text);
 
   test("a block that is offered shows every one of its fields, in every mode", () => {
     for (const mode of [first, named("Starter"), undefined]) expect(labels(blk("b1", "box"), mode)).toEqual(["width", "depth", "height", "at x", "y", "z"]);
@@ -162,20 +158,20 @@ describe("layout in a mode", () => {
   const lay = (blocks: Block[], mode?: ReturnType<typeof named>) => layoutProgram(oneScript(blocks), { x: 1, y: 2, width: 8, measure, mode }).blocks[0];
 
   test("a block draws all its fields in every mode", () => {
-    const labels = (mode?: ReturnType<typeof named>) => lay([box], mode).parts.filter((x) => x.kind === "label").map((x) => x.text);
+    const labels = (mode?: ReturnType<typeof named>) => lay([box], mode).parts.filter((x) => x.kind === PartKind.Label).map((x) => x.text);
     expect(labels()).toEqual(["width", "depth", "height", "at x", "y", "z"]);
     expect(labels(named("First steps"))).toEqual(labels());
   });
 
   test("a block's word can be tapped to give it a caption in every mode, named or not", () => {
-    const word = (b: Block, mode: ReturnType<typeof named>) => lay([b], mode).parts.find((x) => x.kind === "word")!;
+    const word = (b: Block, mode: ReturnType<typeof named>) => lay([b], mode).parts.find((x) => x.kind === PartKind.Word)!;
     expect(word(blk("b1", "union", {}, []), named("First steps")).captionParam?.id).toBe("name");
     expect(word(blk("b1", "union", { name: "joined" }, []), named("First steps")).captionParam?.id).toBe("name");
   });
 
   test("a block the mode hides is still drawn, with every field", () => {
     const l = lay([blk("b1", "extrude", {}, [])], named("First steps"));
-    expect(l.parts.filter((x) => x.kind === "label").map((x) => x.text)).toContain("twist");
+    expect(l.parts.filter((x) => x.kind === PartKind.Label).map((x) => x.text)).toContain("twist");
   });
 });
 

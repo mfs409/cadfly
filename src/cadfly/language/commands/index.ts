@@ -1,4 +1,4 @@
-import type { Category, Param } from "../types";
+import { Category, type Param } from "../types";
 import { codeEntries } from "./entries/code";
 import { shapesEntries } from "./entries/shapes";
 import { sketchEntries } from "./entries/sketch";
@@ -6,7 +6,7 @@ import { placeEntries } from "./entries/place";
 import { combineEntries } from "./entries/combine";
 import { drawFlat, merged } from "./helpers";
 import { commandById, blankBlock, blockWith, registerCommands } from "./lookup";
-import type { CommandEntry, CommandDef } from "./types";
+import { BlockColor, type CommandEntry, type CommandDef } from "./types";
 
 /**
  * Commands: the kinds of block a program can be made of.
@@ -15,36 +15,34 @@ import type { CommandEntry, CommandDef } from "./types";
  * builds. `COMMANDS` lists them all, and is the one place that says what a
  * block is, so adding a command adds a block everywhere.
  *
- * The commands are defined in pieces that this file puts together: what a
- * command is, what commands share, the table of entries (one set for each
- * palette tab, with one entry for each command), and the lookup that the
- * helpers and entries use while they run. This file puts the entries in order
- * and turns each into a command for `COMMANDS` (`finished`: the color derived
- * from the category, the fields that stay quiet, the modifiers and the
- * sketches), and has the lookups `commandById`, and `blankBlock` and
- * `blockWith` for making blocks.
+ * The commands are defined in pieces that are put together here: one set of
+ * entries for each palette tab, with one entry for each command. The entries
+ * are put in order and each is turned into a command for `COMMANDS`
+ * (`finished`: the color derived from the category, the fields that stay
+ * quiet, the modifiers and the sketches). The lookups `commandById`, and
+ * `blankBlock` and `blockWith` for making blocks, are here too.
  */
 
 /**
  * The color of the blocks that do something with variables (set, measure),
  * which are in the Code tab. The tab holds control blocks, `use` included, in
- * yellow, and its tab is the yellow.
+ * the Code color, and its tab is marked with that.
  */
-const VARIABLE_COLOR = "#e67e22";
+const VARIABLE_COLOR = BlockColor.Variable;
 
 /**
  * The commands whose color is not their category's, by id: the blocks about
  * variables
  */
-const COLOR_OVERRIDES: Record<string, string> = Object.fromEntries(["set", "measure"].map((id) => [id, VARIABLE_COLOR]));
+const COLOR_OVERRIDES: Record<string, BlockColor> = Object.fromEntries(["set", "measure"].map((id) => [id, VARIABLE_COLOR]));
 
 /** The color of the blocks of each category, which is also its tab's */
-const CATEGORY_COLORS: Record<Category, string> = {
-  code: "#d4a017",
-  shapes: "#2f7fe0",
-  sketch: "#8e44ad",
-  place: "#2fb34a",
-  combine: "#d9363e",
+const CATEGORY_COLORS: Record<Category, BlockColor> = {
+  [Category.Code]: BlockColor.Code,
+  [Category.Shapes]: BlockColor.Shapes,
+  [Category.Sketch]: BlockColor.Sketch,
+  [Category.Place]: BlockColor.Place,
+  [Category.Combine]: BlockColor.Combine,
 };
 
 /**
@@ -69,16 +67,18 @@ function isQuiet(c: CommandEntry, p: Param): boolean {
 }
 
 /**
- * The blocks that change what is inside them (`modifier`): disabled, they do
- * nothing, and the shapes inside pass through (joined, as a union would).
+ * The blocks that change what is inside them, or cut or keep parts of it
+ * (`modifier`): disabled, they do nothing, and the shapes inside pass through
+ * (joined, as a union would). A subtract that is switched off shows the cutters
+ * too, and an intersect that is switched off shows all of its shapes.
  */
-const MODIFIERS = ["transform", "mirror", "round", "fillet", "chamfer", "shell", "lineUp", "placeAgainst"];
+const MODIFIERS = ["transform", "mirror", "round", "fillet", "chamfer", "shell", "lineUp", "placeAgainst", "subtract", "intersect"];
 
 /**
  * A table entry made into a command: its color filled in (the category's,
- * unless `COLOR_OVERRIDES` names the entry), its quiet fields marked, its `make`
- * wrapped if it is a modifier or made from its `sketch`. The entry is not
- * changed.
+ * unless `COLOR_OVERRIDES` names the entry), its quiet fields marked, its
+ * `make` wrapped if it is a modifier or made from its `sketch`. The entry is
+ * not changed.
  */
 function finished(c: CommandEntry): CommandDef {
   let make = c.make;
@@ -166,6 +166,7 @@ function inOrder(entries: readonly CommandEntry[]): CommandEntry[] {
 export const COMMANDS: readonly CommandDef[] = inOrder([...codeEntries, ...shapesEntries, ...sketchEntries, ...placeEntries, ...combineEntries]).map(finished);
 registerCommands(COMMANDS);
 
-export { blankBlock, blockWith, commandById };
+export { CATEGORY_COLORS, blankBlock, blockWith, commandById };
 export { FLAT_SHAPES, MAX_BUILT_BLOCKS, POINT_HOLDERS, POINT_LIST_FLOW, SHAPES, canDisable, canHide } from "./types";
+export { BlockColor } from "./types";
 export type { CommandDef, CommandEntry } from "./types";

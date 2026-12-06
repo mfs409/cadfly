@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, type Swing, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
@@ -20,10 +20,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * deliberately wrong versions, which must be caught.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The examples by id */
 // the file also holds the C-shaped socket, which has its own tests (it has a slot, no six flaps)
@@ -87,7 +84,7 @@ function pieces(solid: Solid): number {
   return new Set(parent.map((_, i) => find(i))).size;
 }
 
-/** The solid moved straight up by some millimetres */
+/** The solid moved straight up by some millimeters */
 const lifted = (s: Solid, by: number): Solid => k.place(s, { position: [0, 0, by] });
 
 /**
@@ -111,19 +108,19 @@ function cavityRadius(socket: Solid, z: number): number {
  * through the socket's bottom, as far as the ball's middle, without touching
  * it (found by halving).
  */
-function openingRadius(socket: Solid, centreZ: number): number {
+function openingRadius(socket: Solid, centerZ: number): number {
   const bottom = socket.bounds().min[2];
   let [lo, hi] = [0.5, 20];
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
-    const rod = k.place(k.cylinder(mid, mid, centreZ - bottom + 5, 96), { position: [0, 0, (bottom - 5 + centreZ) / 2] });
+    const rod = k.place(k.cylinder(mid, mid, centerZ - bottom + 5, 96), { position: [0, 0, (bottom - 5 + centerZ) / 2] });
     if (overlapVolume(k, socket, rod) > OVERLAP_VOLUME) hi = mid;
     else lo = mid;
   }
   return lo;
 }
 
-/** The apart values (mm) at which the ball and socket overlap as the socket is lifted off in steps of half a millimetre */
+/** The apart values (mm) at which the ball and socket overlap as the socket is lifted off in steps of half a millimeter */
 function lockedAt(stud: Solid, socket: Solid): number[] {
   const at: number[] = [];
   for (let a = 0; a <= 30; a += 0.5) if (overlapVolume(k, stud, lifted(socket, a)) > OVERLAP_VOLUME) at.push(a);
@@ -135,9 +132,9 @@ function lockedAt(stud: Solid, socket: Solid): number[] {
  * about the line along `axis` through the ball's middle overlaps the other, or
  * none up to 60 degrees.
  */
-function stopAngle(still: Solid, moving: Solid, axis: TurnAxis, centreZ: number, sign: 1 | -1): number | undefined {
+function stopAngle(still: Solid, moving: Solid, axis: TurnAxis, centerZ: number, sign: 1 | -1): number | undefined {
   for (let a = 0; a <= 60; a += 0.5) {
-    if (overlapVolume(k, still, turnAbout(k, moving, { axis, through: [0, 0, centreZ] }, sign * a)) > OVERLAP_VOLUME) return a;
+    if (overlapVolume(k, still, turnAbout(k, moving, { axis, through: [0, 0, centerZ] }, sign * a)) > OVERLAP_VOLUME) return a;
   }
   return undefined;
 }
@@ -211,7 +208,7 @@ describe("both joints", () => {
     }
   });
 
-  test("the ball is centred in the cavity, with the gap the example asks for all round", () => {
+  test("the ball is centered in the cavity, with the gap the example asks for all round", () => {
     for (const [id, ball, gap] of [["ball-stud-mount", 7, 0.3], ["ball-stud-mount", 6, 0.5], ["limited-ball-joint", 8, 0.3], ["limited-ball-joint", 9, 0.2]] as const) {
       const r = build(id, { ball_r: String(ball), gap: String(gap) });
       const stud = part(r, "stud_part");
@@ -349,7 +346,7 @@ describe("ball stud mount", () => {
     const opening = ball * 0.88;
     const rim = Math.sqrt(cavity ** 2 - opening ** 2);
     expect(bounds.min[2]).toBeCloseTo(MIDDLE - rim - 1, 3);
-    // the ring of wall with the cavity and six slits taken out, and a plate with four holes added on top (which also covers the top half millimetre of the wall)
+    // the ring of wall with the cavity and six slits taken out, and a plate with four holes added on top (which also covers the top half millimeter of the wall)
     const wall = socketVolume(cavity + 2, cavity, opening, 60, 1, 6, 7);
     const slab = width * width * (plate + 0.5) - 4 * Math.PI * 1.6 ** 2 * (plate + 0.5) - Math.PI * (cavity + 2) ** 2 * 0.5;
     expect(socket.volume()).toBeGreaterThan((wall + slab) * 0.97);
@@ -390,7 +387,7 @@ describe("ball stud mount", () => {
       // the same solid: it overlaps itself over almost all of its volume
       expect(overlapVolume(k, turned, expected)).toBeGreaterThan(socket.volume() * 0.995);
       expect(turned.volume()).toBeCloseTo(socket.volume(), 1);
-      // and the cavity is still centred on the ball
+      // and the cavity is still centered on the ball
       const middle = k.place(k.sphere(7.3 - 0.1), { position: [0, 0, MIDDLE] });
       expect(overlapVolume(k, turned, middle)).toBeLessThanOrEqual(OVERLAP_VOLUME);
     }

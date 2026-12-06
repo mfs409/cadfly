@@ -1,7 +1,7 @@
 import type { ListPoint } from "../../language/program";
 import type { CommandDef } from "../../language/commands";
 import type { Block, Param, Point } from "../../language/types";
-import type { ModeSpec } from "../modes";
+import type { ModeSpec } from "../../language/modes";
 
 /**
  * The shapes of what the layout works out: rectangles, the sizes it is made
@@ -87,7 +87,30 @@ export function metricsForTouch(minTouch: number): Metrics {
 }
 
 /** What kind of thing a part of a block's header is */
-export type PartKind = "word" | "label" | "field" | "flag" | "caption" | "fold" | "power" | "eye" | "info" | "number" | "button";
+export enum PartKind {
+  /** The block's name, such as "box". */
+  Word = "word",
+  /** A word before a field. */
+  Label = "label",
+  /** A field to edit. */
+  Field = "field",
+  /** A tick to turn over. */
+  Flag = "flag",
+  /** The line above the block that labels it. */
+  Caption = "caption",
+  /** The button that folds the block. */
+  Fold = "fold",
+  /** The power switch. */
+  Power = "power",
+  /** The eye. */
+  Eye = "eye",
+  /** The "?" of a block that reports on what is inside it. */
+  Info = "info",
+  /** A vertex's number. */
+  Number = "number",
+  /** A block's own button. */
+  Button = "button",
+}
 
 /** One thing in a block's header: a word, a field, a button, and so on */
 export interface Part {
@@ -120,8 +143,6 @@ export interface BlockLayout {
   block: Block;
   /** The command the block is an instance of */
   def: CommandDef;
-  /** How many blocks it is inside of: 0 at the top of the program */
-  depth: number;
   /** The header: one rectangle per row (a long header wraps onto more rows) */
   rows: Rect[];
   /** The words, fields and buttons of the header, in drawing order */
@@ -168,18 +189,15 @@ interface ScriptLayoutBase {
   /** The +/- button, at the left of the header (a script of several blocks) */
   button?: Rect;
   /**
-   * What the header says: the script's name and inputs ("bracket(w, h)"),
-   * "global" for a global script, and "3 blocks", or "2 more" when the rest is
-   * folded away. (When the name and inputs are chips, they are shown by those,
-   * and the text of `text` is only the count.)
+   * The plain text drawn in the header, and where. It is what the header says:
+   * the script's name and inputs ("bracket(w, h)"), "global" for a global
+   * script, and "3 blocks", or "2 more" when the rest is folded away. When the
+   * name and inputs are chips, they are shown by those, and the text is only
+   * the count.
    */
-  label: string;
-  /** The plain text drawn in the header, and where: `label`, or only the count if the name has chips */
   text: { rect: Rect; text: string };
   /** Is the script folded, so that only its first block shows */
   collapsed: boolean;
-  /** How many blocks the script has */
-  count: number;
   /**
    * A folded script: the thin strip under its first block that stands for the
    * others
@@ -187,9 +205,18 @@ interface ScriptLayoutBase {
   strip?: Rect;
 }
 
+/** The kinds of script header */
+export enum ScriptHeaderKind {
+  /** Only text: "build", "global", or a name with its inputs. */
+  Plain = "plain",
+  /** A name and inputs that are chips to edit, and a button to remove the script. */
+  Editable = "editable",
+}
+
 /** A header that is only text: "build", "global", or a name with its inputs */
 export interface PlainScriptLayout extends ScriptLayoutBase {
-  kind: "plain";
+  /** Which kind of header this is. */
+  kind: ScriptHeaderKind.Plain;
 }
 
 /**
@@ -198,7 +225,8 @@ export interface PlainScriptLayout extends ScriptLayoutBase {
  * remove the script.
  */
 export interface EditableScriptLayout extends ScriptLayoutBase {
-  kind: "editable";
+  /** Which kind of header this is. */
+  kind: ScriptHeaderKind.Editable;
   /** The chip with the script's name, to tap and rename it */
   nameChip: { rect: Rect; text: string };
   /** The chip with the script's inputs, "(w, h)" or "( )" */

@@ -8,7 +8,7 @@ import { parseProject, serializeProject } from "../language/format";
 import { createEmptyProgram, isBlank } from "../language/program";
 import type { Program } from "../language/types";
 import { unsavedChanges, contentText } from "../unsaved";
-import { FilePersister, IndexedDbStore } from "../ui/fileStore";
+import { FilePersister, IndexedDbStore } from "./fileStore";
 import { readStored, writeStored } from "../ui/storage";
 
 /**
@@ -24,6 +24,9 @@ import { readStored, writeStored } from "../ui/storage";
 const STORAGE_KEY = "cadfly.program";
 /** Where an older version kept the project's STL files, as one piece of text: they now go in IndexedDB, and this is read once and cleared */
 const OLD_FILES_KEY = "cadfly.files";
+
+/** Where a saved program that could not be read is kept, so that the next change does not write over it. */
+const UNREADABLE_KEY = "cadfly.program.unreadable";
 
 /** What the project needs from the page it is in. */
 export interface ProjectHost {
@@ -205,11 +208,19 @@ export class Project {
   /** Bring back the last program and its files, then open the project the address names, if any. */
   start() {
     // The blocks come back at once. They are read apart from the files: a file that cannot be read must not lose the blocks.
-    try {
-      const savedProgram = readStored(STORAGE_KEY);
-      if (savedProgram) this.blocks = parseProject(savedProgram).program;
-    } catch {
-      // nothing saved, or it cannot be read: start empty
+    const savedProgram = readStored(STORAGE_KEY);
+    if (savedProgram) {
+      try {
+        this.blocks = parseProject(savedProgram).program;
+      } catch {
+        // it cannot be read: start empty, but keep it, since the next change would write over it
+        const kept = writeStored(UNREADABLE_KEY, savedProgram);
+        this.host.notify(
+          kept
+            ? "The blocks saved in this browser could not be read, so you are starting empty. The old text is kept in this browser's storage in case it can be recovered."
+            : "The blocks saved in this browser could not be read, so you are starting empty, and the old text could not be kept.",
+        );
+      }
     }
     this.host.redraw();
     /**

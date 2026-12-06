@@ -1,17 +1,13 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
-import { formatBlocks, parseBlocks } from "../src/cadfly/assistant/blocktext";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { parseBlocks } from "../src/cadfly/assistant/blocktext";
+import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/language/run";
 import { box } from "./helpers/blocks";
 
 /** The text block and the fonts it uses. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const run = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
 const vol = (text: string) => run(text).combined!.volume();
@@ -59,7 +55,7 @@ describe("text", () => {
       const r = run(`extrude height=2\n  text text=HELLO font=${font} u=5 v=3 size=10`);
       expect(r.problem, font).toBeUndefined();
       const b = r.combined!.bounds();
-      // centred on (5, 3): the same distance out each way sideways, and a capital's middle at v
+      // centered on (5, 3): the same distance out each way sideways, and a capital's middle at v
       expect((b.min[0] + b.max[0]) / 2, font).toBeCloseTo(5, 1);
       expect(b.min[1], font).toBeGreaterThan(3 - 5.4); // a round letter dips a little under the baseline
       expect(b.max[1] - 3, font).toBeGreaterThan(4.9); // H is exactly size tall (half above the middle); the round O may pass it a little
@@ -77,9 +73,8 @@ describe("text", () => {
     expect(plate("hole")).toBeLessThan(30 * 30 * 3);
     expect(plate("hole")).toBeGreaterThan(30 * 30 * 3 - 20 * 20 * 3);
   });
-  test("text can be written without saying text=, and round-trips as block text", () => {
+  test("text can be written without saying text=", () => {
     const parsed = parseBlocks('extrude\n  text "HI THERE" size=9');
     expect(parsed[0].inner![0].args).toEqual({ text: "HI THERE", size: "9" });
-    expect(parseBlocks(formatBlocks(parsed))).toEqual(parsed);
   });
 });

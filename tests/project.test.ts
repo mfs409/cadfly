@@ -224,11 +224,22 @@ describe("what is kept between visits", () => {
     expect(second.program()).toEqual(boxOf("42"));
   });
 
-  test("blocks that cannot be read are left behind, and the project starts empty", () => {
+  test("blocks that cannot be read start the project empty, are kept apart, and the person is told", () => {
     stored.set("cadfly.program", "{ not a project");
-    const project = new Project(makeHost());
+    const host = makeHost();
+    const project = new Project(host);
     project.start();
     expect(project.program()).toEqual(createEmptyProgram());
+    expect(stored.get("cadfly.program.unreadable")).toBe("{ not a project");
+    expect(host.notify).toHaveBeenCalledTimes(1);
+  });
+
+  test("blocks that can be read are not copied aside, and nothing is said", () => {
+    stored.set("cadfly.program", serializeProject(boxOf("1")));
+    const host = makeHost();
+    new Project(host).start();
+    expect(stored.has("cadfly.program.unreadable")).toBe(false);
+    expect(host.notify).not.toHaveBeenCalled();
   });
 
   test("a browser that will not keep the blocks is told once, and forgets the older blocks", () => {

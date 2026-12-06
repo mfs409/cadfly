@@ -1,6 +1,6 @@
 import { BUILD, type Script } from "../../language/types";
-import type { LayoutOptions, Metrics, Rect, ScriptLayout } from "./types";
-import { allowsScripts } from "../modes";
+import { type LayoutOptions, type Metrics, type Rect, ScriptHeaderKind, type ScriptLayout } from "./types";
+import { allowsScripts } from "../../language/modes";
 
 /**
  * The line above a script: where its +/- button, name, chips, count and remove
@@ -65,7 +65,7 @@ export function layoutScriptHeader(script: Script, several: boolean, folded: boo
     blocksAt: { x: x - opts.x, y: y - opts.y },
   };
   const buttonRect: { button?: Rect } = button ? { button: { x: x, y: chipY, w: m.foldW, h: chipH } } : {};
-  const tail = { collapsed: folded, count: script.blocks.length };
+  const tail = { collapsed: folded };
   if (editable) {
     let cx = x + left;
     /** A chip as wide as its text, with room at either side, at the current x. */
@@ -82,10 +82,10 @@ export function layoutScriptHeader(script: Script, several: boolean, folded: boo
     const remove = { x: cx, y: chipY, w: m.foldW, h: chipH };
     cx += m.foldW;
     const header = { x, y: top, w: cx - x + m.padX, h: m.scriptHeaderH };
-    return { kind: "editable", ...common, header, ...buttonRect, label, text, nameChip, inputsChip, remove, ...tail };
+    return { kind: ScriptHeaderKind.Editable, ...common, header, ...buttonRect, text, nameChip, inputsChip, remove, ...tail };
   }
   const header = { x, y: top, w: left + opts.measure(label) + 2 * m.padX, h: m.scriptHeaderH };
   const textLeft = button ? m.foldW + 0.08 : 0;
   const text = { rect: { x: x + textLeft, y: top, w: header.w - textLeft, h: m.scriptHeaderH }, text: label };
-  return { kind: "plain", ...common, header, ...buttonRect, label, text, ...tail };
+  return { kind: ScriptHeaderKind.Plain, ...common, header, ...buttonRect, text, ...tail };
 }

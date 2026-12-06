@@ -196,7 +196,7 @@ export const WORKED_EXAMPLES: WorkedExample[] = [
   {
     // the counter i starts at 0 and goes up by one each time round
     program: [],
-    user: "a row of 6 cylinders, radius 3 and height 10, with their centres 12 apart along x",
+    user: "a row of 6 cylinders, radius 3 and height 10, with their centers 12 apart along x",
     ops: [append('repeat times=6 counter=i\n  cylinder name=post r=3 h=10 x="i * 12"')],
     reply: "Made a row of 6 cylinders, 12 apart along x.",
   },
@@ -207,7 +207,7 @@ export const WORKED_EXAMPLES: WorkedExample[] = [
     reply: "Made a right triangle with legs 20 and 10, 8 high.",
   },
   {
-    // a script (a function) is made once and used four times
+    // a script is made once and used four times
     program: [],
     user: "a table: a top 100 by 60 and 5 thick on four legs, 5 by 5 and 40 tall",
     ops: [

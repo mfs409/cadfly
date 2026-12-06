@@ -1,16 +1,15 @@
 import Ajv from "ajv";
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { ScriptedBackend } from "./helpers/scripted";
 import { GEMINI_BUDGET } from "../src/cadfly/assistant/gemini";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { DEFAULT_BUDGET, buildMessages, estimateTokens, programView, systemPrompt } from "../src/cadfly/assistant/prompt";
 import { answerSchema } from "../src/cadfly/assistant/schema";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { COMMANDS } from "../src/cadfly/language/commands";
 import { allBlocks, createEmptyProgram } from "../src/cadfly/language/program";
-import { modeByName } from "../src/cadfly/ui/modes";
+import { modeByName } from "../src/cadfly/language/modes";
 import { runProgram } from "../src/cadfly/language/run";
 import { oneScript } from "./helpers/script-helpers";
 import { blk } from "./helpers/blocks";
@@ -21,10 +20,7 @@ import type { Block, Program } from "../src/cadfly/language/types";
  * window.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 
 describe("the instructions", () => {

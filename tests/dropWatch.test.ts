@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type DropHost, watchDrops } from "../src/cadfly/app/dropFile";
+import { themeCss } from "./helpers/theme";
 
 /*
  * What the page does while files are dragged over it and dropped on it: a
@@ -54,7 +55,9 @@ describe("the message while a file is dragged over the page", () => {
 
   test("it lets pointer events through, so it never changes what is under the drag", () => {
     document.dispatchEvent(drag("dragenter", [file("a.cadfly")]));
-    expect((cue() as HTMLElement).style.pointerEvents).toBe("none");
+    expect((cue() as HTMLElement).className).toBe("drop-cue");
+    const rule = /\.drop-cue\s*\{([^}]*)\}/.exec(themeCss);
+    expect(rule?.[1]).toMatch(/pointer-events:\s*none/);
   });
 
   test("it stays while the drag crosses from one element to another, and goes only when the drag has left them all", () => {

@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
@@ -21,10 +21,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * caught.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The ball's radius, the neck's radius, the wall, the gaps of the four sockets and the step between them, as the example sets them */
 const [BALL, NECK, WALL, STEP] = [6, 2, 2, 0.1];
@@ -120,14 +117,14 @@ function pieces(solid: Solid): Solid[] {
 }
 
 /**
- * The radius of the biggest ball, with its middle at `centre`, that fits in the
+ * The radius of the biggest ball, with its middle at `center`, that fits in the
  * cavity of a socket without touching it (found by halving).
  */
-function cavityRadius(socket: Solid, centre: [number, number, number]): number {
+function cavityRadius(socket: Solid, center: [number, number, number]): number {
   let [lo, hi] = [1, 20];
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
-    if (overlapVolume(k, socket, k.place(k.sphere(mid), { position: centre })) > OVERLAP_VOLUME) hi = mid;
+    if (overlapVolume(k, socket, k.place(k.sphere(mid), { position: center })) > OVERLAP_VOLUME) hi = mid;
     else lo = mid;
   }
   return lo;
@@ -138,12 +135,12 @@ function cavityRadius(socket: Solid, centre: [number, number, number]): number {
  * from the ball's middle through the top of the socket without touching it
  * (found by halving).
  */
-function openingRadius(socket: Solid, centreZ: number): number {
+function openingRadius(socket: Solid, centerZ: number): number {
   const top = socket.bounds().max[2];
   let [lo, hi] = [0.5, 20];
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
-    const rod = k.place(k.cylinder(mid, mid, top + 5 - centreZ, 96), { position: [0, 0, (centreZ + top + 5) / 2] });
+    const rod = k.place(k.cylinder(mid, mid, top + 5 - centerZ, 96), { position: [0, 0, (centerZ + top + 5) / 2] });
     if (overlapVolume(k, socket, rod) > OVERLAP_VOLUME) hi = mid;
     else lo = mid;
   }
@@ -163,17 +160,17 @@ function leanLimit(neck: number, opening: number, cavity: number): number {
 }
 
 /** The ball's middle in a joint: its lowest point is a radius below it */
-const centreOf = (ball: Solid, radius = BALL): number => ball.bounds().min[2] + radius;
+const centerOf = (ball: Solid, radius = BALL): number => ball.bounds().min[2] + radius;
 
 /** The first whole angle at which the ball part, turned about the line along `axis` through the ball's middle, overlaps the socket (none up to 60) */
-function stopAngle(ball: Solid, socket: Solid, axis: TurnAxis, sign: 1 | -1, centre: number): number | undefined {
+function stopAngle(ball: Solid, socket: Solid, axis: TurnAxis, sign: 1 | -1, center: number): number | undefined {
   for (let a = 0; a <= 60; a++) {
-    if (overlapVolume(k, socket, turnAbout(k, ball, { axis, through: [0, 0, centre] }, sign * a)) > OVERLAP_VOLUME) return a;
+    if (overlapVolume(k, socket, turnAbout(k, ball, { axis, through: [0, 0, center] }, sign * a)) > OVERLAP_VOLUME) return a;
   }
   return undefined;
 }
 
-/** The heights (mm above the seat) at which the ball part, lifted off in whole millimetres from far above, overlaps the socket */
+/** The heights (mm above the seat) at which the ball part, lifted off in whole millimeters from far above, overlaps the socket */
 function blockedAt(sizes: Parameters<typeof jointProgram>[0] = {}): number[] {
   const { ball, socket } = joint(sizes);
   const at: number[] = [];
@@ -249,37 +246,37 @@ describe("ball and socket", () => {
 
   test("the socket is held on: its opening is narrower than the ball, and the ball is a gap from the cavity all round", () => {
     const { ball, socket } = joint();
-    const centre = centreOf(ball);
-    const opening = openingRadius(socket, centre);
+    const center = centerOf(ball);
+    const opening = openingRadius(socket, center);
     expect(opening).toBeLessThan(BALL * 0.95);
     expect(opening).toBeGreaterThan(NECK);
-    // so the rim has to bend open by under a millimetre to let the ball in
+    // so the rim has to bend open by under a millimeter to let the ball in
     expect(BALL - opening).toBeGreaterThan(0.3);
     expect(BALL - opening).toBeLessThan(1);
-    expect(cavityRadius(socket, [0, 0, centre]) - BALL).toBeCloseTo(0.3, 1);
-    // the cavity is centred on the ball: a ball a little smaller than the cavity fits at the ball's middle and not off to one side
-    expect(overlapVolume(k, socket, k.place(k.sphere(BALL + 0.3 - 0.05), { position: [0, 0, centre] }))).toBeLessThanOrEqual(OVERLAP_VOLUME);
-    expect(overlapVolume(k, socket, k.place(k.sphere(BALL + 0.3 - 0.05), { position: [0.2, 0, centre] }))).toBeGreaterThan(OVERLAP_VOLUME);
+    expect(cavityRadius(socket, [0, 0, center]) - BALL).toBeCloseTo(0.3, 1);
+    // the cavity is centered on the ball: a ball a little smaller than the cavity fits at the ball's middle and not off to one side
+    expect(overlapVolume(k, socket, k.place(k.sphere(BALL + 0.3 - 0.05), { position: [0, 0, center] }))).toBeLessThanOrEqual(OVERLAP_VOLUME);
+    expect(overlapVolume(k, socket, k.place(k.sphere(BALL + 0.3 - 0.05), { position: [0.2, 0, center] }))).toBeGreaterThan(OVERLAP_VOLUME);
   });
 
   test("at rest the ball cannot be lifted out: the rim is in its way", () => {
     expect(blockedAt().length).toBeGreaterThan(3);
   });
 
-  test("the socket has six slits about a millimetre wide, none in the planes the neck leans in", () => {
+  test("the socket has six slits about a millimeter wide, none in the planes the neck leans in", () => {
     const { ball, socket } = joint();
-    const centre = centreOf(ball);
+    const center = centerOf(ball);
     // a tiny cube in the middle of the wall, round the socket in steps of 2 degrees: the angles where it meets nothing are the slits
     const radius = BALL + 0.3 + WALL / 2;
     const free: number[] = [];
     for (let deg = 0; deg < 360; deg += 2) {
       const [x, y] = [radius * Math.cos((deg * Math.PI) / 180), radius * Math.sin((deg * Math.PI) / 180)];
-      if (overlapVolume(k, socket, k.place(k.box(0.2, 0.2, 0.2), { position: [x, y, centre] })) <= OVERLAP_VOLUME) free.push(deg);
+      if (overlapVolume(k, socket, k.place(k.box(0.2, 0.2, 0.2), { position: [x, y, center] })) <= OVERLAP_VOLUME) free.push(deg);
     }
     // runs of free angles, joined across 0 degrees
     const runs = free.filter((d, i) => i === 0 || d - free[i - 1] > 2).length;
     expect(runs - (free.includes(0) && free.includes(358) ? 1 : 0)).toBe(6);
-    // each run is about a millimetre wide at that radius (1 mm is 7.9 degrees), and none is at 0, 90, 180 or 270 degrees
+    // each run is about a millimeter wide at that radius (1 mm is 7.9 degrees), and none is at 0, 90, 180 or 270 degrees
     expect(free.length * 2).toBeGreaterThan(6 * 4);
     expect(free.length * 2).toBeLessThan(6 * 12);
     for (const a of [0, 90, 180, 270]) expect(free.includes(a)).toBe(false);
@@ -287,14 +284,14 @@ describe("ball and socket", () => {
 
   test("the slits run from the top to below the ball's middle, so the flaps are long, and a flap bent open is stretched by under 3 percent", () => {
     const { ball, socket } = joint();
-    const centre = centreOf(ball);
+    const center = centerOf(ball);
     // at a slit's angle (15 degrees), a thin probe in the middle of the wall meets nothing from the top down to 5 mm below the middle, and meets the body below
     const probe = (z: number) => k.place(k.box(0.5, 0.5, 0.2), { position: [(BALL + 0.3 + WALL / 2) * Math.cos(Math.PI / 12), (BALL + 0.3 + WALL / 2) * Math.sin(Math.PI / 12), z] });
-    for (const dz of [3, 0, -3, -5]) expect(overlapVolume(k, socket, probe(centre + dz))).toBeLessThanOrEqual(OVERLAP_VOLUME);
-    expect(overlapVolume(k, socket, probe(centre - 7))).toBeGreaterThan(OVERLAP_VOLUME);
+    for (const dz of [3, 0, -3, -5]) expect(overlapVolume(k, socket, probe(center + dz))).toBeLessThanOrEqual(OVERLAP_VOLUME);
+    expect(overlapVolume(k, socket, probe(center - 7))).toBeGreaterThan(OVERLAP_VOLUME);
     // a flap is as long as from the foot of the slits (6 below the middle) to the rim, and bent by what the ball needs: 1.5 * t * delta / L^2
-    const opening = openingRadius(socket, centre);
-    const rim = Math.sqrt(cavityRadius(socket, [0, 0, centre]) ** 2 - opening ** 2);
+    const opening = openingRadius(socket, center);
+    const rim = Math.sqrt(cavityRadius(socket, [0, 0, center]) ** 2 - opening ** 2);
     const length = 6 + rim;
     const delta = BALL - opening + 0.1;
     const strain = (1.5 * WALL * delta) / (length * length);
@@ -304,16 +301,16 @@ describe("ball and socket", () => {
 
   test("the neck leans freely to 35 degrees about x and y, either way, and the angle it stops at is what the rim's measured sizes say", () => {
     const { ball, socket } = joint();
-    const centre = centreOf(ball);
+    const center = centerOf(ball);
     for (const axis of [TurnAxis.X, TurnAxis.Y]) {
-      const steps = sweepOverlap(k, [socket], ball, { axis, through: [0, 0, centre] }, -35, 35);
+      const steps = sweepOverlap(k, [socket], ball, { axis, through: [0, 0, center] }, -35, 35);
       expect(steps.filter((s) => s.overlap > 0)).toEqual([]);
     }
-    const expected = leanLimit(NECK, openingRadius(socket, centre), cavityRadius(socket, [0, 0, centre]));
+    const expected = leanLimit(NECK, openingRadius(socket, center), cavityRadius(socket, [0, 0, center]));
     expect(expected).toBeGreaterThan(35);
     for (const axis of [TurnAxis.X, TurnAxis.Y]) {
       for (const sign of [1, -1] as const) {
-        const stop = stopAngle(ball, socket, axis, sign, centre)!;
+        const stop = stopAngle(ball, socket, axis, sign, center)!;
         expect(Math.abs(stop - expected)).toBeLessThan(3);
       }
     }
@@ -321,14 +318,14 @@ describe("ball and socket", () => {
 
   test("the opening is a wide cone, so the neck never touches the socket's top edge, even tilted well past the rim's stop", () => {
     const { ball, socket } = joint();
-    const centre = centreOf(ball);
+    const center = centerOf(ball);
     // a thin slice of the socket near its top face: the neck, which has stopped at the rim, is nowhere near it
     const top = socket.bounds().max[2];
     const topRing = k.place(k.cylinder(15, 15, 0.3, 64), { position: [0, 0, top - 0.3] });
     const edge = k.intersect(socket, topRing);
-    for (const a of [20, 30, 36]) expect(overlapVolume(k, edge, turnAbout(k, ball, { axis: TurnAxis.Y, through: [0, 0, centre] }, a))).toBeLessThanOrEqual(OVERLAP_VOLUME);
+    for (const a of [20, 30, 36]) expect(overlapVolume(k, edge, turnAbout(k, ball, { axis: TurnAxis.Y, through: [0, 0, center] }, a))).toBeLessThanOrEqual(OVERLAP_VOLUME);
     // the top face is where the opening is widest: wider than the ball's neck by a lot, and the cavity's rim is much lower
-    expect(top - centre).toBeLessThan(BALL + 0.3 + WALL);
+    expect(top - center).toBeLessThan(BALL + 0.3 + WALL);
   });
 });
 
@@ -339,10 +336,10 @@ describe("wrong designs are caught", () => {
 
   test("a neck that is too thick is caught: it meets the rim long before 35 degrees", () => {
     const { ball, socket } = joint({ neck_r: 4.5 });
-    const centre = centreOf(ball);
-    const steps = sweepOverlap(k, [socket], ball, { axis: TurnAxis.Y, through: [0, 0, centre] }, -35, 35);
+    const center = centerOf(ball);
+    const steps = sweepOverlap(k, [socket], ball, { axis: TurnAxis.Y, through: [0, 0, center] }, -35, 35);
     expect(steps.filter((s) => s.overlap > 0).length).toBeGreaterThan(10);
-    expect(stopAngle(ball, socket, TurnAxis.Y, 1, centre)!).toBeLessThan(25);
+    expect(stopAngle(ball, socket, TurnAxis.Y, 1, center)!).toBeLessThan(25);
   });
 
   test("a ball bigger than the socket is caught: the parts overlap even when pushed together", () => {

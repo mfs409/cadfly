@@ -1,5 +1,5 @@
 import { COMMANDS, type CommandDef, FLAT_SHAPES, POINT_HOLDERS, SHAPES, commandById } from "../language/commands";
-import { type ModeSpec, allowsScripts, offers } from "../ui/modes";
+import { type ModeSpec, allowsScripts, offers } from "../language/modes";
 import { allBlocks, findBuildIndex, isBlank } from "../language/program";
 import type { StlFileInfo } from "../language/files";
 import type { Block, Problem, Program } from "../language/types";
@@ -15,9 +15,14 @@ import { applyOps } from "./ops";
  * model has. Nothing here sends the messages anywhere.
  */
 
-/** One exchange, kept so "make it bigger" can mean something. `assistant` is the model's own reply, as compact JSON. */
+/**
+ * One exchange, kept so "make it bigger" can mean something. `assistant` is the
+ * model's own reply, as compact JSON.
+ */
 export interface Turn {
+  /** What the person asked. */
   user: string;
+  /** The model's reply, as compact JSON. */
   assistant: string;
 }
 
@@ -26,12 +31,18 @@ export interface Turn {
  * with it, the conversation, and what the person is offered.
  */
 export interface PromptState {
+  /** The program as it stands. */
   program: Program;
+  /** What is wrong with the program, if anything. */
   problem?: Problem;
+  /** The earlier exchanges, oldest first. */
   history: Turn[];
   /** The STL files the project has, which an import block may name */
   files?: StlFileInfo[];
-  /** Which blocks the person is offered: the model is held to the same blocks. Default: all. */
+  /**
+   * Which blocks the person is offered: the model is held to the same blocks.
+   * Default: all.
+   */
   mode?: ModeSpec;
 }
 
@@ -43,23 +54,40 @@ export interface PromptBudget {
   reply: number;
 }
 
-/** A window this small (the browser models' 4096 tokens) gets the compact instructions */
+/**
+ * A window this small (the browser models' 4096 tokens) gets the compact
+ * instructions
+ */
 const SMALL_WINDOW = 4096;
 
-/** The room used when none is given: the browser models' window, with room kept for a reply. */
+/**
+ * The room used when none is given: the browser models' window, with room kept
+ * for a reply.
+ */
 export const DEFAULT_BUDGET: PromptBudget = { context: SMALL_WINDOW, reply: 700 };
 
-/** How many of the latest exchanges of the conversation the model is shown, room allowing */
+/**
+ * How many of the latest exchanges of the conversation the model is shown, room
+ * allowing
+ */
 const MAX_TURNS_SHOWN = 2;
 
-/** Each message costs a few tokens beyond its words (the chat format's markers) */
+/**
+ * Each message costs a few tokens beyond its words (the chat format's markers)
+ */
 const MESSAGE_OVERHEAD = 12;
-/** A safe guess at how many tokens text takes: code and JSON are denser than prose, so use 3 characters each */
+/**
+ * A safe guess at how many tokens text takes: code and JSON are denser than
+ * prose, so use 3 characters each
+ */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 3);
 
 // ---- the part that never changes: what blocks are and what the model may do ----
 
-/** A field in the list of blocks, with what it takes: `type=a|b|c`, `hole (true/false)`, `w=width` */
+/**
+ * A field in the list of blocks, with what it takes: `type=a|b|c`,
+ * `hole (true/false)`, `w=width`
+ */
 function fieldText(p: CommandDef["params"][number]): string {
   if (p.type.kind === "choice") return `${p.id}=${p.type.options.map((o) => o.value).join("|")}`;
   if (p.type.kind === "flag") return `${p.id} (true/false)`;
@@ -82,8 +110,8 @@ function holdsText(c: CommandDef): string {
 }
 
 /**
- * The line of the list of blocks for one command: its id, where it goes if it is
- * a piece, its fields, a hint, and what it holds.
+ * The line of the list of blocks for one command: its id, where it goes if it
+ * is a piece, its fields, a hint, and what it holds.
  *
  * @param c The command.
  * @param options `compact` for a small window (shorter hints).
@@ -109,7 +137,7 @@ export function systemPrompt(options: { compact?: boolean; mode?: ModeSpec } = {
     `If a request is vague or means nothing for the shapes ("make it look nice"), change nothing: use "ops":[] and ask one short question in "reply". round, chamfer, fillet and shell can fail on a shape with holes or dents, so use them on one only when asked.`,
     "",
     "How programs work:",
-    `- Blocks run from top to bottom. Every value is text; a number may use variables, + - * / % ( ), comparisons (== != < <= > >=), and/or/not, and sqrt sin cos tan (degrees) abs floor ceil round min max, like "width/4". Sizes are in millimetres.`,
+    `- Blocks run from top to bottom. Every value is text; a number may use variables, + - * / % ( ), comparisons (== != < <= > >=), and/or/not, and sqrt sin cos tan (degrees) abs floor ceil round min max, like "width/4". Sizes are in millimeters.`,
     ...(scripts && !options.compact
       ? [
           `- build is the script that runs by itself. Other scripts run only where a use block names them, and see just their inputs, their own variables and the globals (set blocks kept in scripts of their own).`,
@@ -117,11 +145,11 @@ export function systemPrompt(options: { compact?: boolean; mode?: ModeSpec } = {
         ]
       : []),
     `- A program is a tree. These blocks hold shapes and act on the ones inside them, which are merged: ${offered.filter((c) => c.buildsInner).map((c) => c.id).join(", ")}. The shapes at the top are shown together.`,
-    "- A new shape sits on the ground, centred on the origin (x right, y away, z up). box, cylinder, sphere and import take x y z: where the bottom centre goes (z is how high). A flat shape (rectangle, circle, text) is centred at its u,v. transform (move x y z, turn rx ry rz in degrees, scale sx sy sz) HOLDS what it changes, indented under it.",
+    "- A new shape sits on the ground, centered on the origin (x right, y away, z up). box, cylinder, sphere and import take x y z: where the bottom center goes (z is how high). A flat shape (rectangle, circle, text) is centered at its u,v. transform (move x y z, turn rx ry rz in degrees, scale sx sy sz) HOLDS what it changes, indented under it.",
     "- rectangle, circle, polygon and text make flat shapes; flat shapes can be combined, moved and turned like solids (a piece with hole on is cut out of the pieces beside it, or use subtract). extrude, revolve, loft and sweep hold flat shapes and make solids from them.",
     "- A block's name is an optional label for people: leave it out unless asked. In subtract, place against and align the first shape inside is the base: it stays put, the others are cut from it or moved to it. To stand B on top of A, put both inside one place against block (A first), never next to it.",
     "",
-    "Blocks are written as text, one block per line, like the program you are shown but without ids: the kind, then field=value for each field you set (a value with spaces goes in quotes: x=\"i * 12\"), then the name of each flag that is on (hole; hidden: a shape block that is built but left out of the picture and the export; disabled: a block that changes what is inside it, switched off, so the shapes inside still show as they were). A block inside another is indented two spaces under it.",
+    "Blocks are written as text, one block per line, like the program you are shown but without ids: the kind, then field=value for each field you set (a value with spaces goes in quotes: x=\"i * 12\"), then the name of each flag that is on (hole; hidden: a shape block that is built but left out of the picture and the export; disabled: a block that changes what is inside it, or a subtract or intersect, switched off, so the shapes inside still show as they were). A block inside another is indented two spaces under it.",
     "",
     "Blocks (field=meaning):",
     catalog,
@@ -143,7 +171,10 @@ export function systemPrompt(options: { compact?: boolean; mode?: ModeSpec } = {
 
 // ---- the part that changes with every request: the program, and what was said ----
 
-/** A block on one line, every field shown (but neutral ones like no twist): `b5 circle u=20 v=20 r=5 hole` */
+/**
+ * A block on one line, every field shown (but neutral ones like no twist):
+ * `b5 circle u=20 v=20 r=5 hole`
+ */
 function fullLine(b: Block, depth: number): string {
   const def = commandById(b.kind)!;
   const fields = def.params
@@ -181,7 +212,10 @@ export function programView(program: Program, terseBlocks = 0, maxLines = Infini
   if (!program.length || isBlank(program)) return "(empty)";
   const lines: string[] = [];
   let blocksSoFar = 0;
-  /** Write each block on its own line, then what is inside it, indented one more. */
+  /**
+   * Write each block on its own line, then what is inside it, indented one
+   * more.
+   */
   const walk = (blocks: Block[], depth: number) => {
     for (const b of blocks) {
       lines.push(blocksSoFar++ < terseBlocks ? terseLine(b, depth) : fullLine(b, depth));
@@ -206,17 +240,26 @@ export function programView(program: Program, terseBlocks = 0, maxLines = Infini
   return [`(${hidden} earlier blocks are not shown; they still exist)`, ...lines.slice(hidden)].join("\n");
 }
 
-/** The files an import block may name, in a line: `gear.stl (3,200 triangles, 40 x 40 x 10)` */
+/**
+ * The files an import block may name, in a line:
+ * `gear.stl (3,200 triangles, 40 x 40 x 10)`
+ */
 function filesLine(files: StlFileInfo[]): string {
   /** A size to one decimal place, with thousands separated. */
   const n = (v: number) => (Math.round(v * 10) / 10).toLocaleString("en-US");
   return `Files you can import: ${files.map((f) => `${f.name} (${f.triangles.toLocaleString("en-US")} triangles, ${[f.size.width, f.size.depth, f.size.height].map(n).join(" x ")} mm)`).join(", ")}`;
 }
 
-/** What the last message says: the program as it stands, the request, and what goes with them */
+/**
+ * What the last message says: the program as it stands, the request, and what
+ * goes with them
+ */
 interface StateMessageOptions {
+  /** The program as it stands. */
   program: Program;
+  /** What is wrong with the program, if anything. */
   problem?: Problem;
+  /** What the person asked for. */
   request: string;
   /** How many of the oldest blocks are written in short form. */
   terseBlocks: number;
@@ -238,23 +281,32 @@ function stateMessage({ program, problem, request, terseBlocks, maxLines = Infin
   return lines.join("\n");
 }
 
-/** A rough count of the tokens a message takes, with the chat format's overhead. */
+/**
+ * A rough count of the tokens a message takes, with the chat format's overhead.
+ */
 const cost = (m: ChatMessage) => estimateTokens(m.content) + MESSAGE_OVERHEAD;
 /** The rough token cost of all the messages together. */
 const total = (ms: ChatMessage[]) => ms.reduce((sum, m) => sum + cost(m), 0);
 
 /** The messages for a request, and how they were fitted into the budget. */
 export interface BuiltPrompt {
+  /** The messages to send, in order. */
   messages: ChatMessage[];
   /** An estimate of the tokens the messages take */
   tokens: number;
   /** What had to be left out to fit */
   trimmed: { examples: number; turns: number; terseBlocks: number };
-  /** How many worked examples there were to choose from (those that use only blocks the mode offers) */
+  /**
+   * How many worked examples there were to choose from (those that use only
+   * blocks the mode offers)
+   */
   examplesOffered: number;
 }
 
-/** The worked examples that use only blocks that a mode offers: the model is not shown what it may not do */
+/**
+ * The worked examples that use only blocks that a mode offers: the model is not
+ * shown what it may not do
+ */
 export function examplesFor(mode: ModeSpec | undefined): typeof WORKED_EXAMPLES {
   if (!mode) return WORKED_EXAMPLES;
   return WORKED_EXAMPLES.filter((ex) => {
@@ -298,7 +350,8 @@ function fitProgram(state: PromptState, request: string, allowance: number): { m
  * @param history The conversation so far.
  * @param used Tokens already used by what must go in.
  * @param room All the tokens there is room for.
- * @returns The messages, how many tokens they and the earlier ones take, and how many exchanges were kept.
+ * @returns The messages, how many tokens they and the earlier ones take, and
+ *          how many exchanges were kept.
  */
 function fitTurns(history: Turn[], used: number, room: number): { messages: ChatMessage[]; used: number; kept: number } {
   const messages: ChatMessage[] = [];

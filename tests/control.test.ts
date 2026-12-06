@@ -1,18 +1,14 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
+import { describe, expect, test } from "vitest";
 import { createBlock } from "../src/cadfly/language/edit";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 
 /** The repeat and if/else blocks when a program runs. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 let n = 0;
 
@@ -37,7 +33,7 @@ const names = (r: RunResult) => r.shapes.map((s) => s.name);
 const disc = (r: number) => 0.5 * 64 * r * r * Math.sin((2 * Math.PI) / 64); // the area of the 64-sided circle outline
 
 describe("repeat", () => {
-  const post = () => b("box", { name: "post", w: "2", d: "2", h: "2", z: "-1" }); // centred in z too, so the bounds are easy to read
+  const post = () => b("box", { name: "post", w: "2", d: "2", h: "2", z: "-1" }); // centered in z too, so the bounds are easy to read
 
   test("builds what is inside once for each pass, counting from 0, and merges the results", () => {
     const r = run(b("repeat", { times: "4", counter: "i" }, [b("transform", { x: "i * 10" }, [post()])]));
@@ -193,7 +189,7 @@ describe("if and else", () => {
       ]),
     );
     expect(r.problem).toBeUndefined();
-    // posts at x = 0, 10, ... 50: even ones 20 tall, odd ones 6 tall (every box is centred, so it spans -h/2 to h/2)
+    // posts at x = 0, 10, ... 50: even ones 20 tall, odd ones 6 tall (every box is centered, so it spans -h/2 to h/2)
     close(bounds(r), [-2, -2, -10, 52, 2, 10]);
     expect(vol(r)).toBeCloseTo(3 * 16 * 20 + 3 * 16 * 6);
   });

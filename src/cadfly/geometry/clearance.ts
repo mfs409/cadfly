@@ -3,8 +3,7 @@ import type { Kernel, MeshData, Solid, Vec3 } from "./kernel";
 /**
  * Whether solids get in each other's way: how much two overlap, and how much a
  * solid that turns about a line overlaps one that stays still at each angle of
- * its swing. It knows nothing of blocks, so the same rule decides both when a
- * program's shapes are drawn red and when a joint is tested.
+ * its swing. It knows nothing of blocks.
  */
 
 /**

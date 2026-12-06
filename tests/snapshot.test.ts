@@ -1,16 +1,12 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/language/run";
 import { buffersOf, combinedMesh, snapshotOf } from "../src/cadfly/snapshot";
 
 /** A run as plain data for the page, and the same triangles not being sent twice. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 const snap = (text: string) => snapshotOf(runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program));
 
 describe("a run as plain data, for the page (the engine is in a Web Worker)", () => {

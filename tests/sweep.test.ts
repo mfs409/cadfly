@@ -1,17 +1,13 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { createBlock } from "../src/cadfly/language/edit";
 import { oneScript } from "./helpers/script-helpers";
 import { runProgram } from "../src/cadfly/language/run";
 
 /** Lofts and sweeps. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const run = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
 const vol = (text: string) => run(text).combined!.volume();
@@ -79,7 +75,7 @@ describe("sweep", () => {
   });
   test("a bend keeps the width: an L path of a square bar has about the volume of both legs", () => {
     const text = "sweep\n  rectangle w=2 h=2\n  vertex x=0 y=0 z=0\n  vertex x=0 y=0 z=20\n  vertex x=20 y=0 z=20";
-    // the legs 20 long each, 2 x 2: the mitre adds nothing and takes nothing for a right angle at the centreline
+    // the legs 20 long each, 2 x 2: the miter adds nothing and takes nothing for a right angle at the centerline
     expect(vol(text)).toBeCloseTo(4 * 40, 1);
   });
   test("a path that runs back on itself, or has a repeated point, is explained", () => {

@@ -243,7 +243,7 @@ export const limitedBallJoint: ExampleSpec = {
         set name=tilt value=0
         set name=apart value=0
         # the ball's middle is this high when the post stands up
-        set name=centre value="foot_t + post"
+        set name=center value="foot_t + post"
         # the socket's edge: the cavity (radius ball_r + gap) has its rim at the angle
         # beta from straight down, where beta is max_tilt plus the angle (neck_r /
         # cavity is its sine) that the post's width takes up; the opening is the
@@ -267,7 +267,7 @@ export const limitedBallJoint: ExampleSpec = {
         set name=pitch value="2 * (cavity + wall) + 8"
         # the stud is drawn with the ball's middle at the origin, leaned, and then
         # moved up to where it stands (or, in a row, set down with its foot on the bed)
-        transform ry="tilt * (1 - row)" x="0 - row * pitch" z="centre * (1 - row) + row * (post + foot_t)"
+        transform ry="tilt * (1 - row)" x="0 - row * pitch" z="center * (1 - row) + row * (post + foot_t)"
           use name=stud_part values="ball_r, neck_r, foot_t, post"
         repeat times="1 + 3 * row" counter=copy
           # each socket's gap is gap_step more than the one before (a row starts one
@@ -280,7 +280,7 @@ export const limitedBallJoint: ExampleSpec = {
           set name=here value="cavity + shift"
           set name=opening_here value="opening + here * (sin(max_tilt) * sqrt(1 - neck_r * neck_r / (here * here)) + cos(max_tilt) * neck_r / here) - cavity * (sin(max_tilt) * cos_post + cos(max_tilt) * sin_post)"
           # in a row the socket is turned over so its flat top lies on the bed
-          transform rx="180 * row" x="row * copy * pitch" z="(centre + apart) * (1 - row) + row * (cavity + shift + wall)"
+          transform rx="180 * row" x="row * copy * pitch" z="(center + apart) * (1 - row) + row * (cavity + shift + wall)"
             use name=socket_part values="here, wall, opening_here, slits, slit_w, slit_depth, cone_angle, flex * (1 - row), ball_r, row * (copy + 1)"
       `,
     },
@@ -438,11 +438,11 @@ export const cSocketBallJoint: ExampleSpec = {
         set name=tilt value=0
         set name=slide value=0
         # the ball's middle is this high when the post stands up
-        set name=centre value="foot_t + post"
+        set name=center value="foot_t + post"
         set name=cavity value="ball_r + gap"
         set name=outer value="cavity + wall"
         # the slot's top: the highest the post's edge gets, where it leaves the
-        # socket, when it has leant max_tilt (with half a millimetre to spare)
+        # socket, when it has leant max_tilt (with half a millimeter to spare)
         set name=slot_top value="0 - outer * cos(max_tilt) + neck_r * sin(max_tilt) + 0.5"
         set name=plate_w value="2 * outer + 6"
         # a row to choose the clearance from: with clearances at 1 (and the pose
@@ -456,7 +456,7 @@ export const cSocketBallJoint: ExampleSpec = {
         set name=row value="min(clearances, 1)"
         # how far apart the sockets in a row are
         set name=pitch value="plate_w + 6"
-        transform ry="tilt * (1 - row)" x="0 - row * pitch" z="centre * (1 - row) + row * (post + foot_t)"
+        transform ry="tilt * (1 - row)" x="0 - row * pitch" z="center * (1 - row) + row * (post + foot_t)"
           use name=stud_part values="ball_r, neck_r, foot_t, post"
         repeat times="1 + 3 * row" counter=copy
           # each socket's gap is gap_step more than the one before (a row starts one
@@ -465,7 +465,7 @@ export const cSocketBallJoint: ExampleSpec = {
           # so a socket is the one that its gap alone would make.
           set name=shift value="row * (copy - 1) * gap_step"
           # in a row the socket is turned over so its plate lies on the bed
-          transform rx="180 * row" x="(0 - slide) * (1 - row) + row * copy * pitch" z="centre * (1 - row) + row * (cavity + shift + wall + plate_t)"
+          transform rx="180 * row" x="(0 - slide) * (1 - row) + row * copy * pitch" z="center * (1 - row) + row * (cavity + shift + wall + plate_t)"
             use name=socket_part values="cavity + shift, wall, opening, cone_angle, slot_w, slot_top - shift * cos(max_tilt), hinge, flex * (1 - row), ball_r, plate_t, plate_w + 2 * shift, row * (copy + 1)"
       `,
     },

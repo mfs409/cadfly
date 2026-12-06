@@ -1,7 +1,7 @@
-import { type CommandDef, commandById } from "../language/commands";
+import { commandById } from "../language/commands";
 
 /**
- * Blocks as plain indented text: the way the model is shown the program, and the way it writes new blocks.
+ * Blocks as plain indented text: the way the model writes new blocks.
  *
  *     extrude name=plate height=5
  *       rectangle w=40 h=30
@@ -156,34 +156,3 @@ export function parseBlocks(text: string): NewBlock[] {
 
 /** A field value as it is written: in quotes if it has spaces, commas or quotes, or is empty. */
 export const quote = (v: string) => (/[\s,"]/.test(v) || v === "" ? JSON.stringify(v) : v);
-
-/**
- * One field of a block as it is written: `name=value`, or the bare name of a
- * flag that is on. A flag that is on at first is left out while it is on, and
- * says `name=false` when it is off. An empty string means nothing is written.
- *
- * @param def The block's command, if it is one.
- * @param args The fields the block sets.
- * @param id The field to write.
- */
-function writeField(def: CommandDef | undefined, args: Record<string, string | boolean>, id: string): string {
-  const value = args[id];
-  const onAtFirst = def?.params.find((p) => p.id === id)?.default === true;
-  if (value === true) return onAtFirst ? "" : id;
-  if (value === false && !onAtFirst) return "";
-  return `${id}=${quote(String(value))}`;
-}
-
-/** Write blocks as block text: the fields each block sets (in the order the block shows them), then what is inside, indented */
-export function formatBlocks(blocks: NewBlock[], depth = 0): string {
-  return blocks
-    .map((b) => {
-      const def = commandById(b.kind);
-      const args = b.args ?? {};
-      const ordered = [...(def?.params.map((p) => p.id) ?? []), ...Object.keys(args)];
-      const fields = [...new Set(ordered)].filter((id) => id in args).map((id) => writeField(def, args, id)).filter(Boolean);
-      const line = `${"  ".repeat(depth)}${[b.kind, ...fields, ...(b.hidden ? ["hidden"] : []), ...(b.disabled ? ["disabled"] : [])].join(" ")}`;
-      return b.inner?.length ? `${line}\n${formatBlocks(b.inner, depth + 1)}` : line;
-    })
-    .join("\n");
-}

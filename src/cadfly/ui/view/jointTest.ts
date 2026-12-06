@@ -1,27 +1,30 @@
 import { type Swing, type SwingStep, TurnAxis, turnAxisNamed } from "../../geometry/clearance";
 import type { MeshData, Vec3 } from "../../geometry/kernel";
-import { ACCENT, GOOD_TEXT, INK, INPUT_BG, LINE, MUTED, QUIET_BUTTON, WARNING_TEXT, ERROR_TEXT, el } from "../dom";
+import { Mood } from "../wordlook";
 
 /**
- * Testing a joint, as a look at a design and never a change to it: the panel
- * here lets a person pick the solid that moves and what it moves against (one
- * other solid, or everything else), say what line it turns about and through
- * what angles, and sweep it, to find the angles where it overlaps. A slider
- * then turns the part on screen, red where it overlaps. The program is never
- * touched.
+ * Testing a joint, as a look at a design and never a change to it: the controls
+ * made here let a person pick the solid that moves and what it moves against
+ * (one other solid, or everything else), say what line it turns about and
+ * through what angles, and sweep it, to find the angles where it overlaps. A
+ * slider then turns the part on screen, red where it overlaps. The program is
+ * never touched.
  */
 
-/** A solid showing in the view, as the panel needs it. */
+/** A solid showing in the view, as the test needs it. */
 export interface TestShape {
   /** Its place in the list the view draws, which says which shape to turn */
   index: number;
-  /** What it is called, made different from the other solids' names if they are the same */
+  /**
+   * What it is called, made different from the other solids' names if they are
+   * the same
+   */
   name: string;
   /** Its triangles */
   mesh: MeshData;
 }
 
-/** What the panel asks of the page. */
+/** What the test asks of the page. */
 export interface JointTestHost {
   /**
    * Turn one shape (by its place in the view's list) about a line, drawn red or
@@ -129,7 +132,7 @@ export function testedAgainst(shapes: TestShape[], moving: number, against: stri
 }
 
 /**
- * What the panel's boxes say: the line to turn about and the range of angles,
+ * What the boxes say: the line to turn about and the range of angles,
  * or undefined if they do not say one (a box is empty or not a number, or the
  * last angle is not more than the first).
  *
@@ -145,71 +148,134 @@ export function readSweep(axis: TurnAxis, texts: string[]): { swing: Swing; from
   return { swing: { axis, through: [x, y, z] }, from, to };
 }
 
-/** A number box, in the panel's style */
-function numberBox(value: string, width: number): HTMLInputElement {
-  const box = el("input", `width:${width}px;padding:3px 6px;border:1px solid ${LINE};border-radius:5px;background:${INPUT_BG};color:${INK};font:14px sans-serif`);
-  box.type = "number";
-  box.step = "any";
-  box.value = value;
-  return box;
+/** The joint test as plain data, for a page that draws its own controls */
+export interface JointTestView {
+  /** The solids that can move, with their places in `shapes` as values */
+  shapes: { value: string; label: string }[];
+  /** The value of the solid that moves */
+  mover: string;
+  /** What it can move against */
+  others: { value: string; label: string }[];
+  /** The value of what it moves against */
+  against: string;
+  /** The names of the axes the line can go along */
+  axes: string[];
+  /** The axis the line goes along */
+  axis: string;
+  /**
+   * The boxes for where the line goes through, leaving out the one along the
+   * line: the letter, its place in x, y, z, and what is typed
+   */
+  through: { letter: string; index: number; value: string }[];
+  /** The first and the last angle, as typed */
+  from: string;
+  /** The last angle, as typed. */
+  to: string;
+  /** Can the sweep be run now? */
+  canSweep: boolean;
+  /** Is a sweep running? */
+  running: boolean;
+  /**
+   * The slider that turns the part, once there is a sweep: how far it goes,
+   * where it is, and what it says about that angle
+   */
+  slider: { max: number; at: number; label: string; overlaps: boolean } | undefined;
+  /** What is said under the controls, if anything */
+  status: { text: string; mood: Mood } | undefined;
 }
 
-/** A drop-down list, in the panel's style */
-function dropDown(): HTMLSelectElement {
-  return el("select", `max-width:200px;padding:3px;border:1px solid ${LINE};border-radius:5px;background:${INPUT_BG};color:${INK};font:14px sans-serif`);
-}
-
-/** A small button, in the panel's style */
-function smallButton(label: string, color = QUIET_BUTTON): HTMLButtonElement {
-  return el("button", `padding:3px 12px;border:1px solid #00000030;border-radius:5px;background:${color};color:${INK};cursor:pointer;font:14px sans-serif`, label);
+/** What the test says about the sweep, and in what mood */
+interface Status {
+  /** What is said. */
+  text: string;
+  /** The tone it is said in. */
+  mood: Mood;
 }
 
 /**
- * The joint test panel, hidden until `open`. Its methods use the panel they
- * are called on, so to hand one to code that calls it on its own, wrap it:
+ * Where the line goes through, with the letters of the places: the boxes are in
+ * this order
+ */
+const AXIS_LETTERS = ["x", "y", "z"];
+
+/**
+ * The joint test, which keeps what the controls say: which solid moves and what
+ * it moves against, the line and the range of angles, the sweep, and where the
+ * slider is, and gives it out as plain data. Its methods use the test they are
+ * called on, so to hand one to code that calls it on its own, wrap it:
  * `() => jointTest.close()`.
  */
 export class JointTest {
-  /** The page element to put over the view */
-  readonly element: HTMLElement;
   /** The solids on show now */
   private shapes: TestShape[] = [];
+  /** Is the test open? */
+  private opened = false;
   /** The last sweep, while its part is turned on screen */
   private swept: { steps: SwingStep[]; swing: Swing; index: number } | undefined;
-  /** Which sweep is the latest, so an answer that comes late (after a change) is ignored */
+  /** Where the slider is in the sweep */
+  private at = 0;
+  /**
+   * Which sweep is the latest, so an answer that comes late (after a change) is
+   * ignored
+   */
   private sweepNumber = 0;
-  /** Is the panel open? */
-  private isOpen = false;
+  /** The place, in `shapes`, of the solid that moves */
+  private mover = 0;
+  /** What it moves against: the place of one other solid, or `everything` */
+  private against = "";
+  /** Which way the line goes */
+  private axis: TurnAxis = TurnAxis.X;
+  /** Where the line goes through (x, y, z), as typed */
+  private through = ["0", "0", "0"];
+  /** The first and last angle, as typed */
+  private from = "-90";
+  /** The last angle, as typed. */
+  private to = "90";
+  /** What is said under the controls */
+  private status: Status = { text: "", mood: Mood.Muted };
+  /** Is a sweep running? */
+  private running = false;
 
   /**
-   * Make the panel.
+   * Make the test.
    *
    * @param host What it asks of the page.
+   * @param changed Told when what the test says has changed, so that the page
+   *                shows it again.
    */
-  constructor(private readonly host: JointTestHost) {
-    this.element = el("div", `position:absolute;left:10px;bottom:10px;z-index:6;box-sizing:border-box;width:400px;max-width:calc(100% - 20px);padding:10px 12px;border-radius:8px;background:#1d2a44;border:1px solid #3a4a70;box-shadow:0 4px 14px #0008;color:#d8e2f5;font:14px/1.4 sans-serif;display:none`);
+  constructor(
+    private readonly host: JointTestHost,
+    private readonly changed: () => void,
+  ) {}
+
+  /** Is the test open? */
+  isOpen(): boolean {
+    return this.opened;
   }
 
-  /** Open the panel for these solids (at least two). Does nothing for fewer. */
+  /** Open the test for these solids (at least two). Does nothing for fewer. */
   open(next: TestShape[]) {
     if (next.length < 2) return;
     this.close();
     this.shapes = next;
-    this.isOpen = true;
-    this.draw();
+    this.opened = true;
+    this.mover = 0;
+    this.axis = TurnAxis.X;
+    this.from = "-90";
+    this.to = "90";
+    this.chooseMover(0);
   }
 
-  /** Close the panel, and put everything back where it was */
+  /** Close the test, and put everything back where it was */
   close() {
     this.sweepNumber++;
-    if (this.isOpen) {
+    if (this.opened) {
       this.unturn();
       this.host.showAxis(undefined);
       this.host.fadeExcept(undefined);
     }
-    this.isOpen = false;
-    this.element.style.display = "none";
-    this.element.replaceChildren();
+    this.opened = false;
+    this.running = false;
     this.shapes = [];
   }
 
@@ -219,137 +285,174 @@ export class JointTest {
     this.swept = undefined;
   }
 
-  /** Draw the panel for the solids. */
-  private draw() {
-    const { host, element } = this;
-    element.style.display = "";
-    element.replaceChildren();
-    const title = el("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px");
-    title.appendChild(el("b", "", "Test a joint"));
-    const close = smallButton("×");
-    close.title = "Close, and put the part back";
-    close.onclick = () => this.close();
-    title.appendChild(close);
+  /**
+   * What the other solids are, to move against: each, and everything else when
+   * there are several.
+   */
+  private others(): { value: string; label: string }[] {
+    const each = this.shapes.flatMap((s, i) => (i === this.mover ? [] : [{ value: String(i), label: s.name }]));
+    return this.shapes.length > 2 ? [...each, { value: EVERYTHING_ELSE, label: "everything else" }] : each;
+  }
 
-    const mover = dropDown();
-    this.shapes.forEach((s, i) => mover.appendChild(new Option(s.name, String(i))));
-    const other = dropDown();
-    const axisChoice = dropDown();
-    for (const a of Object.values(TurnAxis)) axisChoice.appendChild(new Option(a, a));
-    const through = [numberBox("0", 64), numberBox("0", 64), numberBox("0", 64)];
-    /** Each "through" box with its letter. The one along the line turns is hidden: it says nothing about where the line is. */
-    const throughLabeled = through.map((b, i) => {
-      const w = el("span", "display:inline-flex;align-items:center;gap:4px");
-      w.append(el("span", `color:${MUTED}`, "xyz"[i]), b);
-      return w;
-    });
-    const showThrough = () => throughLabeled.forEach((w, i) => (w.style.display = i === Object.values(TurnAxis).findIndex((a) => a === axisChoice.value) ? "none" : "inline-flex"));
-    const from = numberBox("-90", 64);
-    const to = numberBox("90", 64);
-    const run = smallButton("Sweep", ACCENT);
-    const result = el("div", `margin-top:6px;color:${MUTED}`);
-    const sliderRow = el("div", "display:none;align-items:center;gap:8px;margin-top:6px");
-    const slider = el("input", `flex:1;accent-color:${ACCENT}`);
-    slider.type = "range";
-    slider.step = "1";
-    const where = el("span", "min-width:130px;text-align:right");
-    sliderRow.append(slider, where);
+  /** What the boxes say, or undefined if they do not say a line and a range. */
+  private reading() {
+    return readSweep(this.axis, [...this.through, this.from, this.to]);
+  }
 
-    /** The place, in the solids, of the one that moves. */
-    const moving = () => Number(mover.value);
-    /** Fill "moves against" with everything but the mover, and everything else. */
-    const fillOther = () => {
-      other.replaceChildren();
-      this.shapes.forEach((s, i) => i !== moving() && other.appendChild(new Option(s.name, String(i))));
-      if (this.shapes.length > 2) other.appendChild(new Option("everything else", EVERYTHING_ELSE));
-    };
+  /**
+   * A different solid moves: what it moves against is the first of the others,
+   * and the line starts in the middle of it.
+   *
+   * @param index The place, in the solids, of the one that moves.
+   */
+  chooseMover(index: number) {
+    this.mover = index;
+    this.against = this.others()[0].value;
+    this.through = centerOf(this.shapes[index].mesh).map(String);
+    this.edited();
+  }
 
-    /** What the boxes say, or undefined if they do not say a line and a range. */
-    const reading = () => {
-      const axis = turnAxisNamed(axisChoice.value);
-      return axis && readSweep(axis, [...through, from, to].map((b) => b.value));
-    };
+  /**
+   * The choice or the line or the range changed: what was swept is out of date.
+   */
+  private edited() {
+    this.sweepNumber++;
+    this.running = false;
+    this.unturn();
+    this.at = 0;
+    this.status = this.reading() ? { text: "", mood: Mood.Muted } : { text: "give a number for each box, with the last angle more than the first", mood: Mood.Muted };
+    // show which solids are meant, and where the line is
+    this.host.fadeExcept(testedAgainst(this.shapes, this.mover, this.against).plain);
+    this.host.showAxis(this.reading()?.swing);
+    this.changed();
+  }
 
-    /** Show which solids are meant, and where the line is. */
-    const showChoice = () => {
-      host.fadeExcept(testedAgainst(this.shapes, moving(), other.value).plain);
-      host.showAxis(reading()?.swing);
-    };
+  /** Turn the part to the angle the slider is at. */
+  private showStep() {
+    const swept = this.swept;
+    if (!swept) return;
+    const step = swept.steps[this.at];
+    this.host.turn(swept.index, swept.swing, step.angle, step.overlap > 0);
+  }
 
-    /** The choice or the line or the range changed: what was swept is out of date. */
-    const changed = () => {
-      this.sweepNumber++;
-      this.unturn();
-      sliderRow.style.display = "none";
-      result.style.color = MUTED;
-      const r = reading();
-      run.disabled = !r;
-      result.textContent = r ? "" : "give a number for each box, with the last angle more than the first";
-      showChoice();
-    };
+  /**
+   * Sweep: turn the moving solid through the range, and measure the overlap at
+   * each angle. Does nothing while the boxes do not say a line and a range, or
+   * while a sweep runs.
+   */
+  run() {
+    const r = this.reading();
+    if (!r || this.running) return;
+    const mine = ++this.sweepNumber;
+    const moving = this.mover;
+    const stills = testedAgainst(this.shapes, moving, this.against).stills;
+    this.running = true;
+    this.status = { text: "sweeping...", mood: Mood.Muted };
+    this.changed();
+    this.host.sweep(stills.map((i) => this.shapes[i].mesh), this.shapes[moving].mesh, r.swing, r.from, r.to).then(
+      (steps) => {
+        if (mine !== this.sweepNumber) return; // something changed meanwhile
+        this.swept = { steps, swing: r.swing, index: this.shapes[moving].index };
+        this.running = false;
+        this.at = 0;
+        this.status = { text: describeSweep(steps), mood: steps.some((s) => s.overlap) ? Mood.Warning : Mood.Good };
+        this.showStep();
+        this.changed();
+      },
+      () => {
+        if (mine !== this.sweepNumber) return;
+        this.running = false;
+        this.status = { text: "the sweep was stopped or failed", mood: Mood.Error };
+        this.changed();
+      },
+    );
+  }
 
-    /** A different part moves: the line starts in the middle of it. */
-    const moverChanged = () => {
-      fillOther();
-      const c = centerOf(this.shapes[moving()].mesh);
-      through.forEach((b, i) => (b.value = String(c[i])));
-      changed();
-    };
-    mover.onchange = moverChanged;
-    other.onchange = changed;
-    axisChoice.onchange = () => {
-      showThrough();
-      changed();
-    };
-    for (const b of [...through, from, to]) b.oninput = changed;
 
-    /** Turn the part to the angle the slider is at, and say what is found there. */
-    const showStep = () => {
-      const step = this.swept!.steps[Number(slider.value)];
-      where.textContent = `${step.angle}°${step.overlap ? ` overlap ${step.overlap.toFixed(1)} mm³` : ""}`;
-      where.style.color = step.overlap ? ERROR_TEXT : GOOD_TEXT;
-      host.turn(this.swept!.index, this.swept!.swing, step.angle, step.overlap > 0);
-    };
-    slider.oninput = showStep;
+  /**
+   * Move against another solid, or everything else.
+   *
+   * @param value The place of the solid, or `everything`.
+   */
+  setAgainst(value: string) {
+    this.against = value;
+    this.edited();
+  }
 
-    run.onclick = () => {
-      const r = reading();
-      if (!r) return;
-      const mine = ++this.sweepNumber;
-      const mover = moving();
-      const stills = testedAgainst(this.shapes, mover, other.value).stills;
-      run.disabled = true;
-      result.style.color = MUTED;
-      result.textContent = "sweeping...";
-      host.sweep(stills.map((i) => this.shapes[i].mesh), this.shapes[mover].mesh, r.swing, r.from, r.to).then(
-        (steps) => {
-          if (mine !== this.sweepNumber) return; // something changed meanwhile
-          this.swept = { steps, swing: r.swing, index: this.shapes[mover].index };
-          run.disabled = false;
-          result.style.color = steps.some((s) => s.overlap) ? WARNING_TEXT : GOOD_TEXT;
-          result.textContent = describeSweep(steps);
-          slider.min = "0";
-          slider.max = String(steps.length - 1);
-          slider.value = "0";
-          sliderRow.style.display = "flex";
-          showStep();
-        },
-        () => {
-          if (mine !== this.sweepNumber) return;
-          run.disabled = false;
-          result.style.color = ERROR_TEXT;
-          result.textContent = "the sweep was stopped or failed";
-        },
-      );
-    };
+  /**
+   * Turn about a different axis.
+   *
+   * @param name The axis, as the view names it. A name that is not an axis
+   *             changes nothing.
+   */
+  setAxis(name: string) {
+    this.axis = turnAxisNamed(name) ?? this.axis;
+    this.edited();
+  }
 
-    const row = (...parts: (string | HTMLElement)[]) => {
-      const r = el("div", "display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:5px 0");
-      for (const p of parts) r.appendChild(typeof p === "string" ? el("span", `color:${MUTED}`, p) : p);
-      return r;
+  /**
+   * Change where the line goes through.
+   *
+   * @param index Which box: 0 for x, 1 for y, 2 for z.
+   * @param text What is typed.
+   */
+  setThrough(index: number, text: string) {
+    this.through[index] = text;
+    this.edited();
+  }
+
+  /**
+   * Change the first angle.
+   *
+   * @param text What is typed.
+   */
+  setFrom(text: string) {
+    this.from = text;
+    this.edited();
+  }
+
+  /**
+   * Change the last angle.
+   *
+   * @param text What is typed.
+   */
+  setTo(text: string) {
+    this.to = text;
+    this.edited();
+  }
+
+  /**
+   * Move the slider: turn the part to a step of the sweep.
+   *
+   * @param step Which step, from 0.
+   */
+  setStep(step: number) {
+    if (!this.swept) return;
+    this.at = Math.max(0, Math.min(this.swept.steps.length - 1, Math.round(step)));
+    this.showStep();
+    this.changed();
+  }
+
+  /** What the test says, as plain data, or undefined while it is closed. */
+  view(): JointTestView | undefined {
+    if (!this.opened) return undefined;
+    const swept = this.swept;
+    const step = swept?.steps[this.at];
+    const thrown = Object.values(TurnAxis).findIndex((a) => a === this.axis);
+    return {
+      shapes: this.shapes.map((s, i) => ({ value: String(i), label: s.name })),
+      mover: String(this.mover),
+      others: this.others(),
+      against: this.against,
+      axes: Object.values(TurnAxis),
+      axis: this.axis,
+      through: AXIS_LETTERS.flatMap((letter, index) => (index === thrown ? [] : [{ letter, index, value: this.through[index] }])),
+      from: this.from,
+      to: this.to,
+      canSweep: this.reading() !== undefined && !this.running,
+      running: this.running,
+      slider: swept && step ? { max: swept.steps.length - 1, at: this.at, label: `${step.angle}°${step.overlap ? ` overlap ${step.overlap.toFixed(1)} mm³` : ""}`, overlaps: step.overlap > 0 } : undefined,
+      status: this.status.text ? { ...this.status } : undefined,
     };
-    element.append(title, row("moves", mover), row("against", other), row("turns about the", axisChoice, "axis"), row("through", ...throughLabeled), row("from", from, "° to", to, "°", run), sliderRow, result);
-    showThrough();
-    moverChanged();
   }
 }

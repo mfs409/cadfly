@@ -6,12 +6,12 @@ import { NEW_TOAST, type ToastFacts, type ToastModel, type ToastState, dismissed
  * happens when it is dismissed.
  */
 
-const calm: ToastState = { working: false, notice: "", problem: undefined, engineFailure: "", engineReady: true };
+const calm: ToastState = { working: false, notice: "", noticeIsProblem: false, noticeUndo: false, problem: undefined, engineFailure: "", engineReady: true };
 const problem = { blockId: "b1", message: "width must be positive" };
 
 describe("what the box says", () => {
   test("a build that is going on comes first, then a notice, then the problem, then the engine's failure, then that it is loading", () => {
-    const all: ToastState = { working: true, notice: "Saved", problem, engineFailure: "the 3D engine did not start: x", engineReady: false };
+    const all: ToastState = { working: true, notice: "Saved", noticeIsProblem: false, noticeUndo: false, problem, engineFailure: "the 3D engine did not start: x", engineReady: false };
     expect(toastText(all)).toMatch(/working/i);
     expect(toastText({ ...all, working: false })).toBe("Saved");
     expect(toastText({ ...all, working: false, notice: "" })).toBe("width must be positive");
@@ -60,7 +60,15 @@ describe("the message box as one state", () => {
 
   test("a box that has been told nothing is hidden, and expects nothing", () => {
     const { view } = show(NEW_TOAST);
-    expect(view).toEqual({ visible: false, text: "", isProblem: false, showStop: false, expires: false });
+    expect(view).toEqual({ visible: false, text: "", isProblem: false, showStop: false, showUndo: false, expires: false });
+  });
+
+  test("a notice that offers to be taken back shows Undo, until the next notice or a build", () => {
+    const told = toastTold(NEW_TOAST, "Deleted a block.", false, true);
+    expect(show(told).view).toMatchObject({ visible: true, showUndo: true, expires: true });
+    expect(show(toastTold(told, "Saved")).view.showUndo).toBe(false);
+    expect(show(told, { working: true }).view.showUndo).toBe(false);
+    expect(show(toastNoticeCleared(told)).view.showUndo).toBe(false);
   });
 
   test("a notice is shown and expires, a problem is shown and does not, and a build shows Stop", () => {
@@ -69,6 +77,15 @@ describe("the message box as one state", () => {
     const problem = show(NEW_TOAST, { problem: bad }).view;
     expect(problem).toMatchObject({ visible: true, text: "width must be positive", isProblem: true, expires: false });
     expect(show(NEW_TOAST, { working: true }).view).toMatchObject({ visible: true, text: "Working on it...", showStop: true, expires: false });
+  });
+
+  test("a notice about something that went wrong is shown as a problem and does not expire", () => {
+    const failed = show(toastTold(NEW_TOAST, "The STL could not be saved", true)).view;
+    expect(failed).toMatchObject({ visible: true, text: "The STL could not be saved", isProblem: true, expires: false });
+    expect(toastIsProblem({ ...calm, notice: "x", noticeIsProblem: true })).toBe(true);
+    expect(toastIsProblem({ ...calm, notice: "x", noticeIsProblem: true, working: true })).toBe(false);
+    expect(show(toastNoticeCleared(toastTold(NEW_TOAST, "x", true))).view.visible).toBe(false);
+    expect(show(toastNoticeExpired(toastTold(NEW_TOAST, "x", true))).view.visible).toBe(false);
   });
 
   test("what the person dismissed stays dismissed until something else is said, and then comes back when it recurs", () => {

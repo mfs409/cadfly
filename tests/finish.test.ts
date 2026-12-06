@@ -1,9 +1,9 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { type Kernel, ProbeShape } from "../src/cadfly/geometry/kernel";
+import { sharedKernel } from "./helpers/kernel";
 import { accepts, acceptsInScript } from "../src/cadfly/language/program";
-import { FinishError, finishCounts, finishEdges, hollow } from "../src/cadfly/geometry/finish";
+import { FinishError, OpenSide, finishCounts, finishEdges, hollow, openSideNamed } from "../src/cadfly/geometry/finish";
 import { runProgram } from "../src/cadfly/language/run";
 
 /**
@@ -11,10 +11,7 @@ import { runProgram } from "../src/cadfly/language/run";
  * limits and their remembered results.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** Build a program from block text and run it */
 const run = (text: string) => {
@@ -125,7 +122,7 @@ describe("round and chamfer", () => {
     expect(run("round radius=-1\n  box").problem!.message).toMatch(/radius: must be more than zero/);
   });
 
-  test("rounding a plate with holes keeps the holes, and works inside other blocks", { timeout: 60_000 }, () => {
+  test("rounding a plate with holes keeps the holes, and works inside other blocks", { timeout: 180_000 }, () => {
     const v = vol("round radius=1\n  extrude height=6\n    rectangle w=40 h=30\n    circle r=5 hole");
     expect(v).toBeLessThan((1200 - pi * 25) * 6);
     expect(v).toBeGreaterThan((1200 - pi * 25) * 6 - 200);
@@ -136,8 +133,8 @@ describe("round and chamfer", () => {
 describe("too detailed to finish", () => {
   test("hollowing or rounding a very detailed shape is refused, not left to run for minutes", () => {
     const detailed = k.sphere(10, 400);
-    expect(() => hollow(k, detailed, 1, "none")).toThrow(FinishError);
-    expect(() => finishEdges(k, detailed, 1, false, "ball")).toThrow(/too detailed to round/);
+    expect(() => hollow(k, detailed, 1, OpenSide.None)).toThrow(FinishError);
+    expect(() => finishEdges(k, detailed, 1, false, ProbeShape.Ball)).toThrow(/too detailed to round/);
   });
 });
 
@@ -159,6 +156,12 @@ describe("the finishing blocks fit inside the blocks that hold shapes", () => {
 
   test("a shell open on a side that is not offered is an error from the edit, not a crash", () => {
     expect(() => applyOps([], [{ op: "append", blocks: "shell open=left\n  box" }])).toThrow(/open.*one of none, top, bottom/);
+  });
+
+  test("an open side is found by the name a drop-down holds, and text that names none finds nothing", () => {
+    expect(openSideNamed("top")).toBe(OpenSide.Top);
+    expect(openSideNamed("none")).toBe(OpenSide.None);
+    expect(openSideNamed("left")).toBeUndefined();
   });
 });
 

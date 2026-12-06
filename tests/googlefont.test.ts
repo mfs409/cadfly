@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { builtInFont, fontStatus, installGoogleFont, textShapes } from "../src/cadfly/geometry/fonts";
+import { builtInFont, fontStatus, installGoogleFont, textShapes, unreachableMessage } from "../src/cadfly/geometry/fonts";
 import { GoogleFontError, chooseFace, googleFontId, parseFaces, parseGoogleFont } from "../src/cadfly/geometry/googlefont";
 
 /** Finding and fetching Google fonts for the text block. */
@@ -117,6 +117,17 @@ describe("fetching a Google font", () => {
     });
     await installGoogleFont("Offline Family");
     expect(() => textShapes("Hi", 0, 0, 10, false, "Offline Family")).toThrow(/online/);
+  });
+  test("an unreachable font service says a font needs a connection only the first time, whether or not the browser knows it is offline", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    for (const [onLine, family] of [[true, "Flaky Family"], [false, "Airplane Family"]] as const) {
+      vi.stubGlobal("navigator", { onLine });
+      await installGoogleFont(family);
+      expect(fontStatus(googleFontId(parseGoogleFont(family)))).toMatch(/first time/);
+    }
+    expect(unreachableMessage(true)).not.toBe(unreachableMessage(false));
   });
   test("a file that is not a font is said so", async () => {
     serve({ "/ofl/notafont/METADATA.pb": STATIC, "/ofl/notafont/Thing-Regular.ttf": "this is text" });

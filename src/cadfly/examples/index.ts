@@ -17,9 +17,9 @@ import * as solids from "./solids";
 
 /**
  * The examples: programs to start from, each one a complete, working design
- * that shows one idea. They are written as block text in the files of this
- * folder, grouped by idea (basics, sketches, solids, joints, gears, linkages,
- * mechanisms), and read into programs here. `EXAMPLES` lists them in the order
+ * that shows one idea. They are written as block text, grouped by idea
+ * (basics, sketches, solids, joints, gears, linkages, mechanisms), and read
+ * into programs here. `EXAMPLES` lists them in the order
  * they are offered, in tabs and sections: the ones that use only the blocks of
  * the first mode, then the others roughly from simple to hard, and the joints,
  * gears, linkages and mechanisms last. The examples are frozen: a program that

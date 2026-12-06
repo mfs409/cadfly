@@ -1,8 +1,7 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import { COMMANDS } from "../src/cadfly/language/commands";
-import { BlockFlag, createBlock, fillFaces, insertBlocks, setArg, setFlag, setScriptFold, takeBlock, addScript, dropBlocks, moveScript, removeScript, setScriptInputs, setScriptName, takeOutOfHolder, moveIntoNewHolder } from "../src/cadfly/language/edit";
+import { BlockFlag, createBlock, fillFaces, insertBlocks, setArg, setFlag, setScriptFold, takeBlock, addScript, dropBlocks, moveScript, removeScript, setScriptInputs, setScriptName, takeOutOfHolder, moveIntoNewHolder, unfoldTo } from "../src/cadfly/language/edit";
 import { allBlocks, blocksWithin, findBlock, findScript, blocksToWrap, createEmptyProgram, freshScriptName } from "../src/cadfly/language/program";
 import { validateProgram } from "../src/cadfly/language/format";
 import { runProgram } from "../src/cadfly/language/run";
@@ -16,10 +15,7 @@ import { blk, box, set, ids, columns, three } from "./helpers/blocks";
  * it was given.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const sample = (): Program =>
   oneScript([
@@ -627,5 +623,31 @@ describe("dropping an empty holder above blocks wraps them", () => {
     const next = dropBlocks(taken.program, { scriptId: "s1", index: 1 }, taken.blocks);
     expect(ids(next[0].blocks)).toEqual(["a", "h"]);
     expect(ids(next[0].blocks[1].inner ?? [])).toEqual(["b", "c"]);
+  });
+});
+
+describe("unfoldTo", () => {
+  test("opens the script folded over the block, the block's holders, and the block", () => {
+    const p = sample();
+    p[0].collapsed = true;
+    p[0].blocks[1].collapsed = true;
+    p[0].blocks[1].inner![0].collapsed = true;
+    const next = unfoldTo(p, "b3");
+    expect(next[0].collapsed).toBeUndefined();
+    expect(next[0].blocks[1].collapsed).toBeUndefined();
+    expect(next[0].blocks[1].inner![0].collapsed).toBeUndefined();
+    expect(p[0].collapsed).toBe(true); // the program given is not changed
+  });
+
+  test("leaves a folded script alone when the block shown is its first", () => {
+    const p = sample();
+    p[0].collapsed = true;
+    expect(unfoldTo(p, "b1")[0].collapsed).toBe(true);
+  });
+
+  test("changes nothing for a block that is not there", () => {
+    const p = sample();
+    p[0].collapsed = true;
+    expect(unfoldTo(p, "zz")).toEqual(p);
   });
 });

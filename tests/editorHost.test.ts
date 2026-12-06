@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ProjectEditorHost } from "../src/cadfly/app/editorHost";
+import { ProjectEditorBridge } from "../src/cadfly/app/editorHost";
 import type { Project } from "../src/cadfly/app/project";
 import type { Runner } from "../src/cadfly/app/runner";
 import type { Settings } from "../src/cadfly/app/settings";
@@ -12,13 +12,18 @@ import { blk } from "./helpers/blocks";
  * that can be undone, and says why when it cannot.
  */
 
-/** A program with a script `plate` that has an input, and a build that uses it */
+/**
+ * A program with a script `plate` that has an input, and a build that uses it
+ */
 const sample = (values = "10"): Program => [
   { id: "s1", name: BUILD, blocks: [blk("u1", "use", { name: "plate", values })] },
   { id: "s2", name: "plate", inputs: "w", blocks: [blk("p1", "box", { name: "plate", w: "w", d: "w", h: "2" })] },
 ];
 
-/** The host over stand-ins for the project, the runner and the settings, with what they were asked to do */
+/**
+ * The host over stand-ins for the project, the runner and the settings, with
+ * what they were asked to do
+ */
 function setup(program: Program) {
   const log: string[] = [];
   const notices: string[] = [];
@@ -27,9 +32,10 @@ function setup(program: Program) {
   const project = { program: () => current, record: () => log.push("record"), setProgram: (next: Program) => ((current = next), log.push("set")) } as unknown as Project;
   const runner = {} as unknown as Runner; // cast: the Make button does not use the runner
   const settings = {} as unknown as Settings; // cast: nor the settings
-  const host = new ProjectEditorHost({ project, runner, settings, buttons: () => [], notify: (m) => notices.push(m) });
+  const host = new ProjectEditorBridge({ project, runner, settings, notify: (m) => notices.push(m) });
   return { host, log, notices, program: () => current };
 }
+
 
 describe("the Make button on a use", () => {
   test("replaces the use with the script's blocks in one recorded step, and says so", () => {

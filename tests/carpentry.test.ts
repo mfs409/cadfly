@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid, Vec3 } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
@@ -17,10 +17,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * overlap.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The examples by id */
 const BY_ID = new Map<string, ExampleSpec>(Object.values(joints).map((spec) => [spec.id, spec]));
@@ -177,13 +174,13 @@ describe("the woodworking examples", () => {
 
   test("miter-joint: each bar is a trapezoid less half of the slot, and the key is a plate", () => {
     const [first, second, key] = parts("miter-joint", { apart: "0" });
-    // the bar is 50 long along its outer edge and 20 wide, and its end is cut at 45 degrees (so 20 shorter on the inside), pulled back by 0.1 each side of the line; the slot's half on this side of the mitre is 8.1 long, 3.4 across and 10.4 tall
+    // the bar is 50 long along its outer edge and 20 wide, and its end is cut at 45 degrees (so 20 shorter on the inside), pulled back by 0.1 each side of the line; the slot's half on this side of the miter is 8.1 long, 3.4 across and 10.4 tall
     const back = 0.2 / Math.SQRT2;
     const trapezoid = ((50 - back + (50 - 20 - back)) / 2) * 20 * 16;
     expect(first.volume()).toBeCloseTo(trapezoid - 8.1 * 3.4 * 10.4, 0);
     expect(second.volume()).toBeCloseTo(first.volume(), 3);
     expect(key.volume()).toBeCloseTo(16 * 3 * 10, 3);
-    // the key lies across the mitre, so it is as long in x as in y, and as wide as it is long once turned
+    // the key lies across the miter, so it is as long in x as in y, and as wide as it is long once turned
     const { min, max } = key.bounds();
     expect(max[0] - min[0]).toBeCloseTo(max[1] - min[1], 3);
   });

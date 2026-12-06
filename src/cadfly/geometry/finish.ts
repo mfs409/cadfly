@@ -1,4 +1,4 @@
-import type { Kernel, Solid } from "./kernel";
+import { type Kernel, ProbeShape, type Solid } from "./kernel";
 
 /**
  * Finishing a solid: hollowing it (`hollow`) and rounding or beveling its edges
@@ -66,9 +66,9 @@ const REMEMBER = 12;
 
 /**
  * How many finished results have been worked out (`computed`) and how many were
- * found already remembered (`remembered`), since the page started. Nothing in
- * it is only for checking that work is saved, or refused before it starts,
- * without timing it.
+ * found already remembered (`remembered`), since the page started. Nothing
+ * reads it but the tests, which use it to check that work is saved, or refused
+ * before it starts, without timing it.
  */
 export const finishCounts = { computed: 0, remembered: 0 };
 
@@ -170,6 +170,27 @@ function checkSize(k: Kernel, s: Solid, what: keyof typeof MAX_TRIANGLES, instea
   }
 }
 
+/** Which face of a hollowed solid is left open */
+export enum OpenSide {
+  /** None: the shape is closed all round. */
+  None = "none",
+  /** The top face. */
+  Top = "top",
+  /** The bottom face. */
+  Bottom = "bottom",
+}
+
+/**
+ * The open side that some text names. The text is what a drop-down holds, so
+ * it may be anything.
+ *
+ * @param text The text.
+ * @returns The side it names, or undefined if it names none.
+ */
+export function openSideNamed(text: string): OpenSide | undefined {
+  return Object.values(OpenSide).find((s) => s === text);
+}
+
 /**
  * Hollow out a solid, leaving walls `thickness` thick all round. `open` leaves
  * one face open (the top or the bottom), like a cup or a box without its lid:
@@ -184,7 +205,7 @@ function checkSize(k: Kernel, s: Solid, what: keyof typeof MAX_TRIANGLES, instea
  * @param thickness How thick the walls are.
  * @param open Which face to leave open, if any.
  */
-export function hollow(k: Kernel, s: Solid, thickness: number, open: "none" | "top" | "bottom"): Solid {
+export function hollow(k: Kernel, s: Solid, thickness: number, open: OpenSide): Solid {
   checkSize(k, s, "shell", "Use fewer sides on the curves, or hollow it with a subtract of a smaller copy of the shape.");
   return remember(k, key(s, "hollow", thickness, open), () => hollowOut(k, s, thickness, open));
 }
@@ -194,22 +215,22 @@ export function hollow(k: Kernel, s: Solid, thickness: number, open: "none" | "t
  * and it is cut out of the solid (after being carried through the open face,
  * if there is one).
  */
-function hollowOut(k: Kernel, s: Solid, thickness: number, open: "none" | "top" | "bottom"): Solid {
-  const inner = k.erode(s, thickness, "ball", detailFor(triangles(s)));
+function hollowOut(k: Kernel, s: Solid, thickness: number, open: OpenSide): Solid {
+  const inner = k.erode(s, thickness, ProbeShape.Ball, detailFor(triangles(s)));
   if (!(inner.volume() > 1e-9)) {
     throw new FinishError(`the walls are too thick for this shape: nothing is left inside. Use less than half of its thinnest size`);
   }
   let cutter = inner;
-  if (open !== "none") {
+  if (open !== OpenSide.None) {
     const outer = s.bounds();
     const ib = inner.bounds();
-    const need = open === "top" ? outer.max[2] - ib.max[2] + 1 : ib.min[2] - outer.min[2] + 1; // how far to carry the inside out through the wall
+    const need = open === OpenSide.Top ? outer.max[2] - ib.max[2] + 1 : ib.min[2] - outer.min[2] + 1; // how far to carry the inside out through the wall
     const height = ib.max[2] - ib.min[2];
     const step = Math.max(height / 2, 0.5);
     // carry the inside outwards in overlapping steps, so a curved inside is
     // carried as it is and not filled in
     for (let d = step; d < need + step; d += step) {
-      const shift = Math.min(d, need) * (open === "top" ? 1 : -1);
+      const shift = Math.min(d, need) * (open === OpenSide.Top ? 1 : -1);
       cutter = k.union(cutter, k.place(inner, { position: [0, 0, shift] }));
     }
   }
@@ -219,7 +240,7 @@ function hollowOut(k: Kernel, s: Solid, thickness: number, open: "none" | "top" 
 }
 
 /**
- * Round (`element` ball) or bevel (`element` diamond) the edges of a solid by
+ * Round (a ball probe) or bevel (a diamond probe) the edges of a solid by
  * `size`: the outside edges, or, with `inside`, the inside corners. Parts
  * thinner than twice the size are lost when rounding outside edges, so that is
  * an error.
@@ -232,11 +253,11 @@ function hollowOut(k: Kernel, s: Solid, thickness: number, open: "none" | "top" 
  * @param s The solid to finish.
  * @param size How far the rounding or bevel reaches.
  * @param inside Finish the inside corners (a fillet) and not the outside edges.
- * @param element A ball rounds; a diamond bevels.
+ * @param probe A ball rounds; a diamond bevels.
  */
-export function finishEdges(k: Kernel, s: Solid, size: number, inside: boolean, element: "ball" | "diamond"): Solid {
-  checkSize(k, s, element === "ball" ? (inside ? "fillet" : "round") : "chamfer", element === "ball" ? "Round the flat sketch before it is extruded (put a round block around its rectangle or circle: the sides of the shape are then rounded, quickly), or use fewer sides on the curves, or round fewer shapes at once." : "Use fewer sides on the curves, or bevel fewer shapes at once.");
-  return remember(k, key(s, "edges", size, inside, element), () => finishEdgesNow(k, s, size, inside, element));
+export function finishEdges(k: Kernel, s: Solid, size: number, inside: boolean, probe: ProbeShape): Solid {
+  checkSize(k, s, probe === ProbeShape.Ball ? (inside ? "fillet" : "round") : "chamfer", probe === ProbeShape.Ball ? "Round the flat sketch before it is extruded (put a round block around its rectangle or circle: the sides of the shape are then rounded, quickly), or use fewer sides on the curves, or round fewer shapes at once." : "Use fewer sides on the curves, or bevel fewer shapes at once.");
+  return remember(k, key(s, "edges", size, inside, probe), () => finishEdgesNow(k, s, size, inside, probe));
 }
 
 /**
@@ -244,13 +265,13 @@ export function finishEdges(k: Kernel, s: Solid, size: number, inside: boolean, 
  * and grow it back, which leaves its edges rounded (or beveled). Inside
  * corners: the same, growing first and then shrinking.
  */
-function finishEdgesNow(k: Kernel, s: Solid, size: number, inside: boolean, element: "ball" | "diamond"): Solid {
+function finishEdgesNow(k: Kernel, s: Solid, size: number, inside: boolean, probe: ProbeShape): Solid {
   const detail = detailFor(triangles(s));
-  const work = inside ? k.dilate(s, size, element, detail) : k.erode(s, size, element, detail);
+  const work = inside ? k.dilate(s, size, probe, detail) : k.erode(s, size, probe, detail);
   if (!(work.volume() > 1e-9)) {
     throw new FinishError(`the size is too big for this shape: it is thinner than twice that. Use less than half of its thinnest size`);
   }
-  const result = inside ? k.erode(work, size, element, detail) : k.dilate(work, size, element, detail);
+  const result = inside ? k.erode(work, size, probe, detail) : k.dilate(work, size, probe, detail);
   if (!result.isValid()) throw new FinishError("this shape could not be rounded");
   return result;
 }

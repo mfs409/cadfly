@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import { setScriptFold } from "../src/cadfly/language/edit";
 import { createEmptyProgram } from "../src/cadfly/language/program";
 import { PROJECT_EXTENSION, PROJECT_FILE_NAME, isProjectFileName, parseProject, serializeProject, validateProgram } from "../src/cadfly/language/format";
@@ -16,10 +15,7 @@ import { blk, box, set, three } from "./helpers/blocks";
  * files it carries.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 let n = 0;
 
@@ -174,7 +170,7 @@ describe("saving and loading programs", () => {
     // cast: the blocks are wrong on purpose, so they are not of the type of a block
     const fails = (blocks: unknown[], message: RegExp) => expect(() => validateProgram([{ id: "s1", name: "build", blocks }])).toThrow(message);
     fails([{ id: "a", kind: "teleport", args: {} }], /unknown kind "teleport"/);
-    fails([{ id: "a", kind: "box", args: { colour: "red" } }], /has no field "colour"/);
+    fails([{ id: "a", kind: "box", args: { color: "red" } }], /has no field "color"/);
     fails([{ id: "a", kind: "extrude", args: { hole: true } }], /has no field "hole"/);
     fails([{ id: "a", kind: "rectangle", args: { hole: "yes" } }], /"hole" must be true or false/);
     fails([{ id: "a", kind: "point", args: {} }], /belongs inside another block/);

@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
@@ -9,17 +9,14 @@ import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
 
 /**
- * The C-shaped ball socket: two separate bodies, the ball centred in the cavity
+ * The C-shaped ball socket: two separate bodies, the ball centered in the cavity
  * with the gap the example asks for, a slot narrower than the ball that holds it
  * until the arms are bent apart by `flex`, a post that leans freely out through
  * the slot to more than a quarter turn, and a stop on the closed side where the
  * post meets the rim. Deliberately wrong versions must be caught.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The ball's middle: the foot and the post below it */
 const MIDDLE = 3 + 18;
@@ -102,12 +99,12 @@ function cavityRadius(socket: Solid, z: number): number {
  * The widest straight rod that goes up through the socket's bottom as far as the
  * ball's middle without touching it: the opening of the rim (found by halving).
  */
-function openingRadius(socket: Solid, centreZ: number): number {
+function openingRadius(socket: Solid, centerZ: number): number {
   const bottom = socket.bounds().min[2];
   let [lo, hi] = [0.5, 20];
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
-    const rod = k.place(k.cylinder(mid, mid, centreZ - bottom + 5, 96), { position: [0, 0, (bottom - 5 + centreZ) / 2] });
+    const rod = k.place(k.cylinder(mid, mid, centerZ - bottom + 5, 96), { position: [0, 0, (bottom - 5 + centerZ) / 2] });
     if (overlapVolume(k, socket, rod) > OVERLAP_VOLUME) hi = mid;
     else lo = mid;
   }
@@ -115,7 +112,7 @@ function openingRadius(socket: Solid, centreZ: number): number {
 }
 
 /**
- * The slide distances (mm, in half millimetres from 0 to 26) at which the
+ * The slide distances (mm, in half millimeters from 0 to 26) at which the
  * socket, moved that far back from the slot's side, overlaps the stud: the
  * ball is going out through the slot, or coming in.
  */
@@ -167,7 +164,7 @@ describe("the example", () => {
     expect(program().find((s) => s.name === BUILD)!.blocks.find((b) => b.kind === "set" && b.args.name === "flex")!.args.value).toBe("0");
   });
 
-  test("the ball is centred in the cavity, with the gap the example asks for", () => {
+  test("the ball is centered in the cavity, with the gap the example asks for", () => {
     for (const [ball, gap] of [[7, 0.3], [6, 0.5], [9, 0.2]]) {
       const r = build({ ball_r: String(ball), gap: String(gap) });
       const { stud, socket } = parts(r);

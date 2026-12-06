@@ -1,6 +1,6 @@
 import { PROJECT_EXTENSION, isProjectFileName, parseProject } from "../language/format";
-import type { Project } from "./project";
-import type { Settings } from "./settings";
+import type { StlFiles } from "../language/files";
+import type { Program } from "../language/types";
 
 /**
  * Opening a project file the person gave: read it, check it, and replace the
@@ -8,14 +8,38 @@ import type { Settings } from "./settings";
  * that is not a good project is reported and nothing changes.
  */
 
+/** What opening a project file needs of the project. */
+export interface OpenFileProject {
+  /**
+   * Ask before replacing blocks that were not saved.
+   *
+   * @param what What is about to happen, for the question.
+   * @returns True if it is all right to go on.
+   */
+  okToReplace(what: string): boolean;
+  /**
+   * Replace everything with the program of the file, as one step.
+   *
+   * @param next The new blocks.
+   * @param nextFiles The project's files too, if they are replaced.
+   */
+  replace(next: Program, nextFiles?: StlFiles): void;
+}
+
+/** What opening a project file needs of the settings. */
+export interface OpenFileSettings {
+  /** Say which blocks of the program the mode does not offer. */
+  noteHiddenBlocks(): void;
+}
+
 /** What opening a project file needs from the page. */
 export interface OpenFileHost {
   /** The project that is replaced, and that is asked about unsaved blocks. */
-  project: Pick<Project, "okToReplace" | "replace">;
+  project: OpenFileProject;
   /** Where the blocks the mode does not offer are reported, once the project is open. */
-  settings: Pick<Settings, "noteHiddenBlocks">;
+  settings: OpenFileSettings;
   /** Say something to the person. */
-  notify(message: string): void;
+  notify(message: string, isProblem?: boolean): void;
 }
 
 /**
@@ -32,7 +56,7 @@ export interface OpenFileHost {
  */
 export async function openProjectFile(file: File, host: OpenFileHost): Promise<boolean> {
   if (!isProjectFileName(file.name)) {
-    host.notify(`${file.name}: that is not a ${PROJECT_EXTENSION} file`);
+    host.notify(`${file.name}: that is not a ${PROJECT_EXTENSION} file`, true);
     return false;
   }
   try {
@@ -42,7 +66,7 @@ export async function openProjectFile(file: File, host: OpenFileHost): Promise<b
     host.settings.noteHiddenBlocks();
     return true;
   } catch (e) {
-    host.notify(`${file.name}: ${(e as Error).message}`);
+    host.notify(`${file.name}: ${(e as Error).message}`, true);
     return false;
   }
 }

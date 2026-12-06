@@ -8,18 +8,29 @@
 
 import type { Flat, Solid, Vec2, Vec3 } from "../../../geometry/kernel";
 import { FONT_NAMES, textShapes } from "../../../geometry/fonts";
-import { type PlaneName, onPlane } from "../../../geometry/sketch";
+import { PlaneName, onPlane, planeNamed } from "../../../geometry/sketch";
 import { loft, sweep, SweepError } from "../../../geometry/sweep";
 import { polygonArea } from "../../../geometry/vec";
 import { BlockArgs, Env, ProgramError } from "../../env";
-import { type Block, type FlatPiece, type Shape, isFlat } from "../../types";
+import { type Block, Category, type FlatPiece, type Shape, isFlat } from "../../types";
 import { expr, caption, text, flag, choice, makesPoints, piecesIn, verticesOf, merged } from "../helpers";
 import { FLAT_SHAPES } from "../types";
 import type { CommandEntry } from "../types";
 import { commandById, blankBlock, blockWith } from "../lookup";
 
 /** The planes a sketch can be drawn on, as the choices of a block's `plane` */
-const PLANES: PlaneName[] = ["XY", "XZ", "YZ"];
+const PLANES: PlaneName[] = Object.values(PlaneName);
+
+/**
+ * The plane a block is drawn on: the one its `plane` field names. A name that
+ * is none of the planes (the field only holds a plane's name, so this is not
+ * expected) is taken for the XY plane.
+ *
+ * @param a The block's fields.
+ */
+function planeOf(a: BlockArgs): PlaneName {
+  return planeNamed(a.text("plane")) ?? PlaneName.XY;
+}
 
 /**
  * The optional parts of a sketch shape: only what differs from the default (the
@@ -83,7 +94,7 @@ function flatOf(env: Env, a: BlockArgs, kids: Shape[], what: string): FlatPiece 
 function showSketch(env: Env, a: BlockArgs, sketch: FlatPiece) {
   if (a.block.hidden !== true) return;
   /** A flat shape as a thin slab on the sketch's plane, so it can be drawn. */
-  const slab = (f: Flat, thickness: number) => onPlane(env.kernel, env.kernel.extrudeFlat(f, thickness), a.text("plane") as PlaneName, a.num("offset"));
+  const slab = (f: Flat, thickness: number) => onPlane(env.kernel, env.kernel.extrudeFlat(f, thickness), planeOf(a), a.num("offset"));
   // each piece is a little taller than the one before, so its outline is
   // drawn above it
   const pieces = (sketch.pieces.length > 1 ? sketch.pieces : []).map((f, i) => slab(f, SKETCH_THICKNESS * (1.3 + i * 0.3)));
@@ -111,7 +122,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     plain: true,
     short: "u,v is its center; corner rounds it; hole cuts it out",
     word: "rectangle",
-    category: "sketch",
+    category: Category.Sketch,
     params: [expr("u", "across", "0"), expr("v", "up", "0"), expr("w", "width", "20"), expr("h", "height", "10"), expr("rotate", "rotate", "0"), expr("corner", "round corners", "0"), flag("hole", "hole")],
     sketch: (_env, a) => {
       const w = a.num("w");
@@ -128,7 +139,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     plain: true,
     short: "u,v is the center; hole cuts it out",
     word: "circle",
-    category: "sketch",
+    category: Category.Sketch,
     params: [expr("u", "across", "0"), expr("v", "up", "0"), expr("r", "radius", "3"), flag("hole", "hole")],
     sketch: (_env, a) => ({ kind: "circle", center: [a.num("u"), a.num("v")], r: a.num("r"), ...(a.flag("hole") ? { hole: true as const } : {}) }),
   },
@@ -143,7 +154,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "letters in a font: sans, bold, serif, mono, or the name of any font on fonts.google.com, like Pacifico or Open Sans 700: u,v is the middle of the text, size is how tall a capital is; hole cuts the letters out of the other pieces (to engrave)",
     short: "letters in a font (a built-in or any Google font name); u,v is its middle; hole engraves",
     word: "text",
-    category: "sketch",
+    category: Category.Sketch,
     params: [{ ...text("text", "", "HELLO"), positional: true }, { ...text("font", "font", "sans"), type: { kind: "text", suggestions: FONT_NAMES } }, expr("u", "across", "0"), expr("v", "up", "0"), expr("size", "size", "10"), flag("hole", "hole")],
     sketch: (_env, a) => textShapes(a.text("text"), a.num("u"), a.num("v"), a.num("size"), a.flag("hole"), a.text("font")),
   },
@@ -159,7 +170,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "a closed outline made of points, at least 3",
     short: "an outline of points (at least 3); hole cuts it out",
     word: "polygon",
-    category: "sketch",
+    category: Category.Sketch,
     params: [expr("rotate", "rotate", "0"), flag("hole", "hole")],
     inner: ["point", "repeat", "if", "set"],
     starter: (nextId) => [blockWith("point", nextId(), { u: "0", v: "0" }), blockWith("point", nextId(), { u: "10", v: "0" }), blockWith("point", nextId(), { u: "0", v: "10" })],
@@ -179,7 +190,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "one corner of a polygon",
     plain: true,
     word: "point",
-    category: "sketch",
+    category: Category.Sketch,
     piece: true,
     partOf: "a polygon",
     params: [expr("u", "across", "0"), expr("v", "up", "0")],
@@ -197,7 +208,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "pushes the flat shapes inside (rectangle, circle, polygon, text, or combinations) along the plane's normal (on XY that is up, +z); twist turns the top by that many degrees, taper scales the top (0.5 = half size)",
     short: "pushes the flat shapes inside along the plane's normal (XY: up); twist turns the top, taper scales it",
     word: "extrude",
-    category: "sketch",
+    category: Category.Sketch,
     params: [caption("name"), choice("plane", "on", PLANES), expr("offset", "offset", "0"), expr("height", "height", "5"), expr("twist", "twist", "0"), expr("taper", "taper", "1")],
     inner: FLAT_SHAPES,
     starter: (nextId) => [blockWith("rectangle", nextId(), {})],
@@ -222,7 +233,7 @@ export const sketchEntries: readonly CommandEntry[] = [
         const [cx, cy] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
         solid = k.place(k.extrudeFlat(k.flatPlace(flat, { position: [-cx, -cy] }), height, { twist, scaleTop: taper }), { position: [cx, cy, 0] });
       }
-      return onPlane(k, solid, a.text("plane") as PlaneName, a.num("offset"));
+      return onPlane(k, solid, planeOf(a), a.num("offset"));
     },
   },
   /**
@@ -236,8 +247,8 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "spins the flat shapes inside (they need u >= 0) around the plane's v axis (on XZ that is the z axis); a rectangle w wide that starts at the axis has u = w/2",
     short: "spins the flat shapes inside (u >= 0) around the plane's v axis",
     word: "revolve",
-    category: "sketch",
-    params: [caption("name"), choice("plane", "on", PLANES, "XZ"), expr("offset", "offset", "0"), expr("angle", "angle", "360")],
+    category: Category.Sketch,
+    params: [caption("name"), choice("plane", "on", PLANES, PlaneName.XZ), expr("offset", "offset", "0"), expr("angle", "angle", "360")],
     inner: FLAT_SHAPES,
     starter: (nextId) => [blockWith("rectangle", nextId(), { u: "2", v: "0", w: "3", h: "10" })],
     buildsInner: true,
@@ -251,7 +262,7 @@ export const sketchEntries: readonly CommandEntry[] = [
       if (flat.bounds().min[0] < -1e-9) throw new ProgramError(a.block.id, "revolve profile must lie on the u >= 0 side of the axis");
       // the kernel revolves around Z; turn that around v so the result lines
       // up with the extrude frame (x=u, y=v, z=normal)
-      return onPlane(k, k.place(k.revolveFlat(flat, degrees), { rotation: [-90, 0, 0] }), a.text("plane") as PlaneName, a.num("offset"));
+      return onPlane(k, k.place(k.revolveFlat(flat, degrees), { rotation: [-90, 0, 0] }), planeOf(a), a.num("offset"));
     },
   },
   /**
@@ -265,7 +276,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "blends the flat shape in its bottom block into the one in its top block, height up (the two may be different shapes: a square becoming a circle); drawn on the plane like an extrude's",
     short: "holds a bottom and a top (each one flat shape) and blends bottom into top",
     word: "loft",
-    category: "sketch",
+    category: Category.Sketch,
     params: [caption("name"), choice("plane", "on", PLANES), expr("offset", "offset", "0"), expr("height", "height", "20")],
     inner: ["bottom", "top"],
     starter: (nextId) => [
@@ -289,10 +300,10 @@ export const sketchEntries: readonly CommandEntry[] = [
         const k = env.kernel;
         /** An outline as a thin slab at this height along the sketch's normal. */
         const slab = (ring: Vec2[], at: number) => k.place(k.extrudeFlat(k.flat([ring]), SKETCH_THICKNESS), { position: [0, 0, at] });
-        for (const s of [slab(low, 0), slab(high, height)]) env.overlays.push({ kind: "sketch", blockId: a.block.id, solid: onPlane(k, s, a.text("plane") as PlaneName, a.num("offset")), pieces: [] });
+        for (const s of [slab(low, 0), slab(high, height)]) env.overlays.push({ kind: "sketch", blockId: a.block.id, solid: onPlane(k, s, planeOf(a), a.num("offset")), pieces: [] });
       }
       const solid = swept(a, () => loft(env.kernel, low, high, height));
-      return onPlane(env.kernel, solid, a.text("plane") as PlaneName, a.num("offset"));
+      return onPlane(env.kernel, solid, planeOf(a), a.num("offset"));
     },
   },
   /** The end of a loft that is at the plane; it holds the flat shapes */
@@ -301,7 +312,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "the flat shape a loft starts from",
     plain: true,
     word: "bottom",
-    category: "sketch",
+    category: Category.Sketch,
     piece: true,
     automatic: true,
     partOf: "a loft",
@@ -316,7 +327,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "the flat shape a loft ends at",
     plain: true,
     word: "top",
-    category: "sketch",
+    category: Category.Sketch,
     piece: true,
     automatic: true,
     partOf: "a loft",
@@ -335,7 +346,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     hint: "carries the flat shape inside (a rectangle, circle or polygon) along a path of vertex blocks (at least 2, joined by straight lines); the shape is drawn as seen looking along the first part of the path: u across, v up",
     short: "carries its flat shape along its vertex path",
     word: "sweep",
-    category: "sketch",
+    category: Category.Sketch,
     params: [caption("name")],
     inner: [...FLAT_SHAPES, "vertex"],
     starter: (nextId) => [

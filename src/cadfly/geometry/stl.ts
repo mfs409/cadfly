@@ -6,7 +6,7 @@ import type { MeshData } from "./kernel";
  * welding the triangles' shared corners back together so the result is an
  * indexed `MeshData`.
  *
- * This file also turns an STL into base64 text and back, so that an imported
+ * An STL can also be turned into base64 text and back, so that an imported
  * file can live inside a JSON project file.
  */
 
@@ -72,7 +72,9 @@ export function writeStl(mesh: MeshData, name = "cadfly"): ArrayBuffer {
 class MeshBuilder {
   /** The number of each point seen so far, by its coordinates written out */
   private lookup = new Map<string, number>();
+  /** The coordinates of every point, three numbers for each. */
   private positions: number[] = [];
+  /** The points of every triangle, by number, three for each. */
   private indices: number[] = [];
 
   /** Add one corner of a triangle. Three calls in a row make a triangle. */

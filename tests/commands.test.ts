@@ -1,12 +1,11 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
+import { describe, expect, test } from "vitest";
 import { COMMANDS, blankBlock, canDisable, canHide, commandById } from "../src/cadfly/language/commands";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { ids } from "./helpers/blocks";
-import { showsEye, showsPower } from "../src/cadfly/ui/modes";
+import { showsEye, showsPower } from "../src/cadfly/language/modes";
 import { validateProgram } from "../src/cadfly/language/format";
 
 /**
@@ -14,10 +13,7 @@ import { validateProgram } from "../src/cadfly/language/format";
  * what its fields need.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const run = (...blocks: Block[]) => runProgram(k, oneScript(blocks));
 const names = (r: RunResult) => r.shapes.map((s) => s.name);

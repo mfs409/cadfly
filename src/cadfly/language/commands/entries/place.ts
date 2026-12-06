@@ -6,12 +6,12 @@
  * Each entry is the whole definition of one block, as a `CommandDef`.
  */
 
-import type { Flat, Solid, Vec3 } from "../../../geometry/kernel";
-import { type Axis, align, placeAgainst } from "../../../geometry/arrange";
-import { FinishError, finishEdges, hollow } from "../../../geometry/finish";
+import { type Flat, ProbeShape, type Solid, type Vec3 } from "../../../geometry/kernel";
+import { Alignment, type Axis, Side, align, alignmentNamed, placeAgainst, sideNamed } from "../../../geometry/arrange";
+import { FinishError, OpenSide, finishEdges, hollow, openSideNamed } from "../../../geometry/finish";
 import { BlockArgs, type Overlay, ProgramError } from "../../env";
-import { isFlat } from "../../types";
-import { expr, flag, choice, singlePiece, merged, mergedSolid, solidOnly, baseAndRest } from "../helpers";
+import { Category, isFlat } from "../../types";
+import { expr, flag, choice, singlePiece, merged, mergedSolid, solidOnly, baseAndRest, WhenBaseHidden } from "../helpers";
 import { SHAPES } from "../types";
 import type { CommandEntry } from "../types";
 
@@ -59,7 +59,7 @@ export const placeEntries: readonly CommandEntry[] = [
     short: "scales (sx sy sz), then turns (degrees about x, y, z), then moves (x y z) the shapes inside, about the origin",
     plain: true,
     word: "transform",
-    category: "place",
+    category: Category.Place,
     params: [expr("x", "move x", "0"), expr("y", "y", "0"), expr("z", "z", "0"), expr("rx", "turn x°", "0"), expr("ry", "y°", "0"), expr("rz", "z°", "0"), expr("sx", "scale x", "1"), expr("sy", "y", "1"), expr("sz", "z", "1")],
     inner: SHAPES,
     buildsInner: true,
@@ -137,7 +137,7 @@ export const placeEntries: readonly CommandEntry[] = [
     hint: "reflects the shapes inside across the plane through the origin square to the axis; both keeps the original too",
     short: "reflects across the plane square to the axis; both keeps the original",
     word: "mirror",
-    category: "place",
+    category: Category.Place,
     params: [choice("axis", "across", ["x", "y", "z"]), flag("both", "keep the original too")],
     inner: SHAPES,
     buildsInner: true,
@@ -178,14 +178,14 @@ export const placeEntries: readonly CommandEntry[] = [
     hint: "rounds the outside edges of the shapes inside by the radius; thin parts are lost, so use under half the thinnest size (for the inside corners, where shapes join, use fillet)",
     short: "rounds the outside edges by the radius",
     word: "round",
-    category: "place",
+    category: Category.Place,
     params: [expr("radius", "radius", "1")],
     inner: SHAPES,
     buildsInner: true,
     make: (env, a, kids) => {
       const shape = merged(env, a, kids);
       const r = a.positive("radius");
-      if (!isFlat(shape)) return finish(a, () => finishEdges(env.kernel, shape, r, false, "ball"));
+      if (!isFlat(shape)) return finish(a, () => finishEdges(env.kernel, shape, r, false, ProbeShape.Ball));
       // a flat shape is rounded by shrinking it and growing it back
       const rounded = env.kernel.flatOffset(env.kernel.flatOffset(shape.flat, -r), r);
       if (rounded.isEmpty()) a.fail("radius", "is too big for this shape: it would leave nothing");
@@ -202,14 +202,14 @@ export const placeEntries: readonly CommandEntry[] = [
     hint: "fills the inside corners of the shapes inside, where they join, with a curve of the radius. Put only the shapes that join inside it and cut holes afterwards: a hole or gap narrower than twice the radius is filled in",
     short: "fills the inside corners (where shapes join) with a curve of the radius; cut holes after",
     word: "fillet",
-    category: "place",
+    category: Category.Place,
     params: [expr("radius", "radius", "1")],
     inner: SHAPES,
     buildsInner: true,
     make: (env, a, kids) => {
       const shape = merged(env, a, kids);
       const r = a.positive("radius");
-      if (!isFlat(shape)) return finish(a, () => finishEdges(env.kernel, shape, r, true, "ball"));
+      if (!isFlat(shape)) return finish(a, () => finishEdges(env.kernel, shape, r, true, ProbeShape.Ball));
       // a flat shape is filled by growing it and shrinking it back
       return singlePiece(env.kernel.flatOffset(env.kernel.flatOffset(shape.flat, r), -r), shape.hole);
     },
@@ -223,11 +223,11 @@ export const placeEntries: readonly CommandEntry[] = [
     hint: "bevels the outside edges of the shapes inside by the size (with inside on: the inside corners)",
     short: "bevels the outside edges by the size",
     word: "chamfer",
-    category: "place",
+    category: Category.Place,
     params: [expr("size", "size", "1"), flag("inside", "inside corners")],
     inner: SHAPES,
     buildsInner: true,
-    make: (env, a, kids) => finish(a, () => finishEdges(env.kernel, mergedSolid(env, a, kids), a.positive("size"), a.flag("inside"), "diamond")),
+    make: (env, a, kids) => finish(a, () => finishEdges(env.kernel, mergedSolid(env, a, kids), a.positive("size"), a.flag("inside"), ProbeShape.Diamond)),
   },
   /**
    * Hollows the shapes inside, leaving walls `thickness` thick.
@@ -238,11 +238,11 @@ export const placeEntries: readonly CommandEntry[] = [
     hint: "hollows the shapes inside, leaving walls that thick; open leaves the top or the bottom open, like a cup",
     short: "hollows with walls that thick; open: top or bottom",
     word: "shell",
-    category: "place",
+    category: Category.Place,
     params: [expr("thickness", "wall", "2"), choice("open", "open", ["none", "top", "bottom"])],
     inner: SHAPES,
     buildsInner: true,
-    make: (env, a, kids) => finish(a, () => hollow(env.kernel, mergedSolid(env, a, kids), a.positive("thickness"), a.text("open") as "none" | "top" | "bottom")),
+    make: (env, a, kids) => finish(a, () => hollow(env.kernel, mergedSolid(env, a, kids), a.positive("thickness"), openSideNamed(a.text("open")) ?? OpenSide.None)),
   },
 
   /**
@@ -255,16 +255,16 @@ export const placeEntries: readonly CommandEntry[] = [
     hint: "the first shape stays; the others move so their edge or center on one axis matches the first one's",
     short: "the first shape stays; the others move to match its edge or center",
     word: "align",
-    category: "place",
+    category: Category.Place,
     params: [choice("axis", "on", ["x", "y", "z"]), choice("at", "at", ["min", "center", "max"])],
     inner: SHAPES,
     buildsInner: true,
     baseFirst: true,
     make: (env, a, kids) => {
-      const pair = baseAndRest(env, a, kids, "moved to align with it", "merged");
+      const pair = baseAndRest(env, a, kids, "moved to align with it", WhenBaseHidden.Merged);
       if ("done" in pair) return pair.done;
       const { base, rest } = pair;
-      return merged(env, a, [solidOnly(a, base), ...align(env.kernel, solidOnly(a, base), rest.map((x) => solidOnly(a, x)), AXIS_INDEX[a.text("axis")], a.text("at") as "min" | "center" | "max")]);
+      return merged(env, a, [solidOnly(a, base), ...align(env.kernel, solidOnly(a, base), rest.map((x) => solidOnly(a, x)), AXIS_INDEX[a.text("axis")], alignmentNamed(a.text("at")) ?? Alignment.Min)]);
     },
   },
   /**
@@ -277,16 +277,16 @@ export const placeEntries: readonly CommandEntry[] = [
     hint: "the first shape stays; the others move to touch its low or high face on one axis (stacking, side by side)",
     short: "the first shape stays; the others move to touch its low or high face",
     word: "place against",
-    category: "place",
+    category: Category.Place,
     params: [choice("axis", "on", ["x", "y", "z"]), choice("side", "side", ["low", "high"], "high")],
     inner: SHAPES,
     buildsInner: true,
     baseFirst: true,
     make: (env, a, kids) => {
-      const pair = baseAndRest(env, a, kids, "moved against it", "merged");
+      const pair = baseAndRest(env, a, kids, "moved against it", WhenBaseHidden.Merged);
       if ("done" in pair) return pair.done;
       const { base, rest } = pair;
-      return merged(env, a, [solidOnly(a, base), ...placeAgainst(env.kernel, solidOnly(a, base), rest.map((x) => solidOnly(a, x)), AXIS_INDEX[a.text("axis")], a.text("side") as "low" | "high")]);
+      return merged(env, a, [solidOnly(a, base), ...placeAgainst(env.kernel, solidOnly(a, base), rest.map((x) => solidOnly(a, x)), AXIS_INDEX[a.text("axis")], sideNamed(a.text("side")) ?? Side.High)]);
     },
   },
 ];

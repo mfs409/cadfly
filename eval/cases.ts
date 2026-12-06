@@ -83,7 +83,7 @@ const PLATE_V = 40 * 30 * 5;
 /** The volume of `n` holes of radius `r` through the plate (4 by default). */
 const holes = (r: number, n = 4) => n * PI * r * r * 5;
 
-/** The project files for the import case: an STL file of a cube, 10 on each side, centred on the origin, made without the geometry kernel. */
+/** The project files for the import case: an STL file of a cube, 10 on each side, centered on the origin, made without the geometry kernel. */
 const CUBE_STL = (() => {
   const p = new Float32Array([-5, -5, -5, 5, -5, -5, 5, 5, -5, -5, 5, -5, -5, -5, 5, 5, -5, 5, 5, 5, 5, -5, 5, 5]);
   const i = new Uint32Array([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
@@ -96,7 +96,7 @@ const CUBE_STL = (() => {
  */
 const c = (id: string, lang: string, text: string, check: Case["check"], start: Program = [], before?: string[], files?: StlFiles): Case => ({ id, lang, text, check, start, before, files });
 
-/** Every case, in groups: making things from nothing, the newer parts of the language, modelling, changing what is there, other languages, and conversation. */
+/** Every case, in groups: making things from nothing, the newer parts of the language, modeling, changing what is there, other languages, and conversation. */
 export const CASES: Case[] = [
   // making things from nothing
   c("box", "en", "make a box 20 by 30 by 10", sized(20, 30, 10)),
@@ -114,7 +114,7 @@ export const CASES: Case[] = [
   c("table", "en", "a table: a top 100 by 60 and 5 thick, on four legs that are 5 by 5 and 40 tall", (o) => !o.run.problem && !!size(o) && near(size(o)![0], 100) && near(size(o)![1], 60) && near(size(o)![2], 45)),
   c("pyramid", "en", "make a pyramid with a 40mm-per-side square base and a height of 25 mm", (o) => sized(40, 40, 25)(o) && volume((40 * 40 * 25) / 3)(o)),
   c("wedge", "en", "a wedge 20 wide and 30 long, 10 high at one end sloping down to nothing at the other end", (o) => sized(20, 30, 10)(o) && volume(0.5 * 20 * 30 * 10)(o)),
-  c("row", "en", "a row of 6 cylinders, radius 3 and height 10, with their centres 12 apart along x", (o) => sized(66, 6, 10)(o) && has(o, "repeat") >= 1),
+  c("row", "en", "a row of 6 cylinders, radius 3 and height 10, with their centers 12 apart along x", (o) => sized(66, 6, 10)(o) && has(o, "repeat") >= 1),
   c("ring-of-posts", "en", "a ring of 8 posts, each a box 4 by 4 by 10, evenly spaced on a circle of radius 20 around the origin", (o) => !o.run.problem && !!size(o) && near(size(o)![0], 44, 0.08) && near(size(o)![1], 44, 0.08) && near(size(o)![2], 10) && near(o.run.combined!.volume(), 8 * 160, 0.02)),
   c("holes-row", "en", "a plate 100 by 30 by 5 with 5 holes of radius 3 in a row along its middle, 15 apart", (o) => !o.run.problem && !!size(o) && near(size(o)![0], 100) && near(o.run.combined!.volume(), 15000 - 5 * Math.PI * 9 * 5, 0.03)),
   // the newer parts of the language (scripts, if, mirror, ...)
@@ -124,7 +124,7 @@ export const CASES: Case[] = [
   c("mirror", "en", "a wing: a box 30 by 8 by 2 whose near edge is 5 from the middle along x, and a mirror image of it on the other side", (o) => !o.run.problem && has(o, "mirror") >= 1 && sized(70, 8, 2)(o) && volume(960)(o)),
   c("measure", "en", "a plate 60 by 40 by 4, and a post of radius 3 standing on top of it whose height is half the plate's width: use measure to read the plate's size", (o) => !o.run.problem && has(o, "measure") >= 1 && sized(60, 40, 34)(o)),
   c("import", "en", "put the cube.stl part 30 along x, next to a sphere of radius 8", (o) => !o.run.problem && has(o, "import") >= 1 && volume(1000 + (4 / 3) * PI * 512, 0.03)(o), [], undefined, CUBE_STL),
-  // modelling
+  // modeling
   c("rounded-plate", "en", "a plate 60 by 40 by 5 with rounded corners of radius 6", (o) => sized(60, 40, 5)(o) && volume((60 * 40 - 4 * (36 - 9 * PI)) * 5, 0.02)(o)),
   c("hollow-box", "en", "a hollow box 40 by 30 by 20 with 2 mm walls, open at the top", (o) => sized(40, 30, 20)(o) && volume(40 * 30 * 20 - 36 * 26 * 18, 0.03)(o)),
   c("twist", "en", "a square bar 10 by 10 and 40 tall whose top is twisted a quarter turn (90 degrees) from its bottom", (o) => !o.run.problem && near(size(o)?.[2] ?? 0, 40) && near(o.run.combined?.volume() ?? 0, 4000, 0.06) && allBlocks(o.program).some((b) => b.kind === "extrude" && !!b.args.twist && b.args.twist !== "0")),

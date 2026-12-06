@@ -58,7 +58,7 @@ export function choice(id: string, label: string, options: string[], def = optio
  * usable. Throws a ProgramError, against the block, for text that cannot be
  * drawn (`FontError`) or an outline that cannot be made (`SketchError`).
  */
-export function sketchShapes(env: Env, block: Block): SketchShape[] {
+function sketchShapes(env: Env, block: Block): SketchShape[] {
   const def = commandById(block.kind)!;
   let made: SketchShape | SketchShape[];
   try {
@@ -244,6 +244,17 @@ export function solidOnly(a: BlockArgs, shape: Shape): Solid {
   return shape;
 }
 
+/** What a block gives when the eye is shut on its base shape */
+export enum WhenBaseHidden {
+  /** Nothing: the others have nothing to cut. */
+  Nothing = "nothing",
+  /**
+   * The rest, merged: there is nothing to line them up with, but they are still
+   * shapes.
+   */
+  Merged = "merged",
+}
+
 /**
  * For a block whose first shape inside is the base and the rest are what is
  * done to it or with it (subtract, align, place against): split them. Gives
@@ -255,20 +266,16 @@ export function solidOnly(a: BlockArgs, shape: Shape): Solid {
  * Throws a ProgramError if there are fewer than two shapes.
  *
  * @param what What is done with the rest ("cut out of it"), for the message.
- * @param whenBaseHidden What a block whose base has its eye shut gives: nothing
- *                       (the others have nothing to cut) or the rest, merged
- *                       (nothing to line them up with, but they are still
- *                       shapes).
+ * @param whenBaseHidden What a block whose base has its eye shut gives.
  */
-export function baseAndRest(env: Env, a: BlockArgs, kids: Shape[], what: string, whenBaseHidden: "nothing" | "merged"): { base: Shape; rest: Shape[] } | { done: Shape | null } {
+export function baseAndRest(env: Env, a: BlockArgs, kids: Shape[], what: string, whenBaseHidden: WhenBaseHidden): { base: Shape; rest: Shape[] } | { done: Shape | null } {
   // with the eye shut on a shape inside, carry on with what is left rather than
-  // complain: that is what the eye is for (see what the cutter does by hiding
-  // it). A hidden base leaves nothing to cut, or nothing to line the others up
-  // with.
+  // complain: that is what the eye is for. A hidden base leaves nothing to
+  // cut, or nothing to line the others up with.
   const makers = (a.block.inner ?? []).filter((k) => commandById(k.kind)?.make);
   const gone = makers.filter((k) => k.hidden === true);
   if (gone.length) {
-    if (gone.includes(makers[0])) return { done: whenBaseHidden === "merged" && kids.length ? merged(env, a, kids) : null };
+    if (gone.includes(makers[0])) return { done: whenBaseHidden === WhenBaseHidden.Merged && kids.length ? merged(env, a, kids) : null };
     if (kids.length < 2) return { done: kids[0] ?? null };
   }
   if (kids.length < 2) throw new ProgramError(a.block.id, `put at least two shapes inside: the first is the base, the others are ${what}`);

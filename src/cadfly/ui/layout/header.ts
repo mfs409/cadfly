@@ -1,7 +1,7 @@
 import type { CommandDef } from "../../language/commands";
 import type { Block, Param } from "../../language/types";
-import { showsEye, showsPower } from "../modes";
-import type { LayoutOptions, Measure, Metrics, Part, PartKind } from "./types";
+import { showsEye, showsPower } from "../../language/modes";
+import { type LayoutOptions, type Measure, type Metrics, type Part, PartKind } from "./types";
 
 /**
  * The header of one block, worked out in two steps: the tokens it is made of
@@ -11,11 +11,15 @@ import type { LayoutOptions, Measure, Metrics, Part, PartKind } from "./types";
 
 /** One piece of a header before it is placed: what it is, what it says, and how wide it is */
 export interface Token {
+  /** What kind of part it is. */
   kind: PartKind;
+  /** What it says. */
   text: string;
   /** How wide the part is */
   w: number;
+  /** The field it shows, if it shows one. */
   param?: Param;
+  /** The block's caption field, which sits on the row above, if it has one. */
   captionParam?: Param;
 }
 
@@ -25,17 +29,17 @@ export interface Token {
  * still, so that a row of them has room around it.
  */
 export const PART_HEIGHT: Record<PartKind, number> = {
-  word: 1,
-  label: 1,
-  caption: 1,
-  field: 0.78,
-  flag: 0.78,
-  fold: 0.7,
-  eye: 0.7,
-  power: 0.7,
-  info: 0.7,
-  number: 0.7,
-  button: 0.7,
+  [PartKind.Word]: 1,
+  [PartKind.Label]: 1,
+  [PartKind.Caption]: 1,
+  [PartKind.Field]: 0.78,
+  [PartKind.Flag]: 0.78,
+  [PartKind.Fold]: 0.7,
+  [PartKind.Eye]: 0.7,
+  [PartKind.Power]: 0.7,
+  [PartKind.Info]: 0.7,
+  [PartKind.Number]: 0.7,
+  [PartKind.Button]: 0.7,
 };
 
 /** What the program's current values look like in a field */
@@ -97,24 +101,23 @@ export interface HeaderContent {
  *                its kind in its list, counting from 1; otherwise 0.
  */
 export function headerGroups(block: Block, def: CommandDef, opts: LayoutOptions, m: Metrics, width: number, isBase: boolean, ordinal: number): HeaderContent {
-  const groups: Token[][] = [[{ kind: "word", text: def.word, w: opts.measure(def.word) }]];
+  const groups: Token[][] = [[{ kind: PartKind.Word, text: def.word, w: opts.measure(def.word) }]];
   // the base of a subtract, align or place against says so, so it is clear
   // which shape is which
-  if (isBase) groups[0].unshift({ kind: "label", text: "base:", w: opts.measure("base:") });
+  if (isBase) groups[0].unshift({ kind: PartKind.Label, text: "base:", w: opts.measure("base:") });
   // every block starts with a +/- button that folds it: a folded block is
   // just that button, so a big program can be made small
   const folded = block.collapsed === true;
-  groups.unshift([{ kind: "fold", text: folded ? "+" : "−", w: m.foldW }]);
+  groups.unshift([{ kind: PartKind.Fold, text: folded ? "+" : "−", w: m.foldW }]);
   // a numbered block (a vertex) shows its number after the button, since
   // faces refer to it by number
   if (def.numbered !== undefined && ordinal) {
     const label = `${def.numbered}${ordinal}`;
-    groups[0].push({ kind: "number", text: label, w: Math.max(m.foldW, opts.measure(label) + m.chipPad) });
+    groups[0].push({ kind: PartKind.Number, text: label, w: Math.max(m.foldW, opts.measure(label) + m.chipPad) });
   }
   if (folded) groups.splice(1); // only the button
-  // a block may carry a caption: a line above it, only when there is one.
-  // Tapping the block's word adds or edits it, so an empty caption takes no
-  // room at all.
+  // a block may carry a caption: a line above it, only when there is one, so
+  // that an empty caption takes no room at all.
   const shown = folded ? [] : def.params;
   const captionParam = shown.find((p) => p.type.kind === "caption");
   // spaces alone are no caption
@@ -122,29 +125,29 @@ export function headerGroups(block: Block, def: CommandDef, opts: LayoutOptions,
   for (const p of shown) {
     if (p.type.kind === "caption") continue;
     const group: Token[] = [];
-    if (p.label) group.push({ kind: "label", text: p.label, w: opts.measure(p.label) });
+    if (p.label) group.push({ kind: PartKind.Label, text: p.label, w: opts.measure(p.label) });
     if (p.type.kind === "flag") {
-      group.push({ kind: "flag", text: (block.args[p.id] ?? p.default) === true ? "✓" : "", w: m.rowH * PART_HEIGHT.flag, param: p });
+      group.push({ kind: PartKind.Flag, text: (block.args[p.id] ?? p.default) === true ? "✓" : "", w: m.rowH * PART_HEIGHT[PartKind.Flag], param: p });
     } else {
       // a value too long for the block is cut short so that its chip stays inside it
       const labelW = p.label ? opts.measure(p.label) + m.gap : 0;
       const maxChipW = Math.max(m.minChipW, width - 2 * m.padX - m.wrapIndent - labelW);
       const text = fitText(fieldText(block, p), maxChipW - 2 * m.chipPad, opts.measure);
-      group.push({ kind: "field", text, w: Math.max(m.minChipW, opts.measure(text) + 2 * m.chipPad), param: p });
+      group.push({ kind: PartKind.Field, text, w: Math.max(m.minChipW, opts.measure(text) + 2 * m.chipPad), param: p });
     }
     groups.push(group);
   }
-  if (captionParam) groups.flat().find((t) => t.kind === "word")!.captionParam = captionParam;
+  if (captionParam) groups.flat().find((t) => t.kind === PartKind.Word)!.captionParam = captionParam;
   // a block with a button (the faces of a solid: "hull") shows it while it
   // applies
-  if (!folded && def.button?.when(block)) groups.push([{ kind: "button", text: def.button.label, w: opts.measure(def.button.label) + 2 * m.chipPad }]);
+  if (!folded && def.button?.when(block)) groups.push([{ kind: PartKind.Button, text: def.button.label, w: opts.measure(def.button.label) + 2 * m.chipPad }]);
   // a block that reports on what is inside it (measure) ends with a "?" that
   // shows what it found
-  if (def.observer && !folded) groups.push([{ kind: "info", text: "?", w: m.foldW }]);
+  if (def.observer && !folded) groups.push([{ kind: PartKind.Info, text: "?", w: m.foldW }]);
   // a switch to turn off a block that changes what is inside it, and an eye
   // to hide the block (or show it again)
-  if (!folded && showsPower(def, opts.mode, block)) groups.push([{ kind: "power", text: block.disabled === true ? "off" : "on", w: m.foldW }]);
-  if (!folded && showsEye(def, opts.mode, block)) groups.push([{ kind: "eye", text: block.hidden === true ? "hidden" : "shown", w: m.foldW }]);
+  if (!folded && showsPower(def, opts.mode, block)) groups.push([{ kind: PartKind.Power, text: block.disabled === true ? "off" : "on", w: m.foldW }]);
+  if (!folded && showsEye(def, opts.mode, block)) groups.push([{ kind: PartKind.Eye, text: block.hidden === true ? "hidden" : "shown", w: m.foldW }]);
   return { groups, folded, captionParam, captionText };
 }
 

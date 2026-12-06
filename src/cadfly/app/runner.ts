@@ -1,4 +1,4 @@
-import { type ShapeEngine, RunPurpose, RunStopped, TIME_LIMIT, createFontRequester, stoppedProblem } from "../engine";
+import { type RunnerEngine, RunPurpose, RunStopped, StopReason, createFontRequester, stoppedProblem } from "../engine";
 import type { StlFiles } from "../language/files";
 import type { Problem, Program } from "../language/types";
 import type { RunSnapshot } from "../snapshot";
@@ -17,7 +17,7 @@ import { RunEffect, type RunEvent, type RunState, RUN_DELAY, SLOW_AFTER, initial
 /** What the runner is given. */
 export interface RunnerHost {
   /** The 3D engine to build with */
-  engine: Pick<ShapeEngine, "run" | "stop" | "busyFor" | "loadGoogleFont" | "addRestartListener">;
+  engine: RunnerEngine;
   /** The blocks as they are now */
   program(): Program;
   /** The project's STL files as they are now */
@@ -171,7 +171,7 @@ export class Runner {
         clearTimeout(this.slowTimer);
         break;
       case RunEffect.StopEngineForNewer:
-        this.host.engine.stop("newer");
+        this.host.engine.stop(StopReason.Newer);
         break;
       case RunEffect.Refresh:
         this.host.refresh();
@@ -196,8 +196,8 @@ export class Runner {
         (e) => {
           if (!(e instanceof RunStopped)) throw e;
           // stopped by the person, for taking too long, or because the engine failed: say so, and keep what was on screen; if the program changed meanwhile, that is built next
-          if (e.why !== "newer" && !newerWaiting(this.state)) {
-            this.currentProblem = stoppedProblem(e.why, Math.round(TIME_LIMIT / 1000), e.detail);
+          if (e.why !== StopReason.Newer && !newerWaiting(this.state)) {
+            this.currentProblem = stoppedProblem(e.why, e.detail);
             this.latestBuild = undefined;
           }
         },

@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { Kernel, MeshData } from "../src/cadfly/geometry/kernel";
 import { writeStl } from "../src/cadfly/geometry/stl";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { MAX_STL_FILE_BYTES, MAX_STL_TOTAL_BYTES, addStlFile, bytesOf, removeFile, summarizeStlFiles, toSafeStlName } from "../src/cadfly/language/files";
 import { runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
@@ -10,10 +10,7 @@ import { box } from "./helpers/blocks";
 
 /** A project's STL files and the import block. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** An STL file of a box, as the bytes of a file */
 const boxStl = (w: number, d: number, h: number) => writeStl(k.box(w, d, h).mesh());
@@ -81,7 +78,7 @@ describe("the import block", () => {
     expect([max[0] - min[0], max[1] - min[1], max[2] - min[2]]).toEqual([10, 20, 30].map((v) => expect.closeTo(v, 4)));
   });
 
-  test("scale changes its size (25.4 is inches), and centre puts its middle on the origin", () => {
+  test("scale changes its size (25.4 is inches), and center puts its middle on the origin", () => {
     expect(run([b("import", { file: "box.stl", scale: "2" })]).combined!.volume()).toBeCloseTo(6000 * 8);
     const moved = b("transform", { x: "100", y: "0", z: "0" }, [b("import", { file: "box.stl", center: true })]);
     const { min, max } = run([moved]).combined!.bounds();

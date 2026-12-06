@@ -1,5 +1,5 @@
 import Module, { type CrossSection, type Manifold } from "manifold-3d";
-import type { Flat, Kernel, MeshData, Solid, Vec2, Vec3 } from "./kernel";
+import { type Flat, type Kernel, type MeshData, ProbeShape, type Solid, type Vec2, type Vec3 } from "./kernel";
 
 /**
  * A wrapper that presents manifold-3d (WebAssembly) as a Kernel.
@@ -14,6 +14,7 @@ import type { Flat, Kernel, MeshData, Solid, Vec2, Vec3 } from "./kernel";
 
 /** Anything the library keeps in its own memory (a Manifold, a CrossSection) */
 interface Freeable {
+  /** Give the memory back to the library. */
   delete(): void;
 }
 
@@ -164,8 +165,8 @@ function flatOf(f: Flat): CrossSection {
  * @param r How far to grow or shrink by: the probe's radius. For a ball that is
  *          the radius; for a diamond, the distance from its center to each of
  *          its six points.
- * @param element The probe's shape. A `"ball"` is smooth, so edges come out
- *          rounded. A `"diamond"` is an octahedron: the smallest convex shape
+ * @param probe The probe's shape. A ball is smooth, so edges come out
+ *          rounded. A diamond is an octahedron: the smallest convex shape
  *          around six points, one on each side of the origin along each axis.
  *          It has flat faces, so edges come out beveled, and it is much
  *          cheaper to work with.
@@ -173,8 +174,8 @@ function flatOf(f: Flat): CrossSection {
  *          slower on shapes that are not convex. It is 16 if left out. A
  *          diamond always has six points, so it ignores `detail`.
  */
-function structuring(M: typeof Manifold, memory: Memory, r: number, element: "ball" | "diamond", detail = 16): Manifold {
-  if (element === "ball") return memory.own(M.sphere(r, detail));
+function structuring(M: typeof Manifold, memory: Memory, r: number, probe: ProbeShape, detail = 16): Manifold {
+  if (probe === ProbeShape.Ball) return memory.own(M.sphere(r, detail));
   return memory.own(M.hull([[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]]));
 }
 
@@ -246,16 +247,16 @@ export async function createManifoldKernel(options: { wasmUrl?: string } = {}): 
      * A Minkowski difference: the points the rolling shape
      * can reach while staying inside. Its own in-between shape is remembered.
      */
-    erode(s, r, element = "ball", detail) {
-      return wrapSolid(unwrap(s).minkowskiDifference(structuring(Manifold, memory, r, element, detail)));
+    erode(s, r, probe = ProbeShape.Ball, detail) {
+      return wrapSolid(unwrap(s).minkowskiDifference(structuring(Manifold, memory, r, probe, detail)));
     },
 
     /**
      * A Minkowski sum: everything the rolling shape touches as its center
      * moves over the solid
      */
-    dilate(s, r, element = "ball", detail) {
-      return wrapSolid(unwrap(s).minkowskiSum(structuring(Manifold, memory, r, element, detail)));
+    dilate(s, r, probe = ProbeShape.Ball, detail) {
+      return wrapSolid(unwrap(s).minkowskiSum(structuring(Manifold, memory, r, probe, detail)));
     },
 
     /** `EvenOdd` is the rule that makes an outline inside another a hole */
@@ -295,12 +296,11 @@ export async function createManifoldKernel(options: { wasmUrl?: string } = {}): 
     },
 
     /**
-     * Round corners are drawn with 32 sides to a full circle. Sharp ones (the
-     * library calls them "Miter") are cut off where the point would be more
-     * than twice the offset away: that is the 2.
+     * Round corners are drawn with 32 sides to a full circle. (The 2 is the
+     * library's miter limit, which a round corner does not use.)
      */
-    flatOffset(f, delta, corners = "round") {
-      return wrapFlat(flatOf(f).offset(delta, corners === "round" ? "Round" : "Miter", 2, 32));
+    flatOffset(f, delta) {
+      return wrapFlat(flatOf(f).offset(delta, "Round", 2, 32));
     },
 
     /**

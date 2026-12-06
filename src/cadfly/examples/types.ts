@@ -31,11 +31,11 @@ export interface ScriptText {
 
 /** What every example is made of, whichever way its scripts are written. */
 interface ExampleHeader {
-  /** See `Example.id` */
+  /** What names the example for good: lowercase words joined by dashes */
   id: string;
-  /** See `Example.name` */
+  /** What the example is called in the list of examples */
   name: string;
-  /** See `Example.description` */
+  /** What the example shows, in a sentence or two */
   description: string;
 }
 

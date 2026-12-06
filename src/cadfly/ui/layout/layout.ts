@@ -4,7 +4,7 @@ import type { Block, Program } from "../../language/types";
 import { flowGroups, headerGroups } from "./header";
 import { hasHeader, layoutScriptHeader } from "./scripts";
 import type { BlockLayout, LayoutOptions, Metrics, ProgramLayout, ScriptLayout } from "./types";
-import { DEFAULT_METRICS } from "./types";
+import { DEFAULT_METRICS, PartKind } from "./types";
 
 /**
  * The layout of a whole program: each script where it floats, its blocks one
@@ -14,8 +14,11 @@ import { DEFAULT_METRICS } from "./types";
 
 /** What laying out a program carries along: the options and sizes, and the result being built */
 interface Context {
+  /** What the caller asked for. */
   opts: LayoutOptions;
+  /** The sizes to lay out with. */
   m: Metrics;
+  /** The layout being built. */
   out: ProgramLayout;
 }
 
@@ -36,21 +39,20 @@ function listPoint(parentId: string | null, scriptId: string, index: number): Li
  * @param x Where their left edge is.
  * @param y Where the top of the first one is.
  * @param width How wide they may be.
- * @param depth How many blocks they are inside of.
  * @param baseAt The position of the base among them (a subtract's first shape),
  *               which is labeled as such; -1 if there is none.
  * @param numbering Do numbered blocks (a vertex) show their place in the list as
  *                  their number? Not inside a repeat or if, nor beside one,
  *                  because it can make several points from one block.
  */
-function layoutList(ctx: Context, blocks: Block[], parentId: string | null, scriptId: string, x: number, y: number, width: number, depth: number, baseAt = -1, numbering = true) {
+function layoutList(ctx: Context, blocks: Block[], parentId: string | null, scriptId: string, x: number, y: number, width: number, baseAt = -1, numbering = true) {
   let right = x;
   ctx.out.dropPoints.push({ ...listPoint(parentId, scriptId, 0), x, y });
   // where a repeat or if makes some of the points, a block's place in the list is not its number
   const numbered = numbering && !blocks.some((k) => k.kind === "repeat" || k.kind === "if");
   blocks.forEach((b, i) => {
     const ordinal = numbered && commandById(b.kind)?.numbered !== undefined ? blocks.slice(0, i + 1).filter((k) => k.kind === b.kind).length : 0;
-    const placed = layoutBlock(ctx, b, scriptId, x, y, width, depth, i === baseAt, ordinal);
+    const placed = layoutBlock(ctx, b, scriptId, x, y, width, i === baseAt, ordinal);
     y = placed.bottom;
     right = Math.max(right, placed.right);
     ctx.out.dropPoints.push({ ...listPoint(parentId, scriptId, i + 1), x, y });
@@ -68,12 +70,11 @@ function layoutList(ctx: Context, blocks: Block[], parentId: string | null, scri
  * @param x Where its left edge is.
  * @param y Where its top is.
  * @param width How wide it may be.
- * @param depth How many blocks it is inside of.
  * @param isBase Is it the base of its parent (labeled "base:")?
  * @param ordinal For a numbered block (a vertex), its place among the blocks of
  *                its kind in its list, counting from 1; otherwise 0.
  */
-function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y: number, width: number, depth: number, isBase: boolean, ordinal: number) {
+function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y: number, width: number, isBase: boolean, ordinal: number) {
   const { opts, m, out } = ctx;
   const def = commandById(block.kind);
   if (!def) throw new Error(`no such command: ${block.kind}`);
@@ -82,11 +83,11 @@ function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y:
   const top = y;
   if (captionText) y += m.captionH;
   const { parts, rowCount, usedMax } = flowGroups(groups, x, y, width, m);
-  if (captionText) parts.unshift({ kind: "caption", rect: { x: x + m.padX, y: top, w: Math.max(m.minChipW, opts.measure(captionText) + 2 * m.chipPad), h: m.captionH }, text: captionText, param: captionParam });
+  if (captionText) parts.unshift({ kind: PartKind.Caption, rect: { x: x + m.padX, y: top, w: Math.max(m.minChipW, opts.measure(captionText) + 2 * m.chipPad), h: m.captionH }, text: captionText, param: captionParam });
   const rowW = folded ? usedMax : Math.min(width, Math.max(usedMax, 1.2));
   const rows = Array.from({ length: rowCount }, (_, r) => ({ x, y: y + r * m.rowH, w: rowW, h: m.rowH }));
   const headerBottom = y + rowCount * m.rowH;
-  const layout: BlockLayout = { block, def, depth, rows, parts, bounds: { x, y: top, w: rowW, h: headerBottom - top } };
+  const layout: BlockLayout = { block, def, rows, parts, bounds: { x, y: top, w: rowW, h: headerBottom - top } };
   out.blocks.push(layout);
   out.top = Math.min(out.top, top);
 
@@ -98,7 +99,7 @@ function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y:
   } else if (def.inner) {
     const kids = block.inner ?? [];
     const baseAt = def.baseFirst ? kids.findIndex((k) => commandById(k.kind)?.make) : -1;
-    const inner = layoutList(ctx, kids, block.id, scriptId, x + m.indent, headerBottom, width - m.indent, depth + 1, baseAt, !POINT_LIST_FLOW.includes(block.kind));
+    const inner = layoutList(ctx, kids, block.id, scriptId, x + m.indent, headerBottom, width - m.indent, baseAt, !POINT_LIST_FLOW.includes(block.kind));
     const innerEnd = kids.length ? inner.bottom : headerBottom + m.emptyH;
     // as wide as the header, or as the widest thing inside, or as an empty
     // slot needs
@@ -142,7 +143,7 @@ export function layoutProgram(program: Program, opts: LayoutOptions): ProgramLay
     const y = opts.y + at.y;
     const folded = script.collapsed === true && script.blocks.length > 1;
     const shown = folded ? script.blocks.slice(0, 1) : script.blocks;
-    const inner = layoutList(ctx, shown, null, script.id, x, y, Math.max(opts.width - at.x, 3), 0);
+    const inner = layoutList(ctx, shown, null, script.id, x, y, Math.max(opts.width - at.x, 3));
     // nothing can be dropped on a hidden part
     if (folded) out.dropPoints.splice(out.dropPoints.findLastIndex((a) => "scriptId" in a && a.scriptId === script.id && a.index === 1), 1);
     below = inner.bottom - opts.y;

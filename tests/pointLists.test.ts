@@ -1,13 +1,12 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { systemPrompt } from "../src/cadfly/assistant/prompt";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { dropBlocks, takeOutOfHolder } from "../src/cadfly/language/edit";
 import { validateProgram } from "../src/cadfly/language/format";
 import { accepts, blocksToWrap, canHold, canHoldInScript, findBlock, pointListOf, pointLists } from "../src/cadfly/language/program";
 import { runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
-import { acceptingPoints, layoutProgram } from "../src/cadfly/ui/layout";
+import { PartKind, acceptingPoints, layoutProgram } from "../src/cadfly/ui/layout";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 
@@ -17,10 +16,7 @@ import { oneScript } from "./helpers/script-helpers";
  * allowed where, and how such blocks are dropped, wrapped and numbered.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** A point of a polygon */
 const pt = (id: string, u: string, v: string) => blk(id, "point", { u, v });
@@ -326,7 +322,7 @@ describe("how blocks in a list of points are shown and described", () => {
   const measure = (t: string) => t.length * 0.1;
   const numbersIn = (section: Block) => {
     const program = oneScript([blk("sd", "solid", {}, [section])]);
-    return layoutProgram(program, { x: 1, y: 2, width: 8, measure }).blocks.filter((b) => b.block.kind === "vertex" && b.parts.some((p) => p.kind === "number")).length;
+    return layoutProgram(program, { x: 1, y: 2, width: 8, measure }).blocks.filter((b) => b.block.kind === "vertex" && b.parts.some((p) => p.kind === PartKind.Number)).length;
   };
 
   test("vertices are numbered by their place, until a repeat or if can make some of them", () => {

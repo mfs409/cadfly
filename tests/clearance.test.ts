@@ -1,9 +1,8 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/language/run";
 import { applyOps } from "../src/cadfly/assistant/ops";
-import { readoutText } from "../src/cadfly/ui/view/show";
+import { readoutLine, readoutText } from "../src/cadfly/ui/view/show";
 import { snapshotOf } from "../src/cadfly/snapshot";
 import { MAX_STEPS, OVERLAP_VOLUME, overlapVolume, sweepOverlap, sweepOverlapOfMeshes, swingAngles, turnAbout, TurnAxis, turnAxisNamed } from "../src/cadfly/geometry/clearance";
 import { centerOf, describeSweep, readSweep, solidsShowing, testedAgainst, whyNoJointTest } from "../src/cadfly/ui/view/jointTest";
@@ -15,10 +14,8 @@ import { centerOf, describeSweep, readSweep, solidsShowing, testedAgainst, whyNo
  * overlap.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+/** The geometry kernel the tests build and measure with. */
+const k = await sharedKernel();
 
 /** Run block text as a program, checking for overlaps unless told not to. */
 const run = (text: string, check = true) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program, {}, false, check);
@@ -247,5 +244,27 @@ describe("reading the panel's boxes", () => {
     expect(readSweep(TurnAxis.Y, ["0", "abc", "0", "-90", "90"])).toBeUndefined();
     expect(readSweep(TurnAxis.Z, ["0", "0", "0", "90", "90"])).toBeUndefined();
     expect(readSweep(TurnAxis.Z, ["0", "0", "0", "90", "-90"])).toBeUndefined();
+  });
+});
+
+describe("the readout as one line", () => {
+  test("joins what the readout says, with its words squeezed to single spaces", () => {
+    const r = readoutLine("2 shapes\nsize  25 x 40 x 8 mm\nvolume  3,600.6 mm3")!;
+    expect(r.line).toBe("2 shapes  ·  size 25 x 40 x 8 mm  ·  volume 3,600.6 mm3");
+    expect(r.clashes).toEqual([]);
+    // the pop-up that opens when the line is cut short has every line, one each
+    expect(r.details).toEqual(["2 shapes", "size 25 x 40 x 8 mm", "volume 3,600.6 mm3"]);
+  });
+
+  test("counts the overlaps in front, and keeps them for the Test panel to list", () => {
+    const r = readoutLine("2 shapes\nsecond overlaps first\nsize  1 x 1 x 1 mm\nvolume  1.0 mm3")!;
+    expect(r.line.startsWith("⚠ 1 overlap  ·  2 shapes")).toBe(true);
+    expect(r.clashes).toEqual(["second overlaps first"]);
+    expect(r.details).toContain("second overlaps first");
+    expect(readoutLine("x\na overlaps b\nc overlaps d")!.line).toMatch(/^⚠ 2 overlaps/);
+  });
+
+  test("is nothing when there is no readout", () => {
+    expect(readoutLine(undefined)).toBeUndefined();
   });
 });

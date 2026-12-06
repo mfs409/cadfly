@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import * as motion from "../src/cadfly/examples/motion";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
 import { allBlocks } from "../src/cadfly/language/program";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
@@ -20,10 +20,7 @@ import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
  * the checks can fail.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The examples of the file, as they are written */
 const SPECS: ExampleSpec[] = Object.values(motion);
@@ -133,7 +130,7 @@ function within(s: Solid, [x0, y0, z0]: number[], [x1, y1, z1]: number[]): Solid
 }
 
 /** The middle of the bounds of a solid, as [x, y, z] */
-function centre(s: Solid): number[] {
+function center(s: Solid): number[] {
   const b = box6(s);
   return [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
 }
@@ -175,7 +172,7 @@ describe("crank and slider", () => {
 
   /** Where the crank's pin is, from the crank itself: the part above the top of the crank is only its pin and head */
   function crankPin(res: RunResult): number[] {
-    return centre(within(part(res, "crank"), [-100, -100, 7.5], [100, 100, 30]));
+    return center(within(part(res, "crank"), [-100, -100, 7.5], [100, 100, 30]));
   }
 
   test("the frame, the crank, the rod and the slider are four separate bodies that do not overlap", () => {
@@ -208,7 +205,7 @@ describe("crank and slider", () => {
     for (const crank of CRANKS) {
       const res = built("crank-slider", { crank });
       const pin = crankPin(res);
-      const slider = centre(part(res, "slider"));
+      const slider = center(part(res, "slider"));
       // the slider is on the line of the guide
       expect(slider[1], `crank ${crank}`).toBeCloseTo(0, 3);
       // and the distance between the two pins is the rod's length
@@ -219,7 +216,7 @@ describe("crank and slider", () => {
   });
 
   test("the slider's stroke is twice the crank, from the rod and crank in a line to folded back", () => {
-    const x = (crank: number) => centre(part(built("crank-slider", { crank }), "slider"))[0];
+    const x = (crank: number) => center(part(built("crank-slider", { crank }), "slider"))[0];
     expect(x(0)).toBeCloseTo(L + r, 3);
     expect(x(180)).toBeCloseTo(L - r, 3);
     expect(x(0) - x(180)).toBeCloseTo(2 * r, 3);
@@ -243,7 +240,7 @@ describe("crank and slider", () => {
     const res = run(program);
     expect(res.problem).toBeUndefined();
     const pin = crankPin(res);
-    const slider = centre(part(res, "slider"));
+    const slider = center(part(res, "slider"));
     // at 90 degrees the pin is at (0, 15): the fixed slider is 61.8 mm from it, not 45
     expect(Math.abs(Math.hypot(slider[0] - pin[0], slider[1] - pin[1]) - L)).toBeGreaterThan(10);
   });
@@ -257,7 +254,7 @@ describe("scotch yoke", () => {
 
   /** Where the crank's pin is: the part of the crank above its arm (the top is 7.4) is only the pin */
   function crankPin(res: RunResult): number[] {
-    return centre(within(part(res, "crank"), [-100, -100, 7.5], [100, 100, 30]));
+    return center(within(part(res, "crank"), [-100, -100, 7.5], [100, 100, 30]));
   }
 
   test("the frame, the crank and the yoke are three separate bodies that do not overlap", () => {
@@ -354,10 +351,10 @@ describe("pantograph", () => {
       const res = built("pantograph", { open });
       // the pin heads are the part of a bar above the upper layer (7.4 is the top of it)
       const heads = within(part(res, "bar 1"), [-100, -100, 8], [100, 100, 20]);
-      const middle = centre(within(heads, [-100, -100, 0], [(2 * half * Math.cos(rad(open))) * 0.75, 100, 20]));
-      const joint = centre(within(heads, [(2 * half * Math.cos(rad(open))) * 0.75, -100, 0], [100, 100, 20]));
+      const middle = center(within(heads, [-100, -100, 0], [(2 * half * Math.cos(rad(open))) * 0.75, 100, 20]));
+      const joint = center(within(heads, [(2 * half * Math.cos(rad(open))) * 0.75, -100, 0], [100, 100, 20]));
       expect(Math.hypot(joint[0] - middle[0], joint[1] - middle[1]), `open ${open}`).toBeCloseTo(half, 2);
-      // the middle pin of bar 1 is a quarter of the way along the frame, on the centre line
+      // the middle pin of bar 1 is a quarter of the way along the frame, on the center line
       expect(middle[0], `open ${open}`).toBeCloseTo(half * Math.cos(rad(open)), 2);
       expect(middle[1], `open ${open}`).toBeCloseTo(0, 2);
     }
@@ -557,8 +554,8 @@ describe("gimbal", () => {
       const middle = part(built("gimbal", { ring1 }), "middle ring");
       // the part of it outside the ring's own radius along x is only the two pins
       const pins = within(middle, [27.3, -10, -50], [40, 10, 50]);
-      expect(centre(pins)[1], `ring1 ${ring1}`).toBeCloseTo(0, 3);
-      expect(centre(pins)[2], `ring1 ${ring1}`).toBeCloseTo(3, 3);
+      expect(center(pins)[1], `ring1 ${ring1}`).toBeCloseTo(0, 3);
+      expect(center(pins)[2], `ring1 ${ring1}`).toBeCloseTo(3, 3);
       // the ring's section (27.2 across, 6 thick) turned: the top of it is 27.2 sin + 3 cos above the middle (3 up)
       const a = rad(Math.abs(ring1));
       expect(box6(middle)[5], `ring1 ${ring1}`).toBeCloseTo(3 + 27.2 * Math.sin(a) + 3 * Math.cos(a), 2);
@@ -572,8 +569,8 @@ describe("gimbal", () => {
       expect(box6(inner)[5], `ring2 ${ring2}`).toBeCloseTo(3 + 22.4 * Math.sin(a) + 3 * Math.cos(a), 2);
       // its pins stay on the y axis
       const pins = within(inner, [-10, 22.5, -50], [10, 40, 50]);
-      expect(centre(pins)[0], `ring2 ${ring2}`).toBeCloseTo(0, 3);
-      expect(centre(pins)[2], `ring2 ${ring2}`).toBeCloseTo(3, 3);
+      expect(center(pins)[0], `ring2 ${ring2}`).toBeCloseTo(0, 3);
+      expect(center(pins)[2], `ring2 ${ring2}`).toBeCloseTo(3, 3);
     }
   });
 

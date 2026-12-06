@@ -1,10 +1,9 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { type AssistantState, ask, checkerFor } from "../src/cadfly/assistant/assistant";
 import { ScriptedBackend } from "./helpers/scripted";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { answerSchema } from "../src/cadfly/assistant/schema";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { findBlock } from "../src/cadfly/language/program";
 import { runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
@@ -16,10 +15,7 @@ import { blk } from "./helpers/blocks";
  * and trying again, stopping, and editing what is already there.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** A checker that builds with the kernel the tests made */
 const check = () => checkerFor(k);
@@ -173,11 +169,11 @@ describe("when the model gets it wrong, it is told why and tries again", () => {
     expect(failed.usedTry).toBeUndefined();
   });
 
-  test("with one attempt there is no retry", async () => {
-    const backend = new ScriptedBackend(["nonsense", say([])]);
-    const out = await ask(backend, check(), fresh(), "x", { attempts: 1 });
+  test("a reply that is wrong gets one repair, and then the request gives up", async () => {
+    const backend = new ScriptedBackend(["nonsense", "more nonsense", say([])]);
+    const out = await ask(backend, check(), fresh(), "x");
     expect(out.ok).toBe(false);
-    expect(backend.calls).toHaveLength(1);
+    expect(backend.calls).toHaveLength(2);
   });
 
   test("replies that are the wrong shape are explained", async () => {
@@ -225,7 +221,7 @@ describe("the conversation", () => {
 });
 
 describe("stopping", () => {
-  test("a cancelled request rejects, and changes nothing", async () => {
+  test("a canceled request rejects, and changes nothing", async () => {
     const controller = new AbortController();
     controller.abort();
     await expect(ask(new ScriptedBackend([say([])]), check(), fresh(), "x", { signal: controller.signal })).rejects.toThrow(/abort/i);

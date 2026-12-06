@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
@@ -17,10 +17,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * deliberately wrong version, which must be caught.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The examples by id */
 const BY_ID = new Map<string, ExampleSpec>(Object.values(gearExamples).map((spec) => [spec.id, spec]));
@@ -202,8 +199,8 @@ describe("the second gear examples", () => {
 });
 
 describe("herringbone gear pair", () => {
-  // 14 and 22 teeth, module 2: pitch radii 14 and 22, tips 16 and 24, so the centres are 36 apart
-  test("the tips and roots are where the module puts them, and the centres are the sum of the pitch radii apart", () => {
+  // 14 and 22 teeth, module 2: pitch radii 14 and 22, tips 16 and 24, so the centers are 36 apart
+  test("the tips and roots are where the module puts them, and the centers are the sum of the pitch radii apart", () => {
     const [a, b] = partsOf("herringbone-gear-pair");
     const first = radii(a);
     expect(first[first.length - 1]).toBeCloseTo(16, 2);
@@ -239,7 +236,7 @@ describe("herringbone gear pair", () => {
     expect(turnedSolid(at(0)[1], at(360 / 14)[1], -360 / 22, 36, 0)).toBe(true);
   });
 
-  test("wrong versions are caught: the centres too close, or the two gears leaning the same way", () => {
+  test("wrong versions are caught: the centers too close, or the two gears leaning the same way", () => {
     expect(wrongOverlap("herringbone-gear-pair", { distance: "distance - 1" })).toBeDefined();
     expect(wrongOverlap("herringbone-gear-pair", { twist2: "-twist2" })).toBeDefined();
     expect(wrongOverlap("herringbone-gear-pair", { backlash: "-0.3" })).toBeDefined();
@@ -247,8 +244,8 @@ describe("herringbone gear pair", () => {
 });
 
 describe("internal gear pair", () => {
-  // a 12-tooth pinion in a ring of 30, module 2: pitch radii 12 and 30, so the centres are 18 apart
-  test("the pinion is the difference of the pitch radii off the ring's centre, and the ring's teeth point in", () => {
+  // a 12-tooth pinion in a ring of 30, module 2: pitch radii 12 and 30, so the centers are 18 apart
+  test("the pinion is the difference of the pitch radii off the ring's center, and the ring's teeth point in", () => {
     const [pinion, ring] = partsOf("internal-gear-pair");
     const { min, max } = pinion.bounds();
     expect((min[0] + max[0]) / 2).toBeCloseTo(18, 2);
@@ -355,7 +352,7 @@ describe("crown gear pair", () => {
     expect(c.min[0]).toBeCloseTo(-73, 0);
     // 60 teeth, each with 4 corners at its top
     expect(corners(crown).filter(([, , z]) => Math.abs(z - 8.5) < 0.01)).toHaveLength(60 * 4);
-    // the pinion: 4 wide along x, centred over x = 60, its axis 12 above the pitch plane (4 + 2.5)
+    // the pinion: 4 wide along x, centered over x = 60, its axis 12 above the pitch plane (4 + 2.5)
     const p = pinion.bounds();
     expect(p.min[0]).toBeCloseTo(58, 3);
     expect(p.max[0]).toBeCloseTo(62, 3);
@@ -379,7 +376,7 @@ describe("crown gear pair", () => {
     expect(near).toHaveLength(2);
     expect(far).toHaveLength(2);
     const width = (list: Point[]) => Math.abs(list[0][1] - list[1][1]);
-    // the radii are 50 and 70 from the centre, so the widths are in the ratio 5 to 7
+    // the radii are 50 and 70 from the center, so the widths are in the ratio 5 to 7
     expect(width(far) / width(near)).toBeCloseTo(70 / 50, 2);
   });
 
@@ -514,7 +511,7 @@ describe("sprocket and chain", () => {
 const sharedFraction = (a: Solid, b: Solid): number => k.intersect(a, b).volume() / a.volume();
 
 describe("scissor gear", () => {
-  // 20 teeth on the hub and 30 on the mate, module 2: pitch radii 20 and 30, so the centres are 50 apart
+  // 20 teeth on the hub and 30 on the mate, module 2: pitch radii 20 and 30, so the centers are 50 apart
   test("the halves and the mate are where the sizes say, with the clearance between", () => {
     const [hub, a, b, mate] = partsOf("scissor-gear");
     // the halves are 4 thick with 0.4 between them and above the hub's flange (2 thick)
@@ -560,7 +557,7 @@ describe("scissor gear", () => {
     expect(turnedSolid(rest[3], moved[3], -20, 50, 0)).toBe(true);
   });
 
-  test("wrong versions are caught: the centres too close, and a mate that is too thick for the halves", () => {
+  test("wrong versions are caught: the centers too close, and a mate that is too thick for the halves", () => {
     expect(wrongOverlap("scissor-gear", { distance: "distance - 1" })).toBeDefined();
     expect(wrongOverlap("scissor-gear", { gap: "-0.5" })).toBeDefined();
   });
@@ -574,7 +571,7 @@ describe("cycloidal drive", () => {
     const rim = radii(ring);
     expect(rim[0]).toBeCloseTo(27, 2);
     expect(rim[rim.length - 1]).toBeCloseTo(37, 1);
-    // the disc is centred on the cam, which is 1.5 from the axis at the start: its edge is
+    // the disc is centered on the cam, which is 1.5 from the axis at the start: its edge is
     // between R - E - (3 + 0.4) and R + E - (3 + 0.4), from its middle
     const from = radii(disc, 1.5, 0).filter((r) => r > 20);
     expect(from[0]).toBeGreaterThan(30 - 1.5 - 3.4 - 0.1);
@@ -598,7 +595,7 @@ describe("cycloidal drive", () => {
 
   test("the disc circles with the cam, and turns back one lobe for each turn of the cam", () => {
     const at = (turn: number) => partsOf("cycloidal-drive", { turn: String(turn) });
-    // the middle of the disc (its centre of volume) is on the circle of the cam
+    // the middle of the disc (its center of volume) is on the circle of the cam
     for (const turn of [0, 90, 137, 250]) {
       const [x, y] = centroid(at(turn)[1]);
       expect(x).toBeCloseTo(1.5 * Math.cos((turn * Math.PI) / 180), 1);
@@ -623,7 +620,7 @@ describe("cycloidal drive", () => {
     expect(max[2]).toBeCloseTo(6 + 0.4 + 8, 5);
   });
 
-  test("wrong versions are caught: the disc turning the wrong way, or an off-centre cam that is too big", () => {
+  test("wrong versions are caught: the disc turning the wrong way, or an off-center cam that is too big", () => {
     expect(wrongOverlap("cycloidal-drive", { disc_turn: "turn / ratio", turn: "37" })).toBeDefined();
     expect(wrongOverlap("cycloidal-drive", { gap: "-0.5" })).toBeDefined();
   });

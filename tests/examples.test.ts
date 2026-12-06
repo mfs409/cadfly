@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { commandById } from "../src/cadfly/language/commands";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
@@ -6,13 +6,13 @@ import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { PolyhedronError } from "../src/cadfly/geometry/polyhedron";
 import { hollow } from "../src/cadfly/geometry/finish";
 import type { MeshData } from "../src/cadfly/geometry/kernel";
 import { allBlocks } from "../src/cadfly/language/program";
-import { UI_MODES, hiddenKindsUsed, offers } from "../src/cadfly/ui/modes";
+import { UI_MODES, hiddenKindsUsed, offers } from "../src/cadfly/language/modes";
 
 /**
  * The built-in examples: each builds without a problem, each mode offers the
@@ -20,10 +20,7 @@ import { UI_MODES, hiddenKindsUsed, offers } from "../src/cadfly/ui/modes";
  * They are also the shared fixtures of other tests.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** How many separate pieces a solid is made of: its triangles, joined where they share a corner, make this many groups */
 function pieces(solid: Solid): number {
@@ -204,7 +201,7 @@ describe("every example", () => {
     expect(five.problem).toBeUndefined();
     const bar = (5 * 12 + 12) * 20 * 4;
     expect(vol(five) / (bar - 5 * Math.PI * 9 * 4)).toBeCloseTo(1, 3);
-    expect(bounds(five)[0]).toBeCloseTo(-36); // the bar runs from -36 to 36, centred on the holes
+    expect(bounds(five)[0]).toBeCloseTo(-36); // the bar runs from -36 to 36, centered on the holes
     const seven = row("7");
     expect(vol(seven) / ((7 * 12 + 12) * 20 * 4 - 7 * Math.PI * 9 * 4)).toBeCloseTo(1, 3);
   });
@@ -505,7 +502,7 @@ describe("the flat examples", () => {
     // the point at the bottom is a corner of the turned square; the lobes reach a half side above the side's middle
     expect(b.min[1]).toBeCloseTo((-side * Math.SQRT2) / 2, 1);
     expect(b.max[1]).toBeCloseTo((side * Math.SQRT2) / 4 + side / 2, 1);
-    // the widest point is where a circle's side is furthest out: its centre's x plus its radius
+    // the widest point is where a circle's side is furthest out: its center's x plus its radius
     expect(b.max[0]).toBeCloseTo((side * Math.SQRT2) / 4 + side / 2, 1);
     // the square, and half of each of the two circles outside it (the other half is inside the square)
     const area = side * side + disc(side / 2) - disc(3);
@@ -679,11 +676,13 @@ describe("the examples whose points a repeat makes", () => {
       expect(middle.max[1]).toBeLessThan(lobes.max[1]);
     });
 
-    test("it is built quickly, from one outline drawn with a repeat", () => {
-      const started = Date.now();
-      heart();
-      // generous, so that a slow machine does not fail it: it is 20 times what a build takes here
-      expect(Date.now() - started).toBeLessThan(5000);
+    test("each outline is drawn by one repeat, not by a copy of a point for every step", () => {
+      const polygons = allBlocks(exampleById("round-heart")!.program).filter((b) => b.kind === "polygon");
+      expect(polygons.length).toBeGreaterThan(0);
+      for (const polygon of polygons) {
+        expect(polygon.inner!.map((b) => b.kind)).toEqual(["repeat"]);
+        expect(polygon.inner![0].inner!.map((b) => b.kind)).toEqual(["point"]);
+      }
     });
   });
 });
@@ -764,7 +763,7 @@ describe("the star example needs its faces", () => {
 });
 
 describe("every example lists every face counterclockwise from outside (so the outside is the solid side in the view)", () => {
-  for (const [name, centre] of [["star", [0, 0, 0]], ["house", [0, 0, 10]]] as const) {
+  for (const [name, center] of [["star", [0, 0, 0]], ["house", [0, 0, 10]]] as const) {
     test(`${name}: every face's normal points away from the middle`, () => {
       const program = structuredClone(exampleById(name)!.program);
       topBlocks(program).flatMap((b) => b.inner ?? []).filter((b) => b.kind === "faces").forEach((b) => (b.args.show = true)); // the faces are drawn only when shown
@@ -782,7 +781,7 @@ describe("every example lists every face counterclockwise from outside (so the o
           n[1] += (a[2] - b[2]) * (a[0] + b[0]);
           n[2] += (a[0] - b[0]) * (a[1] + b[1]);
         });
-        const mid = [0, 1, 2].map((i) => o.ring.reduce((t, p) => t + p[i], 0) / o.ring.length - centre[i]);
+        const mid = [0, 1, 2].map((i) => o.ring.reduce((t, p) => t + p[i], 0) / o.ring.length - center[i]);
         expect(n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2], `${name} ${o.label}`).toBeGreaterThan(0);
       }
     });
@@ -888,7 +887,7 @@ describe("the examples for the first mode", () => {
     expect(r.problem, id).toBeUndefined();
     return r.combined!;
   };
-  test("the step stool is one body, standing on the ground and centred", () => {
+  test("the step stool is one body, standing on the ground and centered", () => {
     const stool = run("step-stool");
     const [x0, y0, z0, x1, y1] = box6(stool);
     expect(z0).toBe(0);

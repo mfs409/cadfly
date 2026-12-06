@@ -1,49 +1,67 @@
 import { fillFaces, inlineUse } from "../language/edit";
-import type { StlFiles } from "../language/files";
-import { allBlocks } from "../language/program";
 import type { RunSnapshot } from "../snapshot";
-import type { EditorHost, ToolbarButton } from "../ui/editor";
-import type { PageRect } from "../ui/dom";
-import type { ModeSpec } from "../ui/modes";
+import type { EditorHost } from "../ui/editor";
+import type { ModeSpec } from "../language/modes";
 import type { Problem, Program } from "../language/types";
-import { openFileMenu } from "../ui/filemenu";
 import type { Project } from "./project";
 import type { Runner } from "./runner";
 import type { Settings } from "./settings";
 
 /**
  * What the block editor is given by the page: the blocks and the ways to change
- * them, what is wrong with them, the project's files and the file menu, the
- * mode, what the measure blocks found, the hull and Make buttons, and the toolbar.
+ * them, what is wrong with them, the project's files, the
+ * mode, what the measure blocks found, and the hull and Make buttons.
  */
 
-/** What the editor's host is made from: the project, and the page's other parts. */
-export interface ProjectEditorHostParts {
+/**
+ * What the bridge to the editor needs: the project, and the page's other
+ * parts.
+ */
+export interface ProjectEditorBridgeHost {
+  /** The project, which holds the program and the STL files */
   project: Project;
+  /** The runner, which builds the program and knows its problem */
   runner: Runner;
+  /** The settings, which say what mode is in force */
   settings: Settings;
-  /** The toolbar's buttons */
-  buttons(): ToolbarButton[];
   /** Say something to the person. */
-  notify(message: string): void;
+  notify(message: string, isProblem?: boolean, undo?: boolean): void;
+  /**
+   * Choose a file for an import block's field in a menu of the page's own, if
+   * it has one
+   */
+  pickFile?(current: string, pick: (name: string) => void): void;
 }
 
 /**
  * The editor's host as the page gives it: it answers what the editor asks
  * from the project, the runner and the settings. The editor calls its methods
  * on it, so none is handed out on its own.
+ *
+ * Many of its methods only pass the editor's question on to the project, the
+ * runner or the settings. That is deliberate: it is the one place where the
+ * editor meets the rest of the app, so that the editor can be taken out and
+ * used with another host.
  */
-export class ProjectEditorHost implements EditorHost {
+export class ProjectEditorBridge implements EditorHost {
   /**
-   * Make the editor's host.
-   *
-   * @param parts What it is made from.
+   * Ask the page for a file, when it has a menu of its own: the editor opens
+   * its own menu when this is missing.
    */
-  constructor(private readonly parts: ProjectEditorHostParts) {}
+  readonly pickFile?: (current: string, pick: (name: string) => void) => void;
+
+  /**
+   * Make the bridge.
+   *
+   * @param host What it needs from the page.
+   */
+  constructor(private readonly host: ProjectEditorBridgeHost) {
+    this.pickFile = host.pickFile;
+  }
 
   /** The blocks as they are now */
   program(): Program {
-    return this.parts.project.program();
+    return this.host.project.program();
   }
 
   /**
@@ -51,54 +69,35 @@ export class ProjectEditorHost implements EditorHost {
    * is false), saved and run.
    */
   change(next: Program, options?: { undoable?: boolean }) {
-    this.parts.project.change(next, options);
+    this.host.project.change(next, options);
   }
 
   /** What is wrong with the program, from the latest build */
   problem(): Problem | undefined {
-    return this.parts.runner.problem();
+    return this.host.runner.problem();
   }
 
   /** Say something to the person. */
-  notify(message: string) {
-    this.parts.notify(message);
+  notify(message: string, isProblem?: boolean, undo?: boolean) {
+    this.host.notify(message, isProblem, undo);
   }
 
   /** The names of the STL files the project has */
   files(): string[] {
-    return Object.keys(this.parts.project.files());
-  }
-
-  /**
-   * Open the drop-down under an import block's file field.
-   *
-   * @param at Where the field is.
-   * @param current The file now chosen.
-   * @param pick Told the name of the file that is chosen.
-   */
-  chooseFile(at: PageRect, current: string, pick: (name: string) => void) {
-    const { project, notify } = this.parts;
-    openFileMenu(
-      at,
-      {
-        files: () => project.files(),
-        setFiles: (next: StlFiles) => project.setFiles(next),
-        inUse: () => new Set(allBlocks(project.program()).flatMap((b) => (b.kind === "import" && b.args.file ? [String(b.args.file)] : []))),
-        notify,
-      },
-      current,
-      pick,
-    );
+    return Object.keys(this.host.project.files());
   }
 
   /** How much of each block to offer and show */
   mode(): ModeSpec | undefined {
-    return this.parts.settings.currentMode();
+    return this.host.settings.currentMode();
   }
 
-  /** What a measure block found the last time it ran (the variables it set), if it has run */
+  /**
+   * What a measure block found the last time it ran (the variables it set), if
+   * it has run
+   */
   measurements(blockId: string): Record<string, number> | undefined {
-    return this.parts.runner.lastBuild()?.measurements[blockId];
+    return this.host.runner.lastBuild()?.measurements[blockId];
   }
 
   /**
@@ -109,12 +108,12 @@ export class ProjectEditorHost implements EditorHost {
    * @param id Which button it was.
    */
   pressButton(blockId: string, id: string) {
-    const { project, runner, notify } = this.parts;
+    const { project, runner, notify } = this.host;
     if (id === "make") {
       // the script's blocks take the use's place: one step to undo
       const made = inlineUse(project.program(), blockId);
       if ("refused" in made) {
-        notify(`This use was not replaced: ${made.refused}.`);
+        notify(`This use was not replaced: ${made.refused}.`, true);
         return;
       }
       project.record();
@@ -127,22 +126,17 @@ export class ProjectEditorHost implements EditorHost {
     const lastBuild: RunSnapshot | undefined = runner.lastBuild();
     // the faces come from the last build, which is of this program only if nothing has changed since
     if (!lastBuild || runner.lastBuildProgram() !== project.program()) {
-      notify("The blocks have changed since the last build: wait for the build to finish, then press hull again.");
+      notify("The blocks have changed since the last build: wait for the build to finish, then press hull again.", true);
       return;
     }
     // fill an empty faces section with the faces the solid's hull is made of: a valid shape to edit from, one face at a time
     const faces = lastBuild.hullFaces[blockId];
     if (!faces?.length) {
-      notify("The hull is not worked out yet: the solid has a problem (shown in red) or fewer than 4 vertices that make a solid.");
+      notify("The hull is not worked out yet: the solid has a problem (shown in red) or fewer than 4 vertices that make a solid.", true);
       return;
     }
     project.record();
     project.setProgram(fillFaces(project.program(), blockId, faces));
     notify(`Filled in the ${faces.length} faces of the hull, each listed counterclockwise as seen from outside. Turn on show labels on the faces to see them in the view: the outside is the solid side.`);
-  }
-
-  /** The toolbar's buttons */
-  buttons(): ToolbarButton[] {
-    return this.parts.buttons();
   }
 }

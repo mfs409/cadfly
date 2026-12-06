@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <style>
+    .lehigh-fill {
+      fill: #502D0E;
+    }
+    .wireframe {
+      stroke: #ffffff;
+    }
+    .light-mode-halo {
+      stroke: #2b1807;
+      opacity: 0.85;
+    }
+    @media (prefers-color-scheme: dark) {
+      .light-mode-halo {
+        opacity: 0;
+      }
+    }
+  </style>
+
+  
+  <g class="light-mode-halo" fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="128,44 118,36" />
+    <polyline points="128,44 138,36" />
+    <polygon points="128,44 116,48 112,74 128,78 144,74 140,48" />
+    <polygon points="116,48 104,56 104,70 112,74" />
+    <polygon points="140,48 152,56 152,70 144,74" />
+    <polyline points="108,88 86,68 88,54 84,46" />
+    <polyline points="148,88 170,68 168,54 172,46" />
+    <line x1="104" y1="96" x2="90" y2="82" />
+    <line x1="152" y1="96" x2="166" y2="82" />
+    <polygon points="128,78 110,82 102,102 106,126 128,136 150,126 154,102 146,82" />
+    <polygon points="106,126 98,158 102,190 128,214 154,190 158,158 150,126" />
+    <polyline points="102,110 74,126 56,144" />
+    <polyline points="154,110 182,126 200,144" />
+    <polyline points="106,134 80,166 82,198 68,216" />
+    <polyline points="150,134 176,166 174,198 188,216" />
+    <polygon points="102,106 44,164 28,194 52,208 98,182" />
+    <polygon points="154,106 212,164 228,194 204,208 158,182" />
+  </g>
+
+  
+  <g class="lehigh-fill" stroke="none">
+    <polygon points="102,106 44,164 28,194 52,208 98,182" />
+    <polygon points="154,106 212,164 228,194 204,208 158,182" />
+    <polygon points="128,44 116,48 112,74 128,78 144,74 140,48" />
+    <polygon points="116,48 104,56 104,70 112,74" />
+    <polygon points="140,48 152,56 152,70 144,74" />
+    <polygon points="128,78 110,82 102,102 106,126 128,136 150,126 154,102 146,82" />
+    <polygon points="106,126 98,158 102,190 128,214 154,190 158,158 150,126" />
+  </g>
+
+  
+  <g class="wireframe" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="128,44 118,36" />
+    <polyline points="128,44 138,36" />
+    <polygon points="128,44 116,48 112,74 128,78 144,74 140,48" />
+    <polygon points="116,48 104,56 104,70 112,74" />
+    <polygon points="140,48 152,56 152,70 144,74" />
+    <line x1="128" y1="64" x2="128" y2="78" />
+    <polyline points="108,88 86,68 88,54 84,46" />
+    <polyline points="148,88 170,68 168,54 172,46" />
+    <line x1="104" y1="96" x2="90" y2="82" />
+    <line x1="152" y1="96" x2="166" y2="82" />
+    <polygon points="128,78 110,82 102,102 106,126 128,136 150,126 154,102 146,82" />
+    <polyline points="102,102 128,96 154,102" />
+    <line x1="128" y1="78" x2="128" y2="136" />
+    <polygon points="106,126 98,158 102,190 128,214 154,190 158,158 150,126" />
+    <polyline points="98,158 128,166 158,158" />
+    <polyline points="102,190 128,196 154,190" />
+    <line x1="128" y1="136" x2="128" y2="214" />
+    <polyline points="102,110 74,126 56,144" />
+    <polyline points="154,110 182,126 200,144" />
+    <polyline points="106,134 80,166 82,198 68,216" />
+    <polyline points="150,134 176,166 174,198 188,216" />
+    <polygon points="102,106 44,164 28,194 52,208 98,182" />
+    <polyline points="44,164 60,172 103,124" />
+    <line x1="60" y1="172" x2="52" y2="208" />
+    <polygon points="154,106 212,164 228,194 204,208 158,182" />
+    <polyline points="212,164 196,172 153,124" />
+    <line x1="196" y1="172" x2="204" y2="208" />
+  </g>
+</svg>

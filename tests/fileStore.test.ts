@@ -1,20 +1,18 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { writeStl } from "../src/cadfly/geometry/stl";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { toBase64 } from "../src/cadfly/geometry/stl";
 import type { StlFiles } from "../src/cadfly/language/files";
-import { type FileStore, FilePersister, MemoryStore } from "../src/cadfly/ui/fileStore";
+import { type FileStore, FilePersister } from "../src/cadfly/app/fileStore";
+import { MemoryStore } from "./helpers/memoryStore";
 
 /**
  * Keeping a project's STL files between visits, against an in-memory store and
  * one that fails on demand.
  */
 
-let good: (w: number) => string;
-beforeAll(async () => {
-  const k = await createManifoldKernel();
-  good = (w) => toBase64(writeStl(k.box(w, 10, 10).mesh()));
-});
+const k = await sharedKernel();
+const good = (w: number) => toBase64(writeStl(k.box(w, 10, 10).mesh()));
 
 /** A store that records what is done to it, and can be made to fail. */
 function recording(initial: Record<string, unknown> = {}) {

@@ -1,15 +1,12 @@
-import { beforeAll, expect, test, describe } from "vitest";
+import { expect, test, describe } from "vitest";
 import type { Kernel, MeshData } from "../src/cadfly/geometry/kernel";
 import { keepOnlyMeshesNamed, meshOfFile, meshSize, readBase64Stl, readStl, toBase64, writeStl } from "../src/cadfly/geometry/stl";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { box } from "./helpers/blocks";
 
 /** Reading and writing STL files, and the remembered meshes of a project's files. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** Signed volume of an indexed triangle mesh */
 function meshVolume(m: { positions: Float32Array; indices: Uint32Array }) {

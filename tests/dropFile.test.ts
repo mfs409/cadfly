@@ -71,7 +71,7 @@ describe("opening a project file", () => {
     const page = pageThat();
     const opened = await openProjectFile(new File([projectText()], "stool.txt"), page.host);
     expect(opened).toBe(false);
-    expect(page.notify).toHaveBeenCalledWith("stool.txt: that is not a .cadfly file");
+    expect(page.notify).toHaveBeenCalledWith("stool.txt: that is not a .cadfly file", true);
     expect(page.okToReplace).not.toHaveBeenCalled();
     expect(page.replace).not.toHaveBeenCalled();
   });

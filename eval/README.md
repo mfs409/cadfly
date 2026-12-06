@@ -6,7 +6,7 @@ The purpose of this folder is to provide a way to assess how well a model turns 
 
 CADFly's assistant sends a request to a language model, gets block text back, and applies it to the project.
 Whether that works depends on the model.
-This folder folder measures it.
+This folder measures it.
 It is a benchmark, not a test: it needs a real model, takes a long time, and its answers vary from run to run.
 It is not part of `npm test`.
 
@@ -15,9 +15,9 @@ Most are in English, and a few are in German, Spanish, French, Hindi and Tamil.
 Some start from an existing program, some follow earlier requests in the same conversation, and some come with STL files.
 Each request has a `check` that looks at the shapes the result builds, such as their size or how many holes there are, and not at the model's wording.
 
-`run.ts` sends every request through the same `ask()` the chat panel uses, against the model you name.
+`run.ts` sends every request through the same `ask()` the assistant uses, against the model you name.
 It builds the resulting program and applies the check.
-It allows one repair attempt per request, as the chat panel does.
+It allows one repair attempt per request, as the assistant does.
 It records whether the answer was correct, whether it was valid (the reply applied and the program has no problem), how long it took, and how many tokens it used.
 
 The point is to compare models, and to compare changes to the prompt, the schema and the worked examples.

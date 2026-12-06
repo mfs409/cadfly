@@ -1,21 +1,18 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { Kernel, Vec3 } from "../src/cadfly/geometry/kernel";
 import { PolyhedronError, hullFaces, parseCorners, polyhedronMesh, polyhedronSolid } from "../src/cadfly/geometry/polyhedron";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { runProgram } from "../src/cadfly/language/run";
 import { commandById } from "../src/cadfly/language/commands";
 import { fillFaces, createBlock } from "../src/cadfly/language/edit";
-import { hit, layoutProgram } from "../src/cadfly/ui/layout";
+import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
 import { oneScript } from "./helpers/script-helpers";
 import { triangulate } from "../src/cadfly/geometry/sweep";
 
 /** Solids made from points and faces, the hull of points, and the solid block. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const PYRAMID: Vec3[] = [[-20, -20, 0], [20, -20, 0], [20, 20, 0], [-20, 20, 0], [0, 0, 25]];
 const PYRAMID_V = (40 * 40 * 25) / 3;
@@ -189,7 +186,7 @@ describe("the solid block: a hull of its vertices, or a polyhedron when it has f
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeGreaterThan(0);
     const l = layoutProgram(oneScript([block]), { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
-    const numbers = l.blocks.filter((b) => b.block.kind === "vertex").map((b) => b.parts.find((p) => p.kind === "number")!.text);
+    const numbers = l.blocks.filter((b) => b.block.kind === "vertex").map((b) => b.parts.find((p) => p.kind === PartKind.Number)!.text);
     expect(numbers).toEqual(["1", "2", "3", "4", "5"]);
     // the sections are not offered in the palette: they come with the solid
     expect(commandById("vertices")!.automatic).toBe(true);
@@ -250,7 +247,7 @@ describe("labels on the blocks", () => {
   test("vertices are numbered 1, 2, 3 and faces f1, f2, f3, in their blocks, and the toggle on each section says show labels", () => {
     const p = applyOps([], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex\n    vertex\n    vertex\n  faces\n    face \"1 2 3\"\n    face \"1 2 4\"\n    face \"2 3 4\"\n    face \"1 3 4\"" }]).program;
     const l = layoutProgram(p, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
-    const badges = (kind: string) => l.blocks.filter((b) => b.block.kind === kind).map((b) => b.parts.find((x) => x.kind === "number")!.text);
+    const badges = (kind: string) => l.blocks.filter((b) => b.block.kind === kind).map((b) => b.parts.find((x) => x.kind === PartKind.Number)!.text);
     expect(badges("vertex")).toEqual(["1", "2", "3", "4"]);
     expect(badges("face")).toEqual(["f1", "f2", "f3", "f4"]);
     for (const kind of ["vertices", "faces"]) expect(commandById(kind)!.params[0].label).toBe("show labels");
@@ -301,11 +298,11 @@ describe("the hull button: an empty faces section can be filled with what the hu
     expect(run0.hullFaces[facesId]).toHaveLength(5);
     const lay = (prog: Parameters<typeof runProgram>[1]) => layoutProgram(prog, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
     const facesBlock = (prog: Parameters<typeof runProgram>[1]) => lay(prog).blocks.find((b) => b.block.kind === "faces")!;
-    const button = facesBlock(oneScript([p])).parts.find((x) => x.kind === "button")!;
+    const button = facesBlock(oneScript([p])).parts.find((x) => x.kind === PartKind.Button)!;
     expect(button.text).toBe("hull");
-    expect(hit(lay(oneScript([p])), button.rect.x + button.rect.w / 2, button.rect.y + button.rect.h / 2)).toEqual({ kind: "button", blockId: facesId, id: "hull" });
+    expect(hit(lay(oneScript([p])), button.rect.x + button.rect.w / 2, button.rect.y + button.rect.h / 2)).toEqual({ kind: HitKind.Button, blockId: facesId, id: "hull" });
     const filled = fillFaces(oneScript([p]), facesId, run0.hullFaces[facesId]);
-    expect(facesBlock(filled).parts.some((x) => x.kind === "button")).toBe(false);
+    expect(facesBlock(filled).parts.some((x) => x.kind === PartKind.Button)).toBe(false);
     const r = runProgram(k, filled);
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeCloseTo(run0.combined!.volume(), 3); // the same solid, now from faces

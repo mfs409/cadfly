@@ -1,8 +1,7 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { exportFile, exportParts } from "../src/cadfly/exportStl";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { readStl } from "../src/cadfly/geometry/stl";
 import { runProgram } from "../src/cadfly/language/run";
 import { exampleById } from "../src/cadfly/examples";
@@ -13,10 +12,7 @@ import { buffersOf, snapshotOf } from "../src/cadfly/snapshot";
  * shapes in a run and its snapshot.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The snapshot of a program made by appending this block text, with or without the hidden shapes. */
 const snap = (text: string, withHidden = false) => snapshotOf(runProgram(k, applyOps([], [{ op: "append", blocks: text } satisfies Op]).program, {}, withHidden), withHidden);

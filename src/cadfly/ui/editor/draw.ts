@@ -1,33 +1,27 @@
 import { blocksToWrap, hasBlocks } from "../../language/program";
 import type { Block, Program } from "../../language/types";
-import { type BlockLayout, type Part, type PartKind, type ProgramLayout, blockOutline, layoutProgram, metricsForTouch } from "../layout";
-import { allowsScripts } from "../modes";
-import { PiecePool, ShapePool } from "../pool";
-import { PALETTE_W, SCREEN, STATUS_H, TEXT_SIZE, TOOLBAR_H, TOOLBAR_TEXT, VIEW_BOTTOM, VIEW_LEFT, VIEW_TOP, WORK, overPalette, zIndex } from "./geometry";
-import { palettePlan, toolbarPlan, visibleTabs } from "./panels";
-import type { EditorContext, Hotspot } from "./types";
+import { type BlockLayout, type Part, PartKind, type ProgramLayout, type Rect, ScriptHeaderKind, blockOutline, layoutProgram, metricsForTouch } from "../layout";
+import { Icon } from "../icons";
+import type { PiecePool, ShapePool } from "../pool";
+import type { BlockColors, Theme } from "../theme";
+import { ChipAction, chipButtons, chipObstacles } from "./chip";
+import { SCRIPT_CHIP_TEXT_SIZE, TEXT_SIZE, overTrash, trashRect, workArea, zIndex } from "./geometry";
+import { drawDropDown } from "./dropdown";
+import { GestureKind } from "./gesture";
+import { drawInfo } from "./info";
+import { drawTextBox } from "./text";
+import type { EditorContext } from "./types";
 
 /**
  * Drawing: everything the editor shows, drawn from the numbers of the layout
- * and the state of the editor. Nothing here changes the state, except that the
- * hotspots outside the workspace are noted as the toolbar and palette are
- * drawn, since that is where their places are known.
+ * and the state of the editor. Nothing here changes the state.
  */
 
-/** The pools of actors that draw the workspace and the HUD. Actors are reused from one drawing to the next. */
-export interface Pools {
-  /** Boxes and text in the workspace */
-  world: PiecePool;
-  /** Blocks that hold others are drawn as one polygon each (the workspace's pool of them) */
-  worldShapes: ShapePool;
-  /** Boxes and text over everything: the panels, and the blocks being carried */
-  hud: PiecePool;
-  /** The same polygons, on the HUD */
-  hudShapes: ShapePool;
-}
-
-/** How to draw one kind of part of a block's header: on this pool, in this block, at this stacking order, faded or not */
-type PartDrawer = (pool: PiecePool, p: Part, b: BlockLayout, zBase: number, faded: boolean) => void;
+/**
+ * How to draw one kind of part of a block's header: on this pool, in this
+ * block, at this stacking order, faded or not
+ */
+type PartDrawer = (pool: PiecePool, p: Part, b: BlockLayout, zBase: number, faded: boolean, c: BlockColors) => void;
 
 /** A part drawn as a chip of text on a box with a fill and a line */
 function chip(pool: PiecePool, p: Part, zBase: number, look: { fill: string; line: string; lineWidth?: number; textColor: string; textSize: number; radius?: boolean }) {
@@ -35,66 +29,67 @@ function chip(pool: PiecePool, p: Part, zBase: number, look: { fill: string; lin
 }
 
 /** Plain text, with no box */
-const plainText: PartDrawer = (pool, p, _b, zBase, faded) => {
-  pool.draw({ ...p.rect, text: p.text, textColor: faded ? "#ffffff80" : p.kind === "word" ? "#ffffff" : "#ffffffd0", textSize: TEXT_SIZE, textZ: zIndex(zBase + 2) });
+const plainText: PartDrawer = (pool, p, _b, zBase, faded, c) => {
+  pool.draw({ ...p.rect, text: p.text, textColor: faded ? c.wordsFaded : p.kind === PartKind.Word ? c.words : c.wordsSoft, textSize: TEXT_SIZE, textZ: zIndex(zBase + 2) });
 };
 
 /** How each kind of part is drawn */
 const PART_DRAWERS: Record<PartKind, PartDrawer> = {
-  word: plainText,
-  label: plainText,
+  [PartKind.Word]: plainText,
+  [PartKind.Label]: plainText,
   // a block's own button (hull): a chip that stands out from the fields
-  button: (pool, p, _b, zBase) => chip(pool, p, zBase, { fill: "#ffd23f", line: "#00000050", lineWidth: 0.015, radius: true, textColor: "#1f2842", textSize: TEXT_SIZE - 3 }),
+  [PartKind.Button]: (pool, p, _b, zBase, _f, c) => chip(pool, p, zBase, { fill: c.hullFill, line: c.hullLine, lineWidth: QUIET_LINE, radius: true, textColor: c.dark, textSize: TEXT_SIZE - 3 }),
   // the number of a vertex (1, 2, 3) or of a face (f1, f2, f3): a badge, so a face's "1 2 3" can be matched to the points and the face to its drawing
-  number: (pool, p, _b, zBase) => chip(pool, p, zBase, { fill: "#ffffff", line: "#1f2842", lineWidth: 0.02, radius: true, textColor: "#1f2842", textSize: TEXT_SIZE - 3 }),
+  [PartKind.Number]: (pool, p, _b, zBase, _f, c) => chip(pool, p, zBase, { fill: c.badgeFill, line: c.dark, lineWidth: 0.02, radius: true, textColor: c.dark, textSize: TEXT_SIZE - 3 }),
   // the "?" of a block that reports on what is inside it
-  info: (pool, p, _b, zBase) => chip(pool, { ...p, text: "?" }, zBase, { fill: "#ffffff1f", line: "#ffffff80", lineWidth: 0.015, radius: true, textColor: "#ffffff", textSize: TEXT_SIZE - 2 }),
-  // a power switch: a ring with a bar through its top; lit when the block works, dark when it is off
-  power: (pool, p, b, zBase) => {
-    const { x, y, w, h } = p.rect;
+  [PartKind.Info]: (pool, p, _b, zBase, _f, c) => chip(pool, { ...p, text: "?" }, zBase, { fill: c.infoFill, line: c.infoLine, lineWidth: QUIET_LINE, radius: true, textColor: c.words, textSize: TEXT_SIZE - 2 }),
+  // a power switch: a round button with the power symbol; lit when the block works, dark when it is off
+  [PartKind.Power]: (pool, p, b, zBase, _f, c) => {
     const on = b.block.disabled !== true;
-    pool.draw({ x, y, w, h, fill: on ? "#ffffffe6" : "#0000004d", line: on ? "#00000040" : "#ffffff66", lineWidth: 0.015, radius: h / 2, boxZ: zIndex(zBase + 1) });
-    const d = h * 0.52;
-    pool.draw({ x: x + w / 2 - d / 2, y: y + h / 2 - d / 2 + 0.012, w: d, h: d, fill: "#00000000", line: on ? "#1f2842" : "#ffffffb0", lineWidth: 0.025, radius: d / 2, boxZ: zIndex(zBase + 2) });
-    pool.draw({ x: x + w / 2 - 0.012, y: y + h / 2 - d / 2 - 0.045, w: 0.024, h: d * 0.62, fill: on ? "#1f2842" : "#ffffffb0", radius: 0, boxZ: zIndex(zBase + 3) });
+    pool.draw({ ...p.rect, fill: on ? c.switchOn : c.switchOff, line: on ? c.switchOnLine : c.switchOffLine, lineWidth: QUIET_LINE, radius: p.rect.h / 2, boxZ: zIndex(zBase + 1), icon: { kind: Icon.Power, color: on ? c.dark : c.switchOffInk } });
   },
-  // an eye: open (a pill with a pupil) when the block shows, shut (a dark pill with a lid line) when it is hidden
-  eye: (pool, p, _b, zBase, faded) => {
-    const { x, y, w, h } = p.rect;
-    if (faded) {
-      pool.draw({ x, y, w, h, fill: "#0000004d", line: "#ffffff66", lineWidth: 0.015, radius: h / 2, boxZ: zIndex(zBase + 1) });
-      pool.draw({ x: x + w * 0.18, y: y + h / 2 - 0.012, w: w * 0.64, h: 0.024, fill: "#ffffffb0", radius: 0, boxZ: zIndex(zBase + 2) });
-    } else {
-      pool.draw({ x, y, w, h, fill: "#ffffffe6", line: "#00000040", lineWidth: 0.015, radius: h / 2, boxZ: zIndex(zBase + 1) });
-      const d = h * 0.46;
-      pool.draw({ x: x + w / 2 - d / 2, y: y + h / 2 - d / 2, w: d, h: d, fill: "#1f2842", radius: d / 2, boxZ: zIndex(zBase + 2) });
-    }
+  // an eye: open when the block shows, with a line through it (on a dark button) when it is hidden
+  [PartKind.Eye]: (pool, p, b, zBase, _faded, c) => {
+    // shut only when this block's own eye is shut: a block that is only switched off still shows
+    const shut = b.block.hidden === true;
+    pool.draw({ ...p.rect, fill: shut ? c.switchOff : c.switchOn, line: shut ? c.switchOffLine : c.switchOnLine, lineWidth: QUIET_LINE, radius: p.rect.h / 2, boxZ: zIndex(zBase + 1), icon: { kind: shut ? Icon.EyeOff : Icon.Eye, color: shut ? c.switchOffInk : c.dark } });
   },
   // a label for people, on its own line above the block
-  caption: (pool, p, _b, zBase) => pool.draw({ ...p.rect, text: p.text, textColor: "#ffffffc0", textSize: TEXT_SIZE - 4, textZ: zIndex(zBase + 2) }),
+  [PartKind.Caption]: (pool, p, _b, zBase, _f, c) => pool.draw({ ...p.rect, text: p.text, textColor: c.caption, textSize: TEXT_SIZE - 4, textZ: zIndex(zBase + 2) }),
   // the - / + button that folds a block that holds others
-  fold: (pool, p, _b, zBase) => chip(pool, p, zBase, { fill: "#ffffff2e", line: "#ffffff55", lineWidth: 0.015, textColor: "#ffffff", textSize: TEXT_SIZE }),
+  [PartKind.Fold]: (pool, p, _b, zBase, _f, c) => chip(pool, p, zBase, { fill: c.quietFill, line: c.quietLine, lineWidth: QUIET_LINE, textColor: c.words, textSize: TEXT_SIZE }),
   // a field's value, and a tick: a light chip
-  field: (pool, p, _b, zBase) => chip(pool, p, zBase, { fill: "#fffffff0", line: "#00000040", textColor: "#1f2842", textSize: TEXT_SIZE }),
-  flag: (pool, p, _b, zBase) => chip(pool, p, zBase, { fill: "#fffffff0", line: "#00000040", textColor: "#1f2842", textSize: TEXT_SIZE }),
+  [PartKind.Field]: (pool, p, _b, zBase, _f, c) => chip(pool, p, zBase, { fill: c.chip, line: c.chipLine, textColor: c.dark, textSize: TEXT_SIZE }),
+  [PartKind.Flag]: (pool, p, _b, zBase, _f, c) => chip(pool, p, zBase, { fill: c.chip, line: c.chipLine, textColor: c.dark, textSize: TEXT_SIZE }),
 };
+
+/** The width (meters) of the thin line around a button or chip that is not a block */
+const QUIET_LINE = 0.015;
+
+/** The alpha, as two hex digits added to a block's color, that fades a block that is hidden or switched off */
+const FADED_ALPHA = "66";
 
 /**
  * Draw a laid-out program with a pool. The z of block backgrounds is `zBase`;
  * fields are one above, text two.
  *
  * @param pool The pool to draw boxes and text with.
- * @param shapes The pool to draw blocks that hold others as one polygon with, if there is one.
+ * @param shapes The pool to draw blocks that hold others as one polygon with,
+ *               if there is one.
  * @param l The layout to draw.
  * @param zBase The stacking order of block backgrounds.
  * @param problemId The block that has a problem, drawn with a red line.
+ * @param editing The chip that is being typed in, which is not drawn here.
+ * @param theme The colors to draw with.
  */
-export function drawLayout(pool: PiecePool, shapes: ShapePool | undefined, l: ProgramLayout, zBase: number, problemId?: string) {
+function drawLayout(pool: PiecePool, shapes: ShapePool | undefined, l: ProgramLayout, zBase: number, problemId: string | undefined, editing: Rect | undefined, theme: Theme) {
+  const c = theme.blocks;
   for (const b of l.blocks) {
     const bad = b.block.id === problemId;
     // a hidden block is drawn faded: it is built, but gives nothing to the picture
     const faded = b.block.hidden === true || b.block.disabled === true;
-    const frame = { fill: faded ? `${b.def.color}66` : b.def.color, line: bad ? "#ff3b3b" : faded ? "#ffffff30" : "#ffffff55", lineWidth: bad ? 0.07 : 0.03, boxZ: zIndex(zBase) };
+    const kind = theme.kinds[b.def.color];
+    const frame = { fill: faded ? `${kind}${FADED_ALPHA}` : kind, line: bad ? c.problem : faded ? c.frameFadedLine : c.frameLine, lineWidth: bad ? 0.07 : 0.03, boxZ: zIndex(zBase) };
     const outline = shapes && blockOutline(b);
     if (outline) {
       // one polygon for the whole block; it sits just under the blocks and fields drawn on it
@@ -107,8 +102,8 @@ export function drawLayout(pool: PiecePool, shapes: ShapePool | undefined, l: Pr
       if (b.spine) pool.draw({ ...b.spine, ...frame });
       if (b.footer) pool.draw({ ...b.footer, ...frame });
     }
-    if (b.empty) pool.draw({ ...b.empty, fill: "#00000040", line: "#ffffff30", boxZ: zIndex(zBase) });
-    for (const p of b.parts) PART_DRAWERS[p.kind](pool, p, b, zBase, faded);
+    if (b.empty) pool.draw({ ...b.empty, fill: c.hollowFill, line: c.hollowLine, boxZ: zIndex(zBase) });
+    for (const p of b.parts) if (p.rect !== editing) PART_DRAWERS[p.kind](pool, p, b, zBase, faded, c);
   }
 }
 
@@ -120,16 +115,18 @@ export function drawLayout(pool: PiecePool, shapes: ShapePool | undefined, l: Pr
  *
  * @param pool The pool to draw with.
  * @param l The layout to draw the script headers of.
+ * @param editing The chip that is being typed in, which is not drawn here.
+ * @param c The colors to draw with.
  */
-export function drawScripts(pool: PiecePool, l: ProgramLayout) {
+function drawScripts(pool: PiecePool, l: ProgramLayout, editing: Rect | undefined, c: BlockColors) {
   for (const s of l.scripts) {
-    if (s.button) pool.draw({ ...s.button, fill: "#ffffff2e", line: "#ffffff55", lineWidth: 0.015, boxZ: zIndex(1), text: s.collapsed ? "+" : "−", textColor: "#ffffff", textSize: TEXT_SIZE, textZ: zIndex(2) });
-    if (s.kind === "editable") {
-      for (const c of [s.nameChip, s.inputsChip]) pool.draw({ ...c.rect, fill: "#fffffff0", line: "#00000040", boxZ: zIndex(1), text: c.text, textColor: "#1f2842", textSize: TEXT_SIZE - 3, textZ: zIndex(2) });
+    if (s.button) pool.draw({ ...s.button, fill: c.quietFill, line: c.quietLine, lineWidth: QUIET_LINE, boxZ: zIndex(1), text: s.collapsed ? "+" : "−", textColor: c.words, textSize: TEXT_SIZE, textZ: zIndex(2) });
+    if (s.kind === ScriptHeaderKind.Editable) {
+      for (const chipOf of [s.nameChip, s.inputsChip]) if (chipOf.rect !== editing) pool.draw({ ...chipOf.rect, fill: c.chip, line: c.chipLine, boxZ: zIndex(1), text: chipOf.text, textColor: c.dark, textSize: SCRIPT_CHIP_TEXT_SIZE, textZ: zIndex(2) });
     }
-    if (s.text.text) pool.draw({ ...s.text.rect, text: s.text.text, textColor: "#ffffff90", textSize: TEXT_SIZE - 5, textZ: zIndex(2) });
-    if (s.kind === "editable") pool.draw({ ...s.remove, fill: "#d9363e", line: "#ffffff80", lineWidth: 0.015, boxZ: zIndex(1), text: "×", textColor: "#ffffff", textSize: TEXT_SIZE, textZ: zIndex(2) });
-    if (s.strip) pool.draw({ ...s.strip, fill: "#00000040", line: "#ffffff30", boxZ: zIndex(0), text: "...", textColor: "#ffffffb0", textSize: TEXT_SIZE, textZ: zIndex(2) });
+    if (s.text.text) pool.draw({ ...s.text.rect, text: s.text.text, textColor: c.count, textSize: TEXT_SIZE - 5, textZ: zIndex(2) });
+    if (s.kind === ScriptHeaderKind.Editable) pool.draw({ ...s.remove, fill: c.removeFill, line: c.removeLine, lineWidth: QUIET_LINE, boxZ: zIndex(1), text: "×", textColor: c.words, textSize: TEXT_SIZE, textZ: zIndex(2) });
+    if (s.strip) pool.draw({ ...s.strip, fill: c.hollowFill, line: c.hollowLine, boxZ: zIndex(0), text: "...", textColor: c.stripWords, textSize: TEXT_SIZE, textZ: zIndex(2) });
   }
 }
 
@@ -139,7 +136,7 @@ export function drawScripts(pool: PiecePool, l: ProgramLayout) {
  *
  * @param blocks The blocks being carried.
  */
-export const carriedProgram = (blocks: Block[]): Program => [{ id: "carried", blocks }];
+const carriedProgram = (blocks: Block[]): Program => [{ id: "carried", blocks }];
 
 /**
  * The line that shows where carried blocks would snap to, and, when a holder
@@ -151,10 +148,11 @@ export const carriedProgram = (blocks: Block[]): Program => [{ id: "carried", bl
  */
 function drawSnap(ctx: EditorContext, shown: Program) {
   const g = ctx.st.gesture;
-  if (g.kind !== "carrying" || !g.drag.snap) return;
+  if (g.kind !== GestureKind.Carrying || !g.drag.snap) return;
   const { world } = ctx.pools;
   const snap = g.drag.snap;
-  world.draw({ x: snap.x, y: snap.y - 0.05, w: 2.6, h: 0.1, fill: "#ffd23f", line: "#ffffff", boxZ: zIndex(3) });
+  const c = ctx.theme.blocks;
+  world.draw({ x: snap.x, y: snap.y - 0.05, w: 2.6, h: 0.1, fill: c.snapFill, line: c.snapLine, boxZ: zIndex(3) });
   // a holder dropped here would wrap the blocks from here to the end of the list: outline them
   const wrapped = new Set(blocksToWrap(shown, snap, g.drag.blocks).map((b) => b.id));
   const covered = ctx.st.layout.blocks.filter((b) => wrapped.has(b.block.id)).map((b) => b.bounds);
@@ -163,68 +161,52 @@ function drawSnap(ctx: EditorContext, shown: Program) {
     const y = Math.min(...covered.map((r) => r.y)) - 0.05;
     const w = Math.max(...covered.map((r) => r.x + r.w)) + 0.05 - x;
     const h = Math.max(...covered.map((r) => r.y + r.h)) + 0.05 - y;
-    world.draw({ x, y, w, h, fill: "#ffd23f26", line: "#ffd23f", lineWidth: 0.04, boxZ: zIndex(3) });
+    world.draw({ x, y, w, h, fill: c.wrapFill, line: c.wrapLine, lineWidth: 0.04, boxZ: zIndex(3) });
   }
 }
 
 /**
- * The top bar: the category tabs at the left, and the buttons at the right
- * (right-justified), with each button and tab made a hotspot.
+ * The trash, a strip down the right edge of the program's room, which is there
+ * only while something is carried: it widens toward the blocks and turns red
+ * when what is carried is over it.
  *
  * @param ctx The editor.
- * @param tabs The tabs to draw.
+ * @param hovered Is what is carried over the trash?
  */
-function drawToolbar(ctx: EditorContext, tabs: ReturnType<typeof visibleTabs>["tabs"]) {
+function drawTrash(ctx: EditorContext, hovered: boolean) {
+  const size = ctx.minTarget();
+  const r = trashRect(size, ctx.frame());
+  // over it, it widens, so that it is plain that dropping here deletes
+  const grow = hovered ? 0.25 * size : 0;
+  const rect = { x: r.x - grow, y: r.y, w: r.w + grow, h: r.h };
   const { hud } = ctx.pools;
-  const buttons = ctx.host.buttons();
-  const plan = toolbarPlan(buttons, tabs, ctx.measure);
-  /** Draw a row of buttons, and make each one a hotspot. */
-  const drawButtons = (placed: { index: number; rect: Hotspot["rect"] }[]) => {
-    for (const { index, rect } of placed) {
-      const b = buttons[index];
-      const on = b.enabled();
-      hud.draw({ ...rect, fill: on ? b.color : "#4b5563", line: "#ffffff80", lineWidth: 0.03, boxZ: zIndex(0), text: b.label, textColor: on ? "#ffffff" : "#9ca3af", textSize: TOOLBAR_TEXT, textZ: zIndex(1) });
-      ctx.st.hotspots.push({ rect, touched: { kind: "button", index } });
-    }
-  };
-  drawButtons(plan.file);
-  for (const c of plan.tabs) {
-    const selected = c.id === ctx.st.category;
-    hud.draw({ ...c.rect, fill: selected ? c.color : "#2b3554", line: selected ? "#ffffff" : c.color, lineWidth: 0.03, boxZ: zIndex(0), text: c.label, textColor: "#ffffff", textSize: plan.tabTextSize, textZ: zIndex(1) });
-    ctx.st.hotspots.push({ rect: c.rect, touched: { kind: "tab", category: c.id } });
-  }
-  drawButtons(plan.edit);
-  drawButtons(plan.mode);
+  const c = ctx.theme.blocks;
+  hud.draw({ ...rect, fill: hovered ? c.trashHot : c.trash, line: hovered ? c.trashHotLine : c.trashLine, lineWidth: 0.04, boxZ: zIndex(1), icon: { kind: Icon.Trash, color: c.words, width: 0.03 } });
 }
 
 /**
- * The blocks of the chosen tab, to be dragged out or tapped, and under them
- * the "+ new script" button where the mode has scripts.
+ * The selected block's outline, and the bar of buttons over it, if a block was
+ * tapped and is still in the program.
  *
  * @param ctx The editor.
- * @param offered The blocks the mode offers.
  */
-function drawPalette(ctx: EditorContext, offered: ReturnType<typeof visibleTabs>["offered"]) {
-  const { hud } = ctx.pools;
-  const plan = palettePlan(offered, ctx.st.category, allowsScripts(ctx.host.mode?.()));
-  for (const { def, rect, textSize } of plan.rows) {
-    hud.draw({ ...rect, fill: def.color, line: "#ffffff80", lineWidth: 0.03, boxZ: zIndex(0), text: def.word + (def.piece ? `  (in ${def.partOf ?? "a sketch"})` : ""), textColor: "#ffffff", textSize, textZ: zIndex(1) });
-    ctx.st.hotspots.push({ rect, touched: { kind: "palette", blockKind: def.id } });
+function drawSelection(ctx: EditorContext) {
+  const { st, pools } = ctx;
+  const b = st.selected === undefined ? undefined : st.layout.blocks.find((x) => x.block.id === st.selected);
+  if (!b) return;
+  const c = ctx.theme.blocks;
+  pools.world.draw({ ...b.bounds, line: c.words, lineWidth: 0.05, boxZ: zIndex(1) });
+  for (const button of chipButtons(b, ctx.minTarget(), st.scrollY, ctx.frame(), chipObstacles(st.layout, b))) {
+    const remove = button.action === ChipAction.Delete;
+    pools.hud.draw({ ...button.rect, fill: remove ? c.removeFill : c.chip, line: remove ? c.removeLine : c.chipLine, lineWidth: 0.02, boxZ: zIndex(1), text: button.text, textColor: remove ? c.words : c.dark, textSize: TEXT_SIZE - 4, textZ: zIndex(2) });
   }
-  if (plan.newScript) {
-    // the button that makes a new script, under the blocks of every tab
-    hud.draw({ ...plan.newScript, fill: "#2b3554", line: "#ffffffb0", lineWidth: 0.03, boxZ: zIndex(0), text: "+ new script", textColor: "#ffffff", textSize: TEXT_SIZE - 4, textZ: zIndex(1) });
-    ctx.st.hotspots.push({ rect: plan.newScript, touched: { kind: "newScript" } });
-  }
-  hud.draw({ x: 0.1, y: VIEW_BOTTOM - 0.55, w: PALETTE_W - 0.2, h: 0.45, text: "drag blocks out or back", textColor: "#8590aa", textSize: 12, textZ: zIndex(1) });
 }
 
 /**
  * Draw everything: the workspace, the line and outline that show where carried
- * blocks would land, the panels around the workspace, the toolbar and palette,
- * and the blocks being carried. It only reads the layout and the gesture that
- * were worked out before it; where a carried block would land is not decided
- * here.
+ * blocks would land, and the blocks being carried. It only reads the layout and
+ * the gesture that were worked out before it; where a carried block would land
+ * is not decided here.
  *
  * @param ctx The editor.
  */
@@ -235,47 +217,41 @@ export function draw(ctx: EditorContext) {
   worldShapes.begin();
   hud.begin();
   hudShapes.begin();
-  st.hotspots = [];
   const mode = host.mode?.();
   const g = st.gesture;
+  const c = ctx.theme.blocks;
 
   // the workspace: the program, or the program without what is being carried (the layout was made from it)
-  drawLayout(world, worldShapes, st.layout, 0, host.problem()?.blockId);
-  drawScripts(world, st.layout);
+  const editing = ctx.text.view()?.rect;
+  const frame = ctx.frame();
+  drawLayout(world, worldShapes, st.layout, 0, host.problem()?.blockId, editing, ctx.theme);
+  drawScripts(world, st.layout, editing, c);
+  drawTextBox(ctx);
+  drawDropDown(ctx);
+  drawInfo(ctx);
+  if (g.kind !== GestureKind.Carrying) drawSelection(ctx);
 
   // the carried blocks, laid out where the pointer holds them
   const carried =
-    g.kind === "carrying" ? layoutProgram(carriedProgram(g.drag.blocks), { x: g.drag.pointer.x + g.drag.grabOffset.dx, y: g.drag.pointer.y + g.drag.grabOffset.dy, width: WORK.width, measure: ctx.measure, mode, metrics: metricsForTouch(ctx.minTarget()) }) : undefined;
+    g.kind === GestureKind.Carrying ? layoutProgram(carriedProgram(g.drag.blocks), { x: g.drag.pointer.x + g.drag.grabOffset.dx, y: g.drag.pointer.y + g.drag.grabOffset.dy, width: workArea(frame).width, measure: ctx.measure, mode, metrics: metricsForTouch(ctx.minTarget()) }) : undefined;
 
   // where the carried blocks would land
-  if (g.kind === "carrying") {
+  if (g.kind === GestureKind.Carrying) {
     drawSnap(ctx, g.drag.programWithout);
     if (g.drag.newScriptAt && carried) {
       const w = Math.max(...carried.blocks.map((b) => b.bounds.w), 1);
       const h = carried.bottom - (g.drag.pointer.y + g.drag.grabOffset.dy);
-      world.draw({ x: WORK.x + g.drag.newScriptAt.x, y: WORK.y + g.drag.newScriptAt.y, w, h, fill: "#ffffff14", line: "#ffffffb0", lineWidth: 0.03, boxZ: zIndex(3) });
+      world.draw({ x: workArea(frame).x + g.drag.newScriptAt.x, y: workArea(frame).y + g.drag.newScriptAt.y, w, h, fill: c.newScriptFill, line: c.newScriptLine, lineWidth: 0.03, boxZ: zIndex(3) });
     }
   }
 
-  // the panels around the workspace
-  const bar = "#10172b";
-  hud.draw({ x: 0, y: 0, w: SCREEN.w, h: TOOLBAR_H, fill: bar, radius: 0, boxZ: zIndex(-2) }); // the bar runs across the whole top: the 3D view starts under it
-  hud.draw({ x: 0, y: VIEW_BOTTOM, w: SCREEN.w, h: STATUS_H, fill: bar, radius: 0, boxZ: zIndex(-2) });
-  hud.draw({ x: VIEW_LEFT, y: TOOLBAR_H, w: SCREEN.w - VIEW_LEFT, h: VIEW_BOTTOM - TOOLBAR_H, fill: "#e8e8e8", radius: 0, boxZ: zIndex(-2) });
-  hud.draw({ x: 0, y: VIEW_TOP, w: PALETTE_W, h: VIEW_BOTTOM - VIEW_TOP, fill: "#1f2842", radius: 0, boxZ: zIndex(-2) });
-
-  const { tabs, offered, category } = visibleTabs(mode, st.category);
-  st.category = category;
-  drawToolbar(ctx, tabs);
-  drawPalette(ctx, offered);
   // an empty workspace says what to do
-  if (!hasBlocks(host.program()) && g.kind !== "carrying") hud.draw({ x: WORK.x, y: WORK.y + 0.05, w: 6, h: 0.5, text: "Drag blocks in from the left to build something.", textColor: "#8590aa", textSize: 16, textZ: zIndex(1) });
+  const work = workArea(frame);
+  if (!hasBlocks(host.program()) && g.kind !== GestureKind.Carrying) hud.draw({ x: work.x, y: work.y + 0.05, w: 6, h: 0.5, text: "Press + Add block, then drag blocks in or tap them.", textColor: c.hint, textSize: 16, textZ: zIndex(1) });
 
-  if (g.kind === "carrying" && carried) {
-    if (overPalette(g.drag.pointer)) {
-      hud.draw({ x: 0, y: VIEW_TOP, w: PALETTE_W, h: VIEW_BOTTOM - VIEW_TOP, fill: "#d9363ecc", radius: 0, boxZ: zIndex(1), text: "drop here to delete", textColor: "#ffffff", textZ: zIndex(1), textSize: 18 });
-    }
-    drawLayout(hud, hudShapes, carried, 2);
+  if (g.kind === GestureKind.Carrying && carried) {
+    drawTrash(ctx, overTrash(g.drag.pointer, ctx.minTarget(), frame));
+    drawLayout(hud, hudShapes, carried, 2, undefined, undefined, ctx.theme);
   }
 
   world.end();

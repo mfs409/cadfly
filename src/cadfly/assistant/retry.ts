@@ -16,10 +16,12 @@
  */
 export const isSamplerGlitch = (e: unknown) => /grammar matcher rejected|invalid token id/i.test(e instanceof Error ? e.message : String(e));
 
+/** How many times to try with the grammar before trying without it */
+const CONSTRAINED_TRIES = 3;
+
 /** Settings for `generateWithRetry`. */
 export interface RetryOptions {
-  /** How many times to try with the grammar before trying without it. Default 3. */
-  constrainedTries?: number;
+  /** Cancels the tries. */
   signal?: AbortSignal;
   /**
    * Called before each new try, to reset the model or tell the person.
@@ -39,7 +41,7 @@ export interface RetryOptions {
  * @param options Settings for the retries.
  */
 export async function generateWithRetry(generate: (constrained: boolean) => Promise<string>, options: RetryOptions = {}): Promise<string> {
-  const tries = Math.max(1, options.constrainedTries ?? 3);
+  const tries = CONSTRAINED_TRIES;
   let last: unknown;
   for (let attempt = 1; attempt <= tries + 1; attempt++) {
     const constrained = attempt <= tries;

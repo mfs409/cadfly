@@ -1,7 +1,13 @@
 import { expect, test } from "vitest";
-import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../src/cadfly/geometry/sketch";
+import { PlaneName, type SketchShape, SketchError, planeNamed, shapeToContour, shapeToContours } from "../src/cadfly/geometry/sketch";
 
 /** Sketch shapes on planes, and their contours. */
+
+test("a plane is found by the name a drop-down holds, and text that names none finds nothing", () => {
+  expect(planeNamed("XZ")).toBe(PlaneName.XZ);
+  expect(planeNamed("xz")).toBeUndefined();
+  expect(planeNamed("")).toBeUndefined();
+});
 
 test("rect becomes a 4-point contour", () => {
   expect(shapeToContour({ kind: "rect", at: [1, 2], w: 3, h: 4 })).toEqual([

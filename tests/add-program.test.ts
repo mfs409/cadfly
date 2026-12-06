@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import { addProgram } from "../src/cadfly/language/edit";
 import { validateProgram } from "../src/cadfly/language/format";
 import { allBlocks, isGlobalScript } from "../src/cadfly/language/program";
@@ -20,10 +19,7 @@ import type { ScriptText } from "../src/cadfly/examples/types";
 const globalNames = (program: Program): string[] =>
   program.filter(isGlobalScript).flatMap((s) => s.blocks.filter((b) => b.kind === "set").map((b) => String(b.args.name)));
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** A program from block text, one entry per script */
 const program = (...scripts: ScriptText[]): Program => programFromText(scripts);

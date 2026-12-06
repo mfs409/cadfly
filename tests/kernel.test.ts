@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { Kernel, Vec2 } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { runProgram } from "../src/cadfly/language/run";
 import { snapshotOf } from "../src/cadfly/snapshot";
@@ -8,10 +8,7 @@ import { box } from "./helpers/blocks";
 
 /** The geometry kernel itself, and releasing its memory after a run. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const rect = (w: number, h: number): Vec2[] => [
   [0, 0],

@@ -1,6 +1,6 @@
-import type { Block, Point, Program } from "../language/types";
+import type { Block, Param, Point, Program } from "../language/types";
 import { type DropPoint, type ProgramLayout, acceptingPoints, nearestPoint } from "./layout";
-import { type ModeSpec, canDropFree } from "./modes";
+import { type ModeSpec, canDropFree } from "../language/modes";
 
 /**
  * Small decisions the interface makes, written as plain functions of plain
@@ -44,7 +44,8 @@ export interface DropPlan {
  * @param program That program (the one without the carried blocks).
  * @param blocks The blocks being carried.
  * @param corner Where the top left of the blocks is, in the workspace.
- * @param pointerInWorkspace Is the pointer over the part of the screen that shows the program?
+ * @param pointerInWorkspace Is the pointer over the part of the screen that
+ *                           shows the program?
  * @param workOrigin Where the workspace's top left is.
  * @param mode The mode in use, if any.
  * @param snapDistance How near a drop point has to be to count.
@@ -62,7 +63,10 @@ export function dropPlan(layout: ProgramLayout, program: Program, blocks: Block[
   return { newScriptAt: { x: Math.max(0, corner.x - workOrigin.x), y: Math.max(0, corner.y - workOrigin.y) } };
 }
 
-/** Where the edge zones of the workspace are, and how fast the view scrolls in them */
+/**
+ * Where the edge zones of the workspace are, and how fast the view scrolls in
+ * them
+ */
 export interface EdgeZone {
   /** The top of the workspace, on the screen (meters) */
   top: number;
@@ -70,7 +74,10 @@ export interface EdgeZone {
   bottom: number;
   /** How far in from each edge the zone reaches (meters) */
   depth: number;
-  /** How fast the view scrolls at the very edge, and beyond it (meters per second) */
+  /**
+   * How fast the view scrolls at the very edge, and beyond it (meters per
+   * second)
+   */
   maxSpeed: number;
 }
 
@@ -91,7 +98,10 @@ export function edgeScrollSpeed(pointerY: number, zone: EdgeZone): number {
   return zone.maxSpeed * (below - above);
 }
 
-/** The longest time one step may count as (seconds): after a stall, the view jumps by no more than this */
+/**
+ * The longest time one step may count as (seconds): after a stall, the view
+ * jumps by no more than this
+ */
 const LONGEST_STEP = 0.1;
 
 /**
@@ -111,7 +121,40 @@ export function edgeScrolled(scrollY: number, speed: number, seconds: number, le
   return Math.min(Math.max(least, scrollY + speed * Math.min(seconds, LONGEST_STEP)), Math.max(least, most));
 }
 
-/** A place to two decimals, and not less than 0: how a script's place is kept */
+/**
+ * What is going on that can make the way something is drawn depend on how far
+ * the workspace is scrolled
+ */
+export interface ScrollDependents {
+  /**
+   * Blocks are being carried, or a script is being moved: where they would land
+   * depends on the scroll
+   */
+  carrying: boolean;
+  /**
+   * A field is being typed in, a list is open or a panel of information is
+   * open: each is placed beside something in the workspace
+   */
+  beside: boolean;
+  /** A block is selected, and the bar of buttons beside it is drawn on the screen */
+  selected: boolean;
+}
+
+/**
+ * Does scrolling the workspace need the screen to be drawn again? The blocks
+ * are drawn in the workspace's own places, so moving the workspace moves them,
+ * and nothing has to be drawn. Only what is drawn on the screen in relation to
+ * something in the workspace has to follow it.
+ *
+ * @param what What is going on.
+ */
+export function scrollNeedsDrawing(what: ScrollDependents): boolean {
+  return what.carrying || what.beside || what.selected;
+}
+
+/**
+ * A place to two decimals, and not less than 0: how a script's place is kept
+ */
 const placeStep = (v: number) => Math.max(0, Math.round(v * 100) / 100);
 
 /**
@@ -126,6 +169,17 @@ export function movedEnough(from: Point, to: Point): boolean {
 }
 
 /**
+ * Is a field typed into, with a caret (text, a formula, a font with its
+ * suggestions), and not chosen from a list (a choice, a file)?
+ *
+ * @param param The field.
+ */
+export function isTypedInto(param: Param): boolean {
+  const { type } = param;
+  return type.kind !== "choice" && type.kind !== "file";
+}
+
+/**
  * What a field edit leaves in the field: the new text, or undefined if the
  * field is to keep what it had. A field that offers suggestions starts empty
  * (the old value is only a hint), and keeps the old value if nothing was typed.
@@ -137,4 +191,39 @@ export function movedEnough(from: Point, to: Point): boolean {
 export function valueToKeep(typed: string, original: string, offersSuggestions: boolean): string | undefined {
   const value = typed || (offersSuggestions ? original : "");
   return value === original ? undefined : value;
+}
+
+/**
+ * Are two values the same, as the text of a program file would tell them
+ * apart? Numbers, text and flags are compared as they are, lists by their
+ * entries in order, and records by the properties that have a value (a
+ * property that is not there and one that is `undefined` are the same). The
+ * comparison stops at the first difference, and values that are the very same
+ * object are not looked into, which is most of a program that an edit changed
+ * a little of.
+ *
+ * @param a One value.
+ * @param b The other.
+ */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((x, i) => sameValue(x, b[i]));
+  }
+  const left = a as Record<string, unknown>; // cast: a record read by its property names
+  const right = b as Record<string, unknown>; // cast: the same
+  const keys = Object.keys(left).filter((k) => left[k] !== undefined);
+  if (keys.length !== Object.keys(right).filter((k) => right[k] !== undefined).length) return false;
+  return keys.every((k) => sameValue(left[k], right[k]));
+}
+
+/**
+ * What to tell the person after blocks were deleted.
+ *
+ * @param count How many blocks went (more than 0).
+ */
+export function deletedMessage(count: number): string {
+  return count === 1 ? "Deleted a block." : `Deleted ${count} blocks.`;
 }

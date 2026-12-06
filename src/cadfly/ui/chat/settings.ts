@@ -1,49 +1,74 @@
 import type { ChatBackend } from "../../assistant/backend";
 import { GEMINI_DEFAULT_MODEL, GeminiBackend } from "../../assistant/gemini";
 import { LlmState, type LocalModel, MODELS, webGpuProblem } from "../../llm";
-import { ERROR_TEXT, GOOD_TEXT, GO_BUTTON, INK, INPUT_BG, LINE, MUTED, QUIET_BUTTON, el } from "../dom";
 import { readSession, readStored, writeSession, writeStored } from "../storage";
 import { describeFailure } from "./failure";
 import { Provider, providerNamed } from "./state";
 
 /**
- * Getting a model: the set-up panel, where the person chooses between Google
- * Gemini (a key to paste) and a model that runs on this computer (a download),
- * and the connection that results. It keeps the person's choices (provider,
- * model) in the browser, and the Google key for as long as the page is open
- * unless the person asks for it to be remembered on this computer.
+ * Getting a model: from Google, through a key the person pastes, or one that
+ * runs on this computer. This keeps the choices (which are kept in the browser:
+ * the provider, the model, and the key for as long as the page is open unless
+ * the person asks for it to be remembered on this computer), checks a key with
+ * Google, downloads and starts a local model, and says what the set-up page
+ * shows. It never touches the page: it is told what to change when something
+ * does.
  */
 
 // Where the choices are kept in the browser: the provider, the local model, the Google key and
 // model. The key is kept for the visit, or between visits if the person asks.
+/** The key under which the local model chosen is kept */
 const MODEL_KEY = "cadfly.model";
+/** The key under which the provider chosen is kept */
 const PROVIDER_KEY = "cadfly.assistant";
+/** The key under which the Google key is kept */
 const GEMINI_KEY = "cadfly.geminiKey";
+/** The key under which the Google model chosen is kept */
 const GEMINI_MODEL_KEY = "cadfly.geminiModel";
 
-/** The Google models offered; only the first has been measured */
+/** The Google models to choose from, the first being the one that is tested */
 const GEMINI_MODELS = [
   { id: GEMINI_DEFAULT_MODEL, label: "Gemini 3.1 Flash-Lite (cheapest; tested)" },
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" },
 ];
 
-/** The look of a button, in a color. */
-export const buttonCss = (color: string) => `background:${color};color:#fff;border:0;border-radius:6px;padding:5px 12px;font:13px sans-serif;cursor:pointer`;
-
-/** The look of a text box or a drop-down in the set-up */
-const inputCss = `background:${INPUT_BG};color:${INK};border:1px solid ${LINE};border-radius:6px;padding:5px;font:13px sans-serif`;
-
-/** The Google key that is kept, if there is one: the one for this visit, or the one remembered on this computer */
-const readKey = () => readSession(GEMINI_KEY) || readStored(GEMINI_KEY);
+/** Where a free key is got */
+const KEY_ADDRESS = "https://aistudio.google.com/apikey";
 
 /**
- * Keep the Google key: until the page is closed, or, if the person asks, on
- * this computer between visits. The other place is cleared, so a key is only in
- * one.
+ * The two places a model can come from, as the person is asked to choose
+ * between them
+ */
+const PROVIDERS = [
+  { value: Provider.Gemini, label: "Google Gemini: fast, works on any computer, needs a free key" },
+  { value: Provider.Local, label: "A model on this computer: private, needs a good graphics card (WebGPU)" },
+];
+
+/** What the set-up says first */
+const INTRO = "Describe a shape in your own words and the blocks are built for you.";
+
+/** What is said about what is sent to Google */
+const GEMINI_PRIVACY = "What you type is sent to Google to be turned into blocks. Your key stays in this browser, is sent only to Google, and is not shared with anyone else. The free tier has limits, and Google may use free-tier requests to improve its products; a paid key avoids that.";
+
+/** What is said about a model that runs on this computer */
+const LOCAL_PRIVACY = "The model runs on this computer, so nothing you type is sent anywhere. It is a large download, and some computers and browsers cannot run it.";
+
+/** How to find out why WebGPU is not there, and what to do */
+const WEBGPU_HELP = "To check: open https://webgpureport.org in this browser; if it says no adapter, WebGPU is off here. In Chrome or Edge, open chrome://gpu and look for \"WebGPU\" (it should say Hardware accelerated). On Linux, try chrome://flags: turn on \"Unsafe WebGPU Support\" and \"Vulkan\", restart the browser, and check that your graphics driver supports Vulkan. Safari 26 and recent Firefox also work on supported machines.";
+
+/**
+ * What is said when a key is kept on this computer, and when it is kept only
+ * for this visit
+ */
+const SAVED_ON_COMPUTER = "A key is saved on this computer. Paste a new one to replace it, or press Connect to use the saved one.";
+/** What is said when a key is kept only for this visit */
+const SAVED_FOR_VISIT = "A key is kept until this page is closed. Paste a new one to replace it, or press Connect to use it.";
+
+/**
+ * Keep a key: for this visit only, or on this computer if the person asked (and
+ * forget it from the other place).
  *
- * @param key The key.
- * @param remember Keep it on this computer?
- * @returns False if the browser would not keep it.
+ * @returns Did the browser keep it?
  */
 function keepKey(key: string, remember: boolean): boolean {
   const kept = remember ? writeStored(GEMINI_KEY, key) : writeSession(GEMINI_KEY, key);
@@ -51,331 +76,381 @@ function keepKey(key: string, remember: boolean): boolean {
   return kept;
 }
 
-/** Forget the Google key, wherever it is kept */
-function forgetKeyEverywhere() {
-  writeSession(GEMINI_KEY, "");
-  writeStored(GEMINI_KEY, "");
-}
-
-/** What the set-up needs from the chat around it */
+/** What the set-up tells the page */
 export interface SettingsHooks {
-  /** Something changed that may change what the chat shows: look again at whether a model is connected */
+  /**
+   * What the set-up page says has changed: draw it again, and look again at
+   * what the chat shows
+   */
   changed(): void;
-  /** Say something in the conversation, quietly */
+  /** Say something in the conversation */
   say(message: string): void;
 }
 
 /**
- * The set-up panel and the connection it makes. Its methods use the panel they
- * are called on, so to hand one to code that calls it on its own, wrap it:
- * `() => settings.sync()`.
+ * What the set-up page holds, as plain data: what to say, what is chosen, and
+ * what can be done
+ */
+export interface SetupView {
+  /** What the set-up says first */
+  intro: string;
+  /** Where the model comes from, as chosen now */
+  provider: Provider;
+  /** The places a model can come from, to choose between */
+  providers: { value: Provider; label: string }[];
+  /** What is wrong, said under the set-up (empty if nothing is) */
+  problem: string;
+  /** What the set-up shows for Google */
+  gemini: {
+    privacy: string;
+    keyAddress: string;
+    /** Says whether a key is kept, and for how long (empty if none is) */
+    saved: string;
+    keyText: string;
+    remember: boolean;
+    model: string;
+    models: { id: string; label: string }[];
+    checking: boolean;
+    hasKey: boolean;
+  };
+  /** What the set-up shows for a model that runs on this computer */
+  local: {
+    /** Why a model cannot run on this computer (empty if one can) */
+    noWebGpu: string;
+    webGpuHelp: string;
+    privacy: string;
+    models: { id: string; label: string }[];
+    choice: string;
+    /**
+     * The size of the download, and the memory it needs, and whether it is here
+     * already
+     */
+    downloadNote: string;
+    downloaded: boolean;
+    busy: boolean;
+    fraction: number;
+    loadingText: string;
+  };
+}
+
+/** What the download or start of a local model is doing */
+interface Loading {
+  /** Is a download or start going on? */
+  on: boolean;
+  /** How much of the download is done, from 0 to 1 */
+  fraction: number;
+  /** What is being done now, in words (empty if nothing has been said) */
+  text: string;
+}
+
+/**
+ * The set-up of the assistant's model.
  */
 export class Settings {
-  /** The panel */
-  readonly element: HTMLElement;
-  /** The drop-down that chooses the provider */
-  private readonly providerSelect: HTMLSelectElement;
-  /** What went wrong, shown under the set-up */
-  private readonly problemText: HTMLElement;
-  /** Google Gemini's set-up */
-  private readonly geminiBox: HTMLElement;
-  /** The Google model to use */
-  private readonly geminiModel: HTMLSelectElement;
-  /** The Forget my key button */
-  private readonly forgetKey: HTMLButtonElement;
-  /** Says whether a key is saved */
-  private readonly keyNote: HTMLElement;
-  /** The set-up of a model on this computer */
-  private readonly localBox: HTMLElement;
-  /** The local model chosen */
-  private readonly choice: HTMLSelectElement;
-  /** What the chosen local model costs */
-  private readonly choiceText: HTMLElement;
-  /** The Start button */
-  private readonly start: HTMLButtonElement;
-  /** The Remove downloaded model button */
-  private readonly forget: HTMLButtonElement;
-  /** How far a starting model has got */
-  private readonly progress: HTMLProgressElement;
-  /** What a starting model is doing */
-  private readonly progressText: HTMLElement;
-  /** The Cancel button */
-  private readonly cancel: HTMLButtonElement;
+  /** The model that runs on this computer */
+  private get model(): LocalModel {
+    return this.modelOf();
+  }
+
+  /**
+   * The key as the browser keeps it for this visit, read once and then kept up
+   * to date as it changes here, so that looking at it never reads storage
+   */
+  private visitKey = readSession(GEMINI_KEY);
+  /** The key as the browser keeps it on this computer, kept like `visitKey` */
+  private savedKey = readStored(GEMINI_KEY);
+  /**
+   * Counts the times the key or the provider was changed while a key was being
+   * checked, so that a check that is overtaken is ignored when it ends
+   */
+  private generation = 0;
   /** Which provider is chosen */
   private chosenProvider: Provider;
-  /** The Google connection, once there is one */
+  /** The connection to Google, once the key has been checked */
   private gemini: GeminiBackend | undefined;
-  /** May a saved key connect by itself? */
+  /**
+   * Connect by itself when a saved key or a ready model is there? Turned off by
+   * the gear, so that the set-up is shown.
+   */
   private autoConnect = true;
+  /** What is typed in the key box */
+  private keyText = "";
+  /** Is the key to be remembered on this computer? */
+  private remember = this.savedKey !== "";
+  /** The Google model chosen */
+  private geminiModel = readStored(GEMINI_MODEL_KEY) || GEMINI_DEFAULT_MODEL;
+  /** The local model chosen */
+  private localChoice = readStored(MODEL_KEY) || MODELS[0].id;
+  /** What is wrong, said under the set-up */
+  private problem = "";
+  /** Is the key being checked with Google? */
+  private checking = false;
+  /** What the download or start of the local model is doing */
+  private loading: Loading = { on: false, fraction: 0, text: "" };
+  /**
+   * What is said about the local model chosen, and whether it is already
+   * downloaded
+   */
+  private downloaded = false;
+  /** Why a model cannot run on this computer (no WebGPU), if it cannot */
+  private noWebGpu = "";
 
   /**
-   * Make the panel.
+   * Make the set-up.
    *
-   * @param model The model that runs on this computer.
-   * @param hooks What to tell the chat around it.
+   * @param modelOf The model that runs on this computer, asked each time (it
+   *                can be swapped for another).
+   * @param hooks What it tells the page.
    */
   constructor(
-    private readonly model: LocalModel,
-    hooks: SettingsHooks,
+    private readonly modelOf: () => LocalModel,
+    private readonly hooks: SettingsHooks,
   ) {
-    const setup = el("div", "padding:10px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto;width:min(680px,100%);box-sizing:border-box;align-self:center");
-    this.element = setup;
-    const providerSelect = (this.providerSelect = el("select", inputCss));
-    providerSelect.append(new Option("Google Gemini: fast, works on any computer, needs a free key", Provider.Gemini), new Option("A model on this computer: private, needs a good graphics card (WebGPU)", Provider.Local));
     this.chosenProvider = providerNamed(readStored(PROVIDER_KEY)) ?? Provider.Gemini;
-    providerSelect.value = this.chosenProvider;
-    const problemText = (this.problemText = el("div", `color:${ERROR_TEXT};line-height:1.4`));
-
-    // Google Gemini
-    const geminiBox = (this.geminiBox = el("div", "display:flex;flex-direction:column;gap:8px"));
-    const geminiModel = (this.geminiModel = el("select", inputCss));
-    for (const m of GEMINI_MODELS) geminiModel.append(new Option(m.label, m.id));
-    geminiModel.value = readStored(GEMINI_MODEL_KEY) || GEMINI_DEFAULT_MODEL;
-    if (!geminiModel.value) geminiModel.value = GEMINI_DEFAULT_MODEL;
-    // Choosing a Google model remembers it.
-    geminiModel.onchange = () => writeStored(GEMINI_MODEL_KEY, geminiModel.value);
-    const keyInput = el("input", inputCss);
-    keyInput.type = "password";
-    keyInput.placeholder = "Paste your Google API key";
-    keyInput.autocomplete = "off";
-    // by default the key is forgotten when the page is closed: only a person who asks has it kept on this computer
-    const rememberBox = el("input");
-    rememberBox.type = "checkbox";
-    rememberBox.checked = readStored(GEMINI_KEY) !== "";
-    const rememberRow = el("label", `display:flex;gap:6px;align-items:center;color:${MUTED};font-size:12px;cursor:pointer`);
-    rememberRow.append(rememberBox, document.createTextNode("Remember the key on this computer (not on a shared one)"));
-    const link = el("a", "color:#7fb2ff", "Get a free key at aistudio.google.com/apikey");
-    link.href = "https://aistudio.google.com/apikey";
-    link.target = "_blank";
-    link.rel = "noopener";
-    const connect = el("button", buttonCss(GO_BUTTON), "Connect");
-    const forgetKey = (this.forgetKey = el("button", buttonCss(QUIET_BUTTON), "Forget my key"));
-    const keyNote = (this.keyNote = el("div", `color:${GOOD_TEXT};line-height:1.4`));
-    const geminiRow = el("div", "display:flex;gap:8px;align-items:center");
-    geminiRow.append(connect, forgetKey);
-    geminiBox.append(
-      el("div", `color:${MUTED};line-height:1.4`, "What you type is sent to Google to be turned into blocks. Your key stays in this browser, is sent only to Google, and is not shared with anyone else. The free tier has limits, and Google may use free-tier requests to improve its products; a paid key avoids that."),
-      link,
-      keyNote,
-      keyInput,
-      rememberRow,
-      geminiModel,
-      geminiRow,
-    );
-
-    // A model on this computer
-    const localBox = (this.localBox = el("div", "display:flex;flex-direction:column;gap:8px"));
-    const choice = (this.choice = el("select", inputCss));
-    for (const m of MODELS) choice.append(new Option(`${m.label}: ${m.note}`, m.id));
-    choice.value = readStored(MODEL_KEY) || MODELS[0].id;
-    if (!choice.value) choice.value = MODELS[0].id;
-    const choiceText = (this.choiceText = el("div", `color:${MUTED};line-height:1.4`));
-    const start = (this.start = el("button", buttonCss(GO_BUTTON)));
-    const forget = (this.forget = el("button", buttonCss(QUIET_BUTTON), "Remove downloaded model"));
-    const progress = (this.progress = el("progress", "width:100%;display:none"));
-    progress.max = 1;
-    const progressText = (this.progressText = el("div", `color:${MUTED};font-size:12px`));
-    const cancel = (this.cancel = el("button", buttonCss("#b45309"), "Cancel"));
-    cancel.style.display = "none";
-    const row = el("div", "display:flex;gap:8px;align-items:center");
-    row.append(start, forget, cancel);
-    localBox.append(
-      el("div", `color:${MUTED};line-height:1.4`, "The model runs on this computer, so nothing you type is sent anywhere. It is a large download, and some computers and browsers cannot run it."),
-      choice,
-      choiceText,
-      row,
-      progress,
-      progressText,
-    );
-    setup.append(el("div", "line-height:1.4", "Describe a shape in your own words and the blocks are built for you."), providerSelect, geminiBox, localBox, problemText);
-
-    // Choosing a provider remembers the choice and shows its set-up.
-    providerSelect.onchange = () => {
-      writeStored(PROVIDER_KEY, providerSelect.value);
-      problemText.textContent = "";
-      this.showProvider();
-      hooks.changed();
-    };
-    // Connect: check the key with Google (the typed one, or the saved one), and keep it if it works.
-    // Nothing is saved if it does not.
-    connect.onclick = async () => {
-      const key = keyInput.value.trim() || readKey();
-      if (!key) {
-        problemText.textContent = "Paste your Google API key first.";
-        return;
-      }
-      problemText.textContent = "";
-      connect.disabled = true;
-      connect.textContent = "Checking...";
-      const candidate = this.makeGemini(key);
-      let keptKey = true;
-      try {
-        await candidate.check();
-        keptKey = keepKey(key, rememberBox.checked);
-        keyInput.value = "";
-        this.gemini = candidate;
-        this.autoConnect = true;
-      } catch (e) {
-        problemText.textContent = describeFailure(e as Error);
-      }
-      connect.disabled = false;
-      connect.textContent = "Connect";
-      hooks.changed();
-      // say so when the browser would not keep the key: it works, but only until this page is closed
-      if (!keptKey) hooks.say("This browser would not keep the key, so it works only until this page is closed.");
-    };
-    // Forget my key: remove the saved key and go back to asking for one.
-    forgetKey.onclick = () => {
-      forgetKeyEverywhere();
-      this.gemini = undefined;
-      this.showProvider();
-      hooks.changed();
-    };
-    // Choosing a local model remembers it and updates what is said about it.
-    choice.onchange = () => {
-      writeStored(MODEL_KEY, choice.value);
-      void this.refreshChoice();
-    };
-    // Start: download the chosen local model if it is not here yet, and start it, showing the
-    // progress.
-    start.onclick = async () => {
-      problemText.textContent = "";
-      this.loading(true);
-      progress.value = 0;
-      try {
-        await model.load(choice.value, (fraction, text) => {
-          progress.value = fraction;
-          progressText.textContent = text;
-        });
-        this.autoConnect = true;
-      } catch (e) {
-        // giving up on the download is the doing of the person: it is not an error
-        problemText.textContent = (e as Error).name === "AbortError" ? "" : describeFailure(e as Error);
-      }
-      this.loading(false);
-      hooks.changed();
-    };
-    // Cancel the download or start that is in progress.
-    cancel.onclick = () => void model.stop();
-    // Remove the downloaded local model from this browser, after asking.
-    forget.onclick = async () => {
-      if (!confirm(`Delete the downloaded ${this.current().label} from this browser? You can download it again later.`)) return;
-      await model.remove(choice.value);
-      await this.refreshChoice();
-      hooks.changed();
-    };
+    if (!GEMINI_MODELS.some((m) => m.id === this.geminiModel)) this.geminiModel = GEMINI_DEFAULT_MODEL;
+    if (!MODELS.some((m) => m.id === this.localChoice)) this.localChoice = MODELS[0].id;
   }
 
-  /** The provider the panel is showing, which is the one used for requests */
-  provider(): Provider {
-    return this.chosenProvider;
-  }
-
-  /**
-   * The model requests are sent to, and whether it is Google's. Before a
-   * connection to Google exists, requests go to the local model.
-   */
+  /** The backend to ask, and whether it is Google's (which has a budget) */
   backend(): { backend: ChatBackend; google: boolean } {
     return this.chosenProvider === Provider.Gemini && this.gemini ? { backend: this.gemini, google: true } : { backend: this.model, google: false };
   }
 
   /**
-   * Bring the panel up to date and say whether a model is connected. A saved
-   * key connects by itself, unless the person asked for the settings.
-   *
-   * @returns Whether a model is ready, and how to describe it ("Gemini 3.1 Flash-Lite, via Google").
+   * Is a model ready to be asked, and what it is called? A saved key makes a
+   * connection by itself.
    */
   sync(): { ready: boolean; who: string } {
-    if (this.autoConnect && this.chosenProvider === Provider.Gemini && !this.gemini && readKey()) this.gemini = this.makeGemini(readKey());
+    if (this.autoConnect && this.chosenProvider === Provider.Gemini && !this.gemini && this.keptKey()) this.gemini = this.makeGemini(this.keptKey());
     const ready = this.autoConnect && (this.chosenProvider === Provider.Gemini ? !!this.gemini : this.model.state === LlmState.Ready);
-    const who = this.chosenProvider === Provider.Gemini ? `${GEMINI_MODELS.find((m) => m.id === this.geminiModel.value)?.label.split(" (")[0] ?? "Gemini"}, via Google` : `${this.current().label}, running here`;
-    this.keyNote.textContent = readStored(GEMINI_KEY) ? "A key is saved on this computer. Paste a new one to replace it, or press Connect to use the saved one." : readSession(GEMINI_KEY) ? "A key is kept until this page is closed. Paste a new one to replace it, or press Connect to use it." : "";
+    const who = this.chosenProvider === Provider.Gemini ? `${GEMINI_MODELS.find((m) => m.id === this.geminiModel)?.label.split(" (")[0] ?? "Gemini"}, via Google` : `${this.current().label}, running here`;
     return { ready, who };
   }
 
-  /** Show how to get a model: the chosen provider's set-up, and for a local model whether this browser can run one */
+  /**
+   * Look at what the chosen provider needs: whether a local model can run here
+   * at all, and whether the chosen one is downloaded.
+   */
   async showSetup() {
-    this.showProvider();
     if (this.chosenProvider !== Provider.Local) return;
-    const why = await webGpuProblem();
-    if (why) {
-      this.localBox.replaceChildren(
-        el("div", "line-height:1.5", `${why} A model on this computer needs WebGPU. Choose Google Gemini above, or keep building with the blocks.`),
-        el("div", `line-height:1.5;color:${MUTED}`, "To check: open https://webgpureport.org in this browser; if it says no adapter, WebGPU is off here. In Chrome or Edge, open chrome://gpu and look for \"WebGPU\" (it should say Hardware accelerated). On Linux, try chrome://flags: turn on \"Unsafe WebGPU Support\" and \"Vulkan\", restart the browser, and check that your graphics driver supports Vulkan. Safari 26 and recent Firefox also work on supported machines."),
-      );
-    }
+    this.noWebGpu = (await webGpuProblem()) ?? "";
+    await this.refreshChoice();
+    this.hooks.changed();
   }
 
-  /**
-   * The person asked for the settings: disconnect, and do not connect again by
-   * itself until they press Connect or Start (the saved key stays).
-   */
+  /** Go back to the set-up: the saved key stays, and Connect uses it. */
   async reopen() {
-    this.autoConnect = false; // the saved key stays; Connect uses it
+    this.autoConnect = false;
     this.gemini = undefined;
     if (this.model.state !== LlmState.Idle) await this.model.stop();
+    void this.showSetup();
+    this.hooks.changed();
   }
 
   /**
-   * Google did not accept the key: forget it and show why.
+   * Google would not take the key: forget it, and say why.
    *
    * @param why What to tell the person.
    */
   rejectKey(why: string) {
-    forgetKeyEverywhere();
+    this.forgetKeptKey();
+    this.problem = why;
+  }
+
+  /** The key as it is kept now: for this visit, or on this computer */
+  private keptKey(): string {
+    return this.visitKey || this.savedKey;
+  }
+
+  /** Forget the key from both places, and the connection made with it. */
+  private forgetKeptKey() {
+    this.generation++;
+    writeSession(GEMINI_KEY, "");
+    writeStored(GEMINI_KEY, "");
+    this.visitKey = "";
+    this.savedKey = "";
     this.gemini = undefined;
-    this.problemText.textContent = why;
-    this.showProvider();
   }
 
-  /**
-   * Show the set-up for the chosen provider and hide the other. The local
-   * model's download state is looked up when it is chosen.
-   */
-  private showProvider() {
-    this.chosenProvider = providerNamed(this.providerSelect.value) ?? Provider.Gemini;
-    this.geminiBox.style.display = this.chosenProvider === Provider.Gemini ? "flex" : "none";
-    this.localBox.style.display = this.chosenProvider === Provider.Local ? "flex" : "none";
-    this.forgetKey.style.display = readKey() ? "" : "none";
-    if (this.chosenProvider === Provider.Local) void this.refreshChoice();
-  }
-
-  /** A connection to Google with this key and the chosen model. */
-  private makeGemini(key: string): GeminiBackend {
-    return new GeminiBackend({ apiKey: key, model: this.geminiModel.value });
-  }
-
-  /** The local model chosen in the list. */
+  /** The local model chosen */
   private current() {
-    return MODELS.find((m) => m.id === this.choice.value) ?? MODELS[0];
+    return MODELS.find((m) => m.id === this.localChoice) ?? MODELS[0];
   }
 
-  /**
-   * Find out whether the chosen local model is downloaded, and say what
-   * starting it will cost: the download, the graphics memory, and whether it is
-   * already here.
-   */
+  /** Make the backend that asks Google, with this key and the model chosen. */
+  private makeGemini(key: string): GeminiBackend {
+    return new GeminiBackend({ apiKey: key, model: this.geminiModel });
+  }
+
+  /** Find out whether the local model chosen is already downloaded. */
   private async refreshChoice() {
-    const m = this.current();
-    let downloaded: boolean;
     try {
-      downloaded = await this.model.isDownloaded(m.id);
+      this.downloaded = await this.model.isDownloaded(this.current().id);
     } catch {
-      downloaded = false;
+      this.downloaded = false;
     }
-    this.choiceText.textContent = `Download: ${m.download} (once). Needs about ${m.memory} of graphics memory.${downloaded ? " Already downloaded." : ""}`;
-    this.start.textContent = downloaded ? "Start" : "Download and start";
-    this.forget.style.display = downloaded ? "" : "none";
   }
 
   /**
-   * Show or hide the progress of a model that is starting, and lock the
-   * controls that would get in its way.
+   * Check the key (the typed one, or the saved one) with Google, and keep it if
+   * it works. Nothing is kept if it does not.
    */
-  private loading(on: boolean) {
-    this.start.disabled = this.choice.disabled = this.forget.disabled = this.providerSelect.disabled = on;
-    this.cancel.style.display = on ? "" : "none";
-    this.progress.style.display = on ? "" : "none";
-    if (!on) this.progressText.textContent = "";
+  async connect() {
+    const key = this.keyText.trim() || this.keptKey();
+    if (!key) {
+      this.problem = "Paste your Google API key first.";
+      this.hooks.changed();
+      return;
+    }
+    this.problem = "";
+    this.checking = true;
+    this.hooks.changed();
+    const candidate = this.makeGemini(key);
+    const generation = ++this.generation;
+    let keptKey = true;
+    try {
+      await candidate.check();
+      // forgetting the key, or choosing another provider, meanwhile overtook this check: keep nothing
+      if (generation !== this.generation) return;
+      keptKey = keepKey(key, this.remember);
+      this.visitKey = this.remember ? "" : key;
+      this.savedKey = this.remember ? key : "";
+      this.keyText = "";
+      this.gemini = candidate;
+      this.autoConnect = true;
+    } catch (e) {
+      if (generation !== this.generation) return;
+      this.problem = describeFailure(e as Error);
+    }
+    this.checking = false;
+    this.hooks.changed();
+    // say so when the browser would not keep the key: it works, but only until this page is closed
+    if (!keptKey) this.hooks.say("This browser would not keep the key, so it works only until this page is closed.");
+  }
+
+  /**
+   * Download the chosen local model if it is not here yet, and start it,
+   * showing the progress.
+   */
+  async start() {
+    this.problem = "";
+    this.loading = { on: true, fraction: 0, text: "" };
+    this.hooks.changed();
+    try {
+      await this.model.load(this.localChoice, (fraction, text) => {
+        this.loading = { on: true, fraction, text };
+        this.hooks.changed();
+      });
+      this.autoConnect = true;
+    } catch (e) {
+      // giving up on the download is the doing of the person: it is not an error
+      this.problem = (e as Error).name === "AbortError" ? "" : describeFailure(e as Error);
+    }
+    this.loading = { on: false, fraction: 0, text: "" };
+    await this.refreshChoice();
+    this.hooks.changed();
+  }
+
+  /** Remove the downloaded local model from this browser, after asking. */
+  async removeModel() {
+    if (!confirm(`Delete the downloaded ${this.current().label} from this browser? You can download it again later.`)) return;
+    try {
+      await this.model.remove(this.localChoice);
+    } catch (e) {
+      this.problem = `The downloaded model could not be removed: ${describeFailure(e as Error)}`;
+    }
+    await this.refreshChoice();
+    this.hooks.changed();
+  }
+
+  /**
+   * Choose where the model comes from. The choice is kept.
+   *
+   * @param value The provider's name.
+   */
+  pickProvider(value: string) {
+    this.chosenProvider = providerNamed(value) ?? Provider.Gemini;
+    writeStored(PROVIDER_KEY, this.chosenProvider);
+    this.generation++;
+    this.checking = false;
+    this.problem = "";
+    void this.showSetup();
+    this.hooks.changed();
+  }
+
+  /** What is typed in the key box changed. */
+  setKeyText(text: string) {
+    this.keyText = text;
+    this.hooks.changed();
+  }
+
+  /** Whether the key is to be remembered on this computer changed. */
+  setRemember(on: boolean) {
+    this.remember = on;
+    this.hooks.changed();
+  }
+
+  /** Choose a Google model. The choice is kept. */
+  pickGeminiModel(id: string) {
+    this.geminiModel = id;
+    writeStored(GEMINI_MODEL_KEY, id);
+    this.hooks.changed();
+  }
+
+  /** Forget the key, wherever it is kept. */
+  forgetKey() {
+    this.forgetKeptKey();
+    this.checking = false;
+    this.hooks.changed();
+  }
+
+  /**
+   * Choose a model to run on this computer (not while one is downloading). The
+   * choice is kept.
+   */
+  pickLocal(id: string) {
+    if (this.loading.on) return;
+    this.localChoice = id;
+    writeStored(MODEL_KEY, id);
+    void this.refreshChoice().then(() => this.hooks.changed());
+  }
+
+  /** Stop the download or the start of the local model. */
+  cancel() {
+    void this.model.stop();
+  }
+
+  /** What the set-up page holds, as plain data. */
+  view(): SetupView {
+    const m = this.current();
+    return {
+      intro: INTRO,
+      provider: this.chosenProvider,
+      providers: PROVIDERS,
+      problem: this.problem,
+      gemini: {
+        privacy: GEMINI_PRIVACY,
+        keyAddress: KEY_ADDRESS,
+        saved: this.savedKey ? SAVED_ON_COMPUTER : this.visitKey ? SAVED_FOR_VISIT : "",
+        keyText: this.keyText,
+        remember: this.remember,
+        model: this.geminiModel,
+        models: GEMINI_MODELS,
+        checking: this.checking,
+        hasKey: !!this.keptKey(),
+      },
+      local: {
+        noWebGpu: this.noWebGpu,
+        webGpuHelp: WEBGPU_HELP,
+        privacy: LOCAL_PRIVACY,
+        models: MODELS.map((x) => ({ id: x.id, label: `${x.label}: ${x.note}` })),
+        choice: this.localChoice,
+        downloadNote: `Download: ${m.download} (once). Needs about ${m.memory} of graphics memory.${this.downloaded ? " Already downloaded." : ""}`,
+        downloaded: this.downloaded,
+        busy: this.loading.on,
+        fraction: this.loading.fraction,
+        loadingText: this.loading.text || "Starting...",
+      },
+    };
   }
 }

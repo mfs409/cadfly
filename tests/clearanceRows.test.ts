@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { describe, expect, test } from "vitest";
+import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
@@ -19,10 +19,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * joint it always was.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** What differs between the examples: which variables hold the clearance and its step, and what the parts are called */
 interface Case {
@@ -158,7 +155,7 @@ describe.each(CASES)("a row of clearances: $spec.name", (c) => {
       const pits = name === "moving leaf" ? 0 : 1;
       found.forEach((piece, i) => {
         expect(Math.abs(piece.volume() - (alone[i] - pits * (i + 1) * PIT))).toBeLessThan(VOLUME_ERROR);
-        // and a step off would be seen: the neighbouring clearances are far from this volume
+        // and a step off would be seen: the neighboring clearances are far from this volume
         for (const other of [i - 1, i + 1]) if (alone[other] !== undefined) expect(Math.abs(piece.volume() - alone[other])).toBeGreaterThan(4);
       });
     }

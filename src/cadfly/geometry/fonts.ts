@@ -1,6 +1,6 @@
 import opentype, { type Font } from "opentype.js";
 import type { Vec2 } from "./kernel";
-import { GOOGLE_FONT_FOLDERS, GoogleFontError, type GoogleFace, type GoogleFont, chooseFace, googleFolderName, googleFontId, parseFaces, parseGoogleFont } from "./googlefont";
+import { FONT_SERVER, GOOGLE_FONT_FOLDERS, GoogleFontError, type GoogleFace, type GoogleFont, chooseFace, googleFolderName, googleFontId, parseFaces, parseGoogleFont } from "./googlefont";
 import type { SketchShape } from "./sketch";
 
 /**
@@ -246,10 +246,16 @@ export async function installFonts(read: (file: string) => Promise<ArrayBuffer>)
 const MAX_FONT_BYTES = 5_000_000;
 
 /**
- * Google's fonts are in this repository; this service sends them with the
- * headers a web page needs to use them
+ * What to tell a person when a font cannot be fetched: a font that is not
+ * bundled needs a connection the first time it is used, and works offline
+ * after that.
+ *
+ * @param offline Does the browser say that the computer is offline?
  */
-const FONT_SERVER = "https://cdn.jsdelivr.net/gh/google/fonts@main";
+export function unreachableMessage(offline: boolean): string {
+  const why = offline ? "this computer is offline" : "could not reach the font service (are you online?)";
+  return `${why}: a font that is not built in needs a connection the first time it is used, and works offline after that`;
+}
 
 /**
  * Fetch a file from the font service. Gives undefined if it is not there (the
@@ -262,7 +268,7 @@ async function get(url: string): Promise<Response | undefined> {
   try {
     response = await fetch(url);
   } catch {
-    throw new GoogleFontError("could not reach the font service (are you online?)");
+    throw new GoogleFontError(unreachableMessage(typeof navigator !== "undefined" && navigator.onLine === false));
   }
   if (response.status === 404 || response.status === 403) return undefined; // the font service answers 403 for a file that is not there
   if (!response.ok) throw new GoogleFontError(`the font service answered ${response.status}`);

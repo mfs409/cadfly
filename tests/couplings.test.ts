@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import * as couplings from "../src/cadfly/examples/couplings";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import type { Kernel, Solid, Vec3 } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
@@ -17,10 +17,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * can fail. Everything is built with the real geometry kernel.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The examples of the file, as they are written */
 const SPECS: ExampleSpec[] = Object.values(couplings);
@@ -91,10 +88,10 @@ function box6(s: Solid): number[] {
 /** The numbers from `from` to `to` (both included), `step` apart */
 const range = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
 
-/** A box that stands from `z` (the kernel's boxes are centred on the origin), with its middle at x and y */
+/** A box that stands from `z` (the kernel's boxes are centered on the origin), with its middle at x and y */
 const block = (w: number, d: number, h: number, x: number, y: number, z: number) => k.place(k.box(w, d, h), { position: [x, y, z + h / 2] });
 
-/** A cylinder that stands from `z` (the kernel's cylinders are centred on the origin), 128 sides */
+/** A cylinder that stands from `z` (the kernel's cylinders are centered on the origin), 128 sides */
 const rod = (r: number, h: number, z: number) => k.place(k.cylinder(r, r, h, 128), { position: [0, 0, z + h / 2] });
 
 /** A solid moved by this much */
@@ -134,7 +131,7 @@ function slabVolume(part: Solid, half: number, z0: number, z1: number): number {
   return k.intersect(part, block(2 * half, 2 * half, z1 - z0, 0, 0, z0)).volume();
 }
 
-/** The area of a circle of this radius, less the part of it beyond a flat this far from the centre */
+/** The area of a circle of this radius, less the part of it beyond a flat this far from the center */
 const dArea = (r: number, flat: number) => Math.PI * r * r - (r * r * Math.acos(flat / r) - flat * Math.sqrt(r * r - flat * flat));
 
 /** The area of a regular hexagon whose flats are this far apart */
@@ -211,7 +208,7 @@ describe("D-shaft hub", () => {
   });
 
   test("the bore is the D of the shaft grown by the clearance: its area is a D", () => {
-    // the bore of radius 2.6 cut by a flat 2.1 from the centre, and a flat 0.2 deeper would be a different D
+    // the bore of radius 2.6 cut by a flat 2.1 from the center, and a flat 0.2 deeper would be a different D
     const r = build("d-shaft-hub");
     const hubLevel = slabVolume(part(r, "hub"), 5.5, 2, 12);
     const wanted = 121 - dArea(2.6, 2.1);
@@ -468,21 +465,21 @@ describe("Oldham coupling", () => {
     }
   });
 
-  test("the disc's centre is where the two tongues cross, so it follows the turn with the shafts off line", () => {
+  test("the disc's center is where the two tongues cross, so it follows the turn with the shafts off line", () => {
     const offset = 2;
     for (const turn of [0, 30, 60, 90, 135, 200, 300]) {
       const r = build("oldham-coupling", { offset, turn });
       const d = part(r, "disc").bounds();
-      const centre = [(d.min[0] + d.max[0]) / 2, (d.min[1] + d.max[1]) / 2];
+      const center = [(d.min[0] + d.max[0]) / 2, (d.min[1] + d.max[1]) / 2];
       // the lower tongue runs from the origin at `turn` degrees, the upper from (offset, 0) at a right angle to it:
-      // the centre is on the first, and it is on the second when its offset from (offset, 0) is at a right angle to that tongue
+      // the center is on the first, and it is on the second when its offset from (offset, 0) is at a right angle to that tongue
       const along = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
-      expect(centre[0] * along[1] - centre[1] * along[0], `turn ${turn}`).toBeCloseTo(0, 1);
-      expect((centre[0] - offset) * along[0] + centre[1] * along[1], `turn ${turn}`).toBeCloseTo(0, 1);
+      expect(center[0] * along[1] - center[1] * along[0], `turn ${turn}`).toBeCloseTo(0, 1);
+      expect((center[0] - offset) * along[0] + center[1] * along[1], `turn ${turn}`).toBeCloseTo(0, 1);
     }
   });
 
-  test("with the shafts in line the disc stays centred", () => {
+  test("with the shafts in line the disc stays centered", () => {
     const d = part(build("oldham-coupling", { offset: 0, turn: 77 }), "disc").bounds();
     expect((d.min[0] + d.max[0]) / 2).toBeCloseTo(0, 3);
     expect((d.min[1] + d.max[1]) / 2).toBeCloseTo(0, 3);
@@ -582,7 +579,7 @@ describe("flexible helical coupler", () => {
   test("between the slits there are whole rings, and in a slit the cylinder is cut off by a flat", () => {
     const r = build("flexible-helical-coupler");
     const coupler = part(r, "coupler");
-    // the slits start at 14 and are 3 apart, 1.5 tall, centred in their 3 mm: the first is from 14.75 to 16.25
+    // the slits start at 14 and are 3 apart, 1.5 tall, centered in their 3 mm: the first is from 14.75 to 16.25
     const ringVolume = slabVolume(coupler, 9, 14.1, 14.6) / 0.5;
     const slitVolume = slabVolume(coupler, 9, 15, 16) / 1;
     // the cylinder's area as measured by a slab of it with no slit (within a polygon's error)

@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import * as fasteners from "../src/cadfly/examples/fasteners";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, TurnAxis } from "../src/cadfly/geometry/clearance";
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
@@ -17,10 +17,7 @@ import { BUILD, type Program } from "../src/cadfly/language/types";
  * probes, not worked out again from the formulas of the examples.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** The examples of the file, as they are written */
 const SPECS: ExampleSpec[] = Object.values(fasteners);
@@ -163,11 +160,11 @@ describe("the fastener examples", () => {
 
 describe("clearance test coupon", () => {
   const WANTED = [0.1, 0.2, 0.3, 0.4, 0.5];
-  const centres = [-28, -14, 0, 14, 28];
+  const centers = [-28, -14, 0, 14, 28];
 
   /** The measured gaps: the width of each hole minus the width of the pin through it, half each, in the middle of the plate's thickness */
   function gaps(r: RunResult): number[] {
-    return centres.map((x) => {
+    return centers.map((x) => {
       const hole = halfWidth(voidIn(part(r, "plate"), [x - 3.5, -3.5, 2.2], [x + 3.5, 3.5, 2.6]), 0);
       const pin = halfWidth(k.intersect(part(r, "pins"), slab([x - 3.5, -3.5, 2.2], [x + 3.5, 3.5, 2.6])), 0);
       return hole - pin;
@@ -211,7 +208,7 @@ describe("clearance test coupon", () => {
 
   test("every pin turns freely in its hole: a full turn about its own axis never overlaps the plate", () => {
     const r = built("clearance-test-coupon");
-    for (const x of centres) {
+    for (const x of centers) {
       const pin = k.intersect(part(r, "pins"), slab([x - 5, -5, -1], [x + 5, 5, 10]));
       const steps = sweepOverlap(k, [part(r, "plate")], pin, { axis: TurnAxis.Z, through: [x, 0, 0] }, 0, 360);
       expect(steps.filter((s) => s.overlap > 0), `pin at ${x}`).toEqual([]);
@@ -235,7 +232,7 @@ describe("nut trap", () => {
 
   test("an M3 nut (5.5 across the flats) fits in the pocket, with a little room to spare", () => {
     const p = plate();
-    // nut centred on the screw hole, at pocket height
+    // nut centered on the screw hole, at pocket height
     expect(overlapVolume(k, nut(5.5, 2.4, 0, 0, 3.05), p)).toBeLessThan(OVERLAP_VOLUME);
     // the pocket is as wide across the flats as the biggest hexagon that fits
     const across = 5.5 * largestScale(nut(5.5, 2.4, 0, 0, 3.05), p, 1, 1.4);
@@ -474,9 +471,14 @@ describe("jar and lid", () => {
     expect(quarterX - quarterY).toBeCloseTo(-(bottomX - bottomY), 1);
   });
 
-  test("turned off the jar through two whole turns and lifted, the lid never overlaps it", () => {
-    for (const turn of [...range(0, 360, 15), ...range(375, 720, 45)]) expect(clashes(built("jar-and-lid", { turn })), `turn ${turn}`).toEqual([]);
-    // lifted straight up it clears the thread only once its bottom is above the neck's top, 37
+  // Every angle is its own test, so that one slow build cannot time out the rest.
+  const TURNS = [...range(0, 360, 15), ...range(375, 720, 45)];
+  test.each(TURNS)("turned off the jar by %i degrees, the lid never overlaps it", { timeout: 180_000 }, (turn) => {
+    expect(clashes(built("jar-and-lid", { turn })), `turn ${turn}`).toEqual([]);
+  });
+
+  test("lifted straight up, the lid clears the thread once its bottom is above the neck's top", () => {
+    // the neck's top is at 37
     for (const lift of [7, 12, 20]) expect(clashes(built("jar-and-lid", { turn: 100, lift })), `lift ${lift}`).toEqual([]);
     expect(clashes(built("jar-and-lid", { lift: 1 }))).toEqual(["lid overlaps jar"]);
   });
@@ -594,7 +596,7 @@ describe("ball detent", () => {
   });
 
   test("the ball is up in a dimple at every notch, and pushed down between them", () => {
-    // at rest the ball's top is 1.5 above its centre, which is 0.5 above the arm's top at 6.6
+    // at rest the ball's top is 1.5 above its center, which is 0.5 above the arm's top at 6.6
     const up = 6.6 + 0.5 + 1.5;
     for (const turn of [0, 60, 120, 240, 300, -60]) expect(ballTop(turn), `turn ${turn}`).toBeCloseTo(up, 1);
     // half way between the notches the disc's flat underside holds it down by about 1.6
@@ -662,11 +664,11 @@ describe("coil spring", () => {
   test("there is a pass of wire for each turn, plus one, and a gap of pitch minus the wire's thickness between them", () => {
     const s = spring();
     expect(crossings(s)).toBe(7);
-    // an interior pass is centred at 1.2 + 4k: the wire is 2.4 thick, so a gap of 1.6 lies above it
+    // an interior pass is centered at 1.2 + 4k: the wire is 2.4 thick, so a gap of 1.6 lies above it
     for (const k2 of [1, 2, 3, 4, 5]) {
-      const centre = 1.2 + 4 * k2;
-      expect(overlapVolume(k, s, slab([5.85, -0.15, centre + 1.2 + 0.1], [6.15, 0.15, centre + 4 - 1.2 - 0.1])), `gap above pass ${k2}`).toBeLessThan(OVERLAP_VOLUME);
-      expect(overlapVolume(k, s, slab([5.85, -0.15, centre - 1], [6.15, 0.15, centre + 1])), `wire at pass ${k2}`).toBeGreaterThan(0.1);
+      const center = 1.2 + 4 * k2;
+      expect(overlapVolume(k, s, slab([5.85, -0.15, center + 1.2 + 0.1], [6.15, 0.15, center + 4 - 1.2 - 0.1])), `gap above pass ${k2}`).toBeLessThan(OVERLAP_VOLUME);
+      expect(overlapVolume(k, s, slab([5.85, -0.15, center - 1], [6.15, 0.15, center + 1])), `wire at pass ${k2}`).toBeGreaterThan(0.1);
     }
   });
 
@@ -687,8 +689,8 @@ describe("coil spring", () => {
   });
 
   test("squeezed so that the wire is pushed into itself, the coils merge and it is caught", () => {
-    // a pitch of 2 is less than the wire's thickness of 2.4, so half way between two passes (1 above the centre of one) is wire
-    const midway = (s: Solid, centre: number, pitch: number) => overlapVolume(k, s, slab([5.85, -0.15, centre + pitch / 2 - 0.1], [6.15, 0.15, centre + pitch / 2 + 0.1]));
+    // a pitch of 2 is less than the wire's thickness of 2.4, so half way between two passes (1 above the center of one) is wire
+    const midway = (s: Solid, center: number, pitch: number) => overlapVolume(k, s, slab([5.85, -0.15, center + pitch / 2 - 0.1], [6.15, 0.15, center + pitch / 2 + 0.1]));
     expect(midway(spring(), 1.2 + 2 * 4, 4)).toBeLessThan(OVERLAP_VOLUME);
     expect(midway(spring({ squeeze: 12 }), 1.2 + 2 * 2, 2)).toBeGreaterThan(0.001);
   });

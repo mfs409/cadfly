@@ -113,8 +113,8 @@ export const bridleJoint: ExampleSpec = {
 
 /**
  * The "Miter joint" example: two bars that meet at a right angle, each cut at
- * 45 degrees. A mitre hides the end grain but has nothing to hold it, so a thin
- * key (a spline) sits in a slot cut across the joint. The faces of the mitre are
+ * 45 degrees. A miter hides the end grain but has nothing to hold it, so a thin
+ * key (a spline) sits in a slot cut across the joint. The faces of the miter are
  * `clearance` apart, and the slot is bigger than the key by `clearance` all
  * round.
  */
@@ -133,7 +133,7 @@ export const miterJoint: ExampleSpec = {
     set name=key_len value=16
     set name=key_t value=3
     set name=key_h value=10
-    # each mitred face is moved back by this much from the line through the
+    # each mitered face is moved back by this much from the line through the
     # corner, so that they are clearance apart
     set name=back value="clearance / sqrt(2)"
     set name=key_z value="(bar_h - key_h) / 2"
@@ -144,7 +144,7 @@ export const miterJoint: ExampleSpec = {
           point u=bar_len v=0
           point u=bar_len v=bar_w
           point u="bar_w + back" v=bar_w
-      # the slot for the key lies across the mitre, at its middle
+      # the slot for the key lies across the miter, at its middle
       transform x="bar_w / 2" y="bar_w / 2" z="key_z - clearance" rz=-45
         box name="key slot" w="key_len + 2 * clearance" d="key_t + 2 * clearance" h="key_h + 2 * clearance"
     subtract name="second bar"

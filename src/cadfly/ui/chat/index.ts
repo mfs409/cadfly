@@ -1,173 +1,326 @@
-import { ACCENT, INK, INPUT_BG, LINE, MUTED, PANEL, QUIET_BUTTON, el } from "../dom";
+import { Mood } from "../wordlook";
 import { readStored, writeStored } from "../storage";
-import type { ChatHost } from "./host";
+import { Conversation, type Line, type Message, type Section, newMessage } from "./conversation";
+import type { ChatHost, ChatPageHost } from "./host";
+import { ReplyAction, ReplyKind, Speaker, Undone } from "./names";
 import { sendMessage, stopRequest } from "./request";
-import { Settings, buttonCss } from "./settings";
+import { Settings, type SetupView } from "./settings";
 import { type ChatState, View, isWorking, newChatState } from "./state";
 
 /**
- * The assistant's bar along the bottom of the page and the panel that opens
- * above it. It owns the conversation: what the person typed, what came back,
+ * The assistant: a panel over the blocks that opens from the Ask button in the
+ * bar along the bottom (which then says how to go back). It owns the
+ * conversation: what the person typed, what came back,
  * the Apply, Reject and Undo buttons on a reply, and the set-up that comes
  * first, which is a Google key or the download of a model that runs on this
- * computer. The panel is made of page elements and calls the assistant through
- * the host it is given. It keeps the person's choices (provider, model, whether
- * to review answers) in the browser, and the key for as long as the page is open
+ * computer. What the page shows is given out as plain data, for the page to
+ * draw, and the page calls the assistant's actions; the assistant calls the
+ * host it is given. It keeps the person's choices (provider, model, whether to
+ * review answers) in the browser, and the key for as long as the page is open
  * unless the person asks for it to be remembered on this computer.
  */
 
-export type { ChatHost } from "./host";
+export type { ChatHost, ChatPageHooks, ChatPageHost } from "./host";
 export { describeFailure } from "./failure";
 
-/** Where the choice of whether answers are reviewed first is kept in the browser */
+/**
+ * Where the choice of whether answers are reviewed first is kept in the browser
+ */
 const REVIEW_KEY = "cadfly.review";
 
 /**
- * The assistant: the bar along the bottom of the page, where the person types what they want and the blocks change. A panel opens
- * upward from it for the conversation, or, first, for how to get a model (a download of a gigabyte or more, or a key). The gear in the bar
- * is how to change the model or enter the key again. Each reply that changed something has an Undo. Its methods use the chat they are
- * called on, so to hand one to code that calls it on its own, wrap it: `() => chat.open()`.
+ * One message of the conversation, as plain data for a page made of page
+ * elements
+ */
+export interface MessageView {
+  /** Which side said it */
+  who: Speaker;
+  /** What it says */
+  text: string;
+  /** How it is said: plainly, quietly, or as an error */
+  mood: Mood;
+  /** What the reply changed, one line each */
+  changes: string[];
+  /**
+   * What is under the words: nothing, Apply and Reject, an Undo (or that it was
+   * undone, or that the blocks changed since), or a note
+   */
+  reply: { kind: ReplyKind.None } | { kind: ReplyKind.Proposed } | { kind: ReplyKind.Applied; undone: Undone } | { kind: ReplyKind.Note; text: string };
+  /** What is wrong with the blocks after the change, if anything */
+  problem?: string;
+  /** How the answer was made, as sections that open and close */
+  sections: { title: string; open: boolean; lines: Line[] }[];
+}
+
+/** What the assistant shows, as plain data for a page made of page elements */
+export interface ChatView {
+  /** Is the page open? */
+  open: boolean;
+  /** What the button that opens or closes it says */
+  label: string;
+  /** Is a model connected? */
+  ready: boolean;
+  /** What the connected model is called */
+  who: string;
+  /** Is a request being answered? */
+  working: boolean;
+  /** Are answers reviewed before the blocks change? */
+  review: boolean;
+  /** The conversation so far, oldest first */
+  messages: MessageView[];
+  /** The set-up, shown while no model is connected */
+  setup: SetupView | undefined;
+  /** What is typed in the prompt, as of the last time the page looked */
+  draft: string;
+  /**
+   * Counts the times the chat itself changed what is typed (it is emptied when
+   * sent and put back when a send fails), so that the page knows to take the
+   * draft again; what the person types is not counted.
+   */
+  draftRevision: number;
+}
+
+/**
+ * The assistant. Its methods use the chat they are called on, so to hand one to
+ * code that calls it on its own, wrap it: `() => chat.open()`.
  */
 export class Chat {
-  /** The panel, to be placed at the bottom of the 3D area */
-  readonly element: HTMLElement;
-  /** What the chat has done: whether the panel is open, what it shows, and the request in progress */
+  /** What the chat has done: what its page shows and the request in progress */
   private readonly state: ChatState = newChatState();
-  /** The bar that is always there */
-  private readonly bar: HTMLElement;
-  /** The panel that opens above the bar: the conversation, or the set-up */
-  private readonly body: HTMLElement;
-  /** The chevron that opens or closes the panel */
-  private readonly chevron: HTMLElement;
-  /** The conversation, one bubble after another. */
-  private readonly log: HTMLElement;
-  /** The conversation and the review box, shown when a model is connected */
-  private readonly conversation: HTMLElement;
-  /** Where what is typed goes */
-  private readonly input: HTMLTextAreaElement;
-  /** The set-up panel, and the connection it makes */
+  /** The messages */
+  private readonly conversation: Conversation;
+  /** The set-up of the model */
   private readonly settings: Settings;
+  /** What is typed in the prompt */
+  private draft = "";
+  /** How many times the chat itself changed the draft */
+  private draftRevision = 0;
+  /** Are answers reviewed before the blocks change? */
+  private review = readStored(REVIEW_KEY) !== "off";
+  /** Is the page open? */
+  private opened = false;
 
   /**
-   * Make the assistant's bar and its panel.
+   * Make the assistant.
    *
-   * @param host What the chat needs from its page.
+   * @param host What the chat needs to know and may do.
+   * @param page What the chat asks of the page it is shown in.
    */
-  constructor(host: ChatHost) {
-    const state = this.state;
-    const root = el("div", `position:fixed;display:flex;flex-direction:column;background:${PANEL};color:${INK};font:13px sans-serif;border-top:1px solid ${LINE};box-sizing:border-box;z-index:5`);
-    this.element = root;
-    // the 3D view underneath listens for the mouse; the panel is not part of it
-    for (const type of ["pointerdown", "wheel", "keydown"]) root.addEventListener(type, (e) => e.stopPropagation());
-
-    // the bar is always there: the title, what to type, Send, the settings gear, and a chevron that opens the conversation above it
-    const bar = (this.bar = el("div", "display:flex;align-items:center;gap:8px;padding:6px 10px;flex:none;user-select:none"));
-    const title = el("span", "font-weight:bold;cursor:pointer", "Assistant");
-    const chevron = (this.chevron = el("button", `background:none;border:0;color:${MUTED};font:14px sans-serif;cursor:pointer;padding:2px 6px`, "▲"));
-    chevron.title = "Show or hide the conversation";
-    const body = (this.body = el("div", "display:none;flex-direction:column;height:min(340px,55vh);flex:none"));
-    root.append(body, bar);
-
-    // ---- the conversation ----
-    const log = (this.log = el("div", "flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:8px;min-height:0"));
-    const input = (this.input = el("textarea", `flex:1;resize:none;height:34px;box-sizing:border-box;background:${INPUT_BG};color:${INK};border:1px solid ${LINE};border-radius:6px;padding:7px 8px;font:13px sans-serif`));
-    input.placeholder = "e.g. a 40 by 30 plate with four holes (Enter to send)";
-    const send = el("button", buttonCss(ACCENT), "Send");
-    const menu = el("button", buttonCss(QUIET_BUTTON), "⚙ Model & key");
-    menu.title = "Change the model, or enter the key again";
-    bar.append(title, input, send, menu, chevron);
-    // By default an answer is shown first and the person decides: the point is to see what the
-    // assistant proposes. This is the checkbox that turns that off.
-    const reviewBox = el("input");
-    reviewBox.type = "checkbox";
-    reviewBox.checked = readStored(REVIEW_KEY) !== "off";
-    // Remember whether answers are reviewed before they are applied (the setting is stored only when
-    // it is turned off).
-    reviewBox.onchange = () => writeStored(REVIEW_KEY, reviewBox.checked ? "" : "off");
-    const reviewRow = el("label", `display:flex;gap:6px;align-items:center;padding:0 12px 6px;color:${MUTED};font-size:12px;cursor:pointer`);
-    reviewRow.append(reviewBox, document.createTextNode("Review the AI's answer before the blocks change"));
-    const conversation = (this.conversation = el("div", "display:none;flex-direction:column;flex:1;min-height:0;width:min(960px,100%);align-self:center"));
-    conversation.append(log, reviewRow);
-
-    // ---- getting a model: from Google, or one that runs on this computer ----
-    const settings = (this.settings = new Settings(host.model, {
-      changed: () => void this.show(),
-      say: (message) => (this.bubble("bot", message).style.color = MUTED),
-    }));
-    body.append(settings.element, conversation);
-
-    // Clicking the title or the chevron opens or closes the conversation.
-    title.onclick = chevron.onclick = () => this.setOpen(!state.open);
-
-    /** What a request works with */
-    const parts = { host, state, settings, input, send, reviewBox, bubble: (who: "me" | "bot", text: string) => this.bubble(who, text), openPanel: () => this.setOpen(true), refreshView: () => void this.show() };
-
-    // The gear: go back to the set-up. The saved key stays, and Connect uses it.
-    menu.onclick = async () => {
-      if (isWorking(state)) return;
-      await settings.reopen();
-      this.setOpen(true);
-    };
-    // Send, or Stop while a request is running.
-    send.onclick = () => (isWorking(state) ? stopRequest(state) : void sendMessage(parts));
-    // Typing here before a model is set up opens the set-up.
-    input.onfocus = () => {
-      if (state.view === View.Setup && !state.open) this.setOpen(true); // typing here before a model is set up opens the setup
-    };
-    // Enter sends; Shift+Enter makes a new line. Before a model is connected, Enter shows how to
-    // connect one.
-    input.onkeydown = (e) => {
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-        e.preventDefault();
-        if (state.view === View.Setup) this.setOpen(true); // not connected yet: show how
-        else void sendMessage(parts);
-      }
-    };
+  constructor(
+    private readonly host: ChatHost,
+    private readonly page: ChatPageHost,
+  ) {
+    this.conversation = new Conversation(() => this.redraw());
+    this.settings = new Settings(() => host.model, { changed: () => this.afterSettings(), say: (message) => this.conversation.add(newMessage(Speaker.Bot, message, Mood.Muted)) });
   }
 
-  /** Open the conversation panel. */
+  /** Is the page open? */
+  isOpen(): boolean {
+    return this.opened;
+  }
+
+  /** Is a model connected, so that the page shows the conversation? */
+  ready(): boolean {
+    return this.settings.sync().ready;
+  }
+
+  /**
+   * What the bar's button says: go back to the blocks while the page is open,
+   * and otherwise ask the assistant, or set it up first.
+   */
+  barLabel(): string {
+    if (this.isOpen()) return "Back to blocks";
+    return this.ready() ? "Ask the assistant" : "Set up the assistant";
+  }
+
+  /**
+   * Open the page, ready to type in (the conversation, or how to get a model)
+   * and showing the newest message.
+   */
   open() {
-    this.setOpen(true);
+    this.opened = true;
+    this.page.changed();
+    this.state.view = this.ready() ? View.Conversation : View.Setup;
+    if (this.state.view === View.Conversation) {
+      this.page.scrollToEnd();
+      this.page.focusPrompt();
+    } else void this.settings.showSetup();
   }
 
-  /** How tall the panel is now (px): just its bar when closed */
-  height(): number {
-    return this.bar.offsetHeight + (this.state.open ? this.body.offsetHeight : 0) + 1;
+  /** Open the page, or close it if it is open: what the bar's button does. */
+  toggleOpen() {
+    if (this.isOpen()) this.close();
+    else this.open();
+  }
+
+  /** Close the page. What was said stays. */
+  close() {
+    if (!this.opened) return;
+    this.opened = false;
+    this.page.changed();
+    // the blocks are back: a proposal that was not applied is not shown over them
+    this.host.preview?.(undefined);
   }
 
   /**
-   * Add a message to the conversation and scroll to it.
+   * What the assistant shows now, as plain data (a copy: the messages go on
+   * changing as answers come in). While the assistant is closed only the
+   * summary (the label, whether it is ready) is filled in, because nothing
+   * shows the messages or the set-up, and this is made at every change of the
+   * page.
+   */
+  view(): ChatView {
+    const ready = this.settings.sync();
+    const conversing = ready.ready;
+    const open = this.isOpen();
+    this.state.view = conversing ? View.Conversation : View.Setup;
+    return {
+      open,
+      label: this.barLabel(),
+      ready: conversing,
+      who: ready.who,
+      working: isWorking(this.state),
+      review: this.review,
+      messages: open ? this.conversation.messages.map(messageView) : [],
+      setup: conversing || !open ? undefined : this.settings.view(),
+      draft: this.draft,
+      draftRevision: this.draftRevision,
+    };
+  }
+
+  /**
+   * The set-up of the model, for the page to change what is chosen and to
+   * connect.
+   */
+  setup(): Settings {
+    return this.settings;
+  }
+
+  /**
+   * Keep what is typed in the prompt, so that it is still there when the panel
+   * is opened again.
    *
-   * @param who Which side said it: the person, or the assistant.
-   * @param text What it says.
-   * @returns The bubble, so the caller can recolor it or add to it.
+   * @param text What is typed now.
    */
-  private bubble(who: "me" | "bot", text: string): HTMLElement {
-    const b = el("div", `align-self:${who === "me" ? "flex-end" : "flex-start"};max-width:88%;padding:6px 10px;border-radius:10px;line-height:1.4;white-space:pre-wrap;background:${who === "me" ? "#2f4f8a" : "#1e2a45"}`, text);
-    this.log.append(b);
-    this.log.scrollTop = this.log.scrollHeight;
-    return b;
+  setDraft(text: string) {
+    this.draft = text;
   }
 
   /**
-   * Open or close the conversation panel, and show what belongs in it (the
-   * conversation, or the set-up) when it opens.
+   * Send this as the prompt, or stop the request that is running (the text is
+   * then ignored).
+   *
+   * @param text What was typed.
    */
-  private setOpen(open: boolean) {
-    this.state.open = open;
-    this.body.style.display = open ? "flex" : "none";
-    this.chevron.textContent = open ? "▼" : "▲";
-    if (open) void this.show();
+  submit(text: string) {
+    this.draft = text;
+    this.send();
   }
 
-  /** Show the conversation if a model is connected, else how to get one */
-  private async show() {
-    const { ready, who } = this.settings.sync();
-    this.state.view = ready ? View.Conversation : View.Setup;
-    this.conversation.style.display = this.state.view === View.Conversation ? "flex" : "none";
-    this.settings.element.style.display = this.state.view === View.Conversation ? "none" : "flex";
-    this.input.placeholder = ready ? `Describe a shape or a change (Enter to send) - ${who}` : "Set up the assistant first: open the settings with the gear";
-    if (ready) return;
-    await this.settings.showSetup();
+  /** Go back to the set-up of the model and key, as the gear does. */
+  openSettings() {
+    if (!isWorking(this.state)) void this.settings.reopen().then(() => this.afterSettings());
   }
+
+  /** Choose whether answers are reviewed before the blocks change. */
+  setReviewing(on: boolean) {
+    this.setReview(on);
+  }
+
+  /**
+   * Press Apply, Reject or Undo on a reply.
+   *
+   * @param index Which message.
+   * @param what The button.
+   */
+  pressReply(index: number, what: ReplyAction) {
+    const r = this.conversation.messages[index]?.reply;
+    if (!r) return;
+    if (what === ReplyAction.Apply && r.kind === ReplyKind.Proposed) r.apply();
+    else if (what === ReplyAction.Reject && r.kind === ReplyKind.Proposed) r.reject();
+    else if (what === ReplyAction.Undo && r.kind === ReplyKind.Applied) r.undo();
+    else return;
+    this.conversation.changed();
+  }
+
+  /**
+   * Open or close a section of a message that shows how the answer was made.
+   *
+   * @param index Which message.
+   * @param section Which section of it.
+   */
+  toggleSection(index: number, section: number) {
+    const s = this.conversation.messages[index]?.sections[section];
+    if (s) this.toggle(s);
+  }
+
+  /** Draw the page again, and show the newest message. */
+  private redraw() {
+    this.page.changed();
+    if (this.opened) this.page.scrollToEnd();
+  }
+
+  /**
+   * The set-up changed what it says: look again at whether a model is
+   * connected, and draw.
+   */
+  private afterSettings() {
+    const ready = this.settings.sync().ready;
+    const was = this.state.view;
+    this.state.view = ready ? View.Conversation : View.Setup;
+    this.page.changed();
+    // a model has just been connected: the conversation is ready to be typed in
+    if (this.opened && was === View.Setup && ready) this.page.focusPrompt();
+  }
+
+  /** Send what is typed, or stop the request that is running. */
+  private send() {
+    if (isWorking(this.state)) stopRequest(this.state);
+    else void sendMessage(this.parts());
+  }
+
+  /** What a request works with */
+  private parts() {
+    return {
+      host: this.host,
+      state: this.state,
+      settings: this.settings,
+      conversation: this.conversation,
+      draft: () => this.draft,
+      setDraft: (text: string) => {
+        this.draft = text;
+        this.draftRevision++;
+        this.page.changed();
+      },
+      review: () => this.review,
+      refreshView: () => this.afterSettings(),
+    };
+  }
+
+  /** A section's heading was pressed: open it or close it. */
+  private toggle(section: Section) {
+    section.open = !section.open;
+    this.page.changed();
+  }
+
+  /**
+   * Remember whether answers are reviewed before they are applied (the setting
+   * is kept only when it is turned off).
+   */
+  private setReview(on: boolean) {
+    this.review = on;
+    writeStored(REVIEW_KEY, on ? "" : "off");
+    this.page.changed();
+  }
+}
+
+/**
+ * A message as plain data, with what the buttons on its reply do left out.
+ *
+ * @param m The message.
+ */
+function messageView(m: Message): MessageView {
+  const r = m.reply;
+  const reply: MessageView["reply"] = r.kind === ReplyKind.Applied ? { kind: ReplyKind.Applied, undone: r.undone } : r.kind === ReplyKind.Note ? { kind: ReplyKind.Note, text: r.text } : { kind: r.kind };
+  return { who: m.who, text: m.text, mood: m.mood, changes: [...m.changes], reply, problem: m.problem, sections: m.sections.map((s) => ({ title: s.title, open: s.open, lines: s.lines })) };
 }

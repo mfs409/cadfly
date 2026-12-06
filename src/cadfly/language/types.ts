@@ -2,7 +2,7 @@ import type { Flat, Solid } from "../geometry/kernel";
 
 /**
  * The types that define a block program: `Block`, `Script` (a column of blocks:
- * `build`, a function, or a group of globals), `Program` (a list of scripts),
+ * `build`, a named script, or a group of globals), `Program` (a list of scripts),
  * `Param`, `Shape` and the other types the rest of the language is written in.
  */
 
@@ -66,8 +66,8 @@ export const BUILD = "build";
  *
  * - A *global script* has no name and can only hold `set` blocks.  These define
  *   global variables.  They must have at least one block.
- * - A *named script* has a `name` and (optionally) `inputs`. It is a function
- *   that is invoked via a `use` block. It may hold any legal top-level block,
+ * - A *named script* has a `name` and (optionally) `inputs`. A `use` block
+ *   runs it. It may hold any legal top-level block,
  *   and it can be empty.
  * - `build` is the named script called "build". Every program has exactly one.
  *   It has no inputs, it cannot be removed (though it may be empty), and it
@@ -134,8 +134,19 @@ export interface Script {
  */
 export type Program = Script[];
 
-/** The group a command belongs to / a tab of the palette */
-export type Category = "code" | "shapes" | "sketch" | "place" | "combine";
+/** The group a command belongs to, which is also a tab of the palette */
+export enum Category {
+  /** Control blocks: variables, repeats, conditions and scripts */
+  Code = "code",
+  /** Solid shapes */
+  Shapes = "shapes",
+  /** Flat shapes and what they are made of */
+  Sketch = "sketch",
+  /** Blocks that move and turn shapes */
+  Place = "place",
+  /** Blocks that join, cut and finish shapes */
+  Combine = "combine",
+}
 
 /** What kind of thing a block's field holds */
 export type ParamType =

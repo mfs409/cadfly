@@ -1,5 +1,5 @@
 import { PROJECT_EXTENSION, isProjectFileName } from "../language/format";
-import { ACCENT, el } from "../ui/dom";
+import { el } from "../ui/dom";
 
 /**
  * Opening a project by dropping its file anywhere on the page. While a file is
@@ -33,7 +33,8 @@ export function planDrop(names: readonly string[]): DropPlan | undefined {
  * What to tell the person after one file of several was opened.
  *
  * @param name The name of the file that was opened.
- * @param ignored How many other dropped files were left unopened (at least one).
+ * @param ignored How many other dropped files were left unopened (at least
+ *                one).
  */
 export function ignoredNote(name: string, ignored: number): string {
   return `Opened ${name}. ${ignored === 1 ? "The other file you dropped was" : `The other ${ignored} files you dropped were`} not opened: only one project can be open.`;
@@ -62,12 +63,14 @@ function carriesFiles(event: DragEvent): boolean {
 }
 
 /**
- * The message shown over the page while a file is dragged across it. It lets
- * pointer events through, so it never changes which element is under the drag.
+ * The message shown over the page while a file is dragged across it. Its style
+ * sheet class lets pointer events through, so it never changes which element
+ * is under the drag.
  */
 function makeCue(): HTMLElement {
-  const cue = el("div", "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:rgba(15,23,42,0.72);pointer-events:none");
-  cue.append(el("div", `padding:28px 36px;border:4px dashed ${ACCENT};border-radius:16px;background:#14305a;color:#fff;font:bold 26px/1.3 sans-serif;text-align:center`, `Drop a ${PROJECT_EXTENSION} file to open it`));
+  const cue = el("div");
+  cue.className = "drop-cue";
+  cue.append(el("div", "", `Drop a ${PROJECT_EXTENSION} file to open it`));
   return cue;
 }
 

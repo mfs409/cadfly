@@ -1,65 +1,86 @@
 import { type ToastFacts, type ToastModel, NEW_TOAST, toastDismissed, toastNoticeCleared, toastNoticeExpired, toastTold, viewToast } from "../toast";
-import { el } from "../ui/dom";
+import type { ToastLook } from "../ui/wordlook";
 
 /**
- * The message box over the workspace: what is wrong with the program, what
- * just happened, or that a build is going on. It is a box and not a line in a
- * bar, so that a long message can be read in full. It can be dismissed, and a
- * notice goes away after a few seconds. What it says and when it is shown are
- * decided by plain rules that need no page; this makes them visible.
+ * What the message box over the workspace says and when: what is wrong with the
+ * program, what just happened, or that a build is going on. It is a box and not
+ * a line in a bar, so that a long message can be read in full. It can be
+ * dismissed, and a notice goes away after a few seconds. What it says and when
+ * it is shown are decided by plain rules that need no page; this keeps the
+ * rules' state and the notice's timer, and hands what to show to its host.
  */
 
 /** How long (ms) a notice stays up. */
 const NOTICE_LIFE = 9000;
 
+/** What the message box needs from whoever owns it */
+export interface ToastHost {
+  /** What is going on besides the notice, asked whenever the box is drawn */
+  facts(): ToastFacts;
+  /** Show the box saying this, or take it away (undefined) */
+  show(look: ToastLook | undefined): void;
+}
+
 /**
- * The message box over the workspace. Its methods use the box they are called
- * on, so to hand one to code that calls it on its own, wrap it:
- * `() => toast.refresh()`.
+ * The message box's state. Its methods use the box they are called on, so to
+ * hand one to code that calls it on its own, wrap it: `() => toast.refresh()`.
  */
 export class ToastBox {
-  /** The page element, to be placed over the canvas */
-  readonly element: HTMLElement;
-  /** The x that dismisses the message. */
-  private readonly close: HTMLElement;
-  /** The words of the message. */
-  private readonly words: HTMLElement;
-  /** The Stop button, shown while a build is going on. */
-  private readonly stop: HTMLElement;
   /** What the box has been told and has shown. */
   private model: ToastModel = NEW_TOAST;
   /** The timer that takes a notice away after a few seconds. */
   private expiry = 0;
+  /**
+   * Is the person pointing at the box or reading it with the keyboard? The
+   * notice stays up while that is so, and its few seconds start again after.
+   */
+  private held = false;
 
   /**
-   * Make the message box and add it to the page.
+   * Make the message box. It draws nothing until it is first refreshed.
    *
-   * @param facts What is going on besides the notice, asked whenever the box is
-   *              drawn.
-   * @param onStop Called when the Stop button is pressed.
+   * @param host What it needs from whoever owns it.
    */
-  constructor(
-    private readonly facts: () => ToastFacts,
-    onStop: () => void,
-  ) {
-    this.element = el("div", "position:fixed;z-index:6;display:none;box-sizing:border-box;padding:8px 34px 8px 12px;border-radius:8px;font:14px/1.4 sans-serif;white-space:pre-wrap;box-shadow:0 4px 14px #0008");
-    this.close = el("button", "position:absolute;right:6px;top:2px;background:none;border:0;color:inherit;font:20px sans-serif;cursor:pointer", "×");
-    this.close.title = "Dismiss";
-    this.words = el("span");
-    this.stop = el("button", "margin-left:10px;padding:2px 10px;border:1px solid #ffffff60;border-radius:5px;background:#ffffff18;color:inherit;font:13px sans-serif;cursor:pointer", "Stop");
-    this.stop.onclick = onStop;
-    this.element.append(this.words, this.stop, this.close);
-    for (const type of ["pointerdown", "wheel", "keydown"]) this.element.addEventListener(type, (e) => e.stopPropagation());
-    document.body.appendChild(this.element);
-    this.close.onclick = () => {
-      this.model = toastDismissed(this.model);
-      this.element.style.display = "none";
-    };
+  constructor(private readonly host: ToastHost) {}
+
+  /**
+   * The person dismissed the box: take it away until something else is said.
+   */
+  dismiss() {
+    this.model = toastDismissed(this.model);
+    clearTimeout(this.expiry);
+    this.host.show(undefined);
   }
 
-  /** Give a notice: it is shown even if the same words were dismissed before. */
-  say(message: string) {
-    this.model = toastTold(this.model, message);
+  /**
+   * The person started or stopped pointing at the box or reading it: a notice
+   * is not taken away by its timer while that goes on.
+   *
+   * @param on Is the box held?
+   */
+  hold(on: boolean) {
+    this.held = on;
+    this.refresh();
+  }
+
+  /**
+   * Stop the timer that takes a notice away, for good (the page is closing).
+   */
+  dispose() {
+    clearTimeout(this.expiry);
+  }
+
+  /**
+   * Give a notice: it is shown even if the same words were dismissed before.
+   * News goes away after a few seconds; a notice about something that went
+   * wrong stays until the person dismisses it or the program changes.
+   *
+   * @param message What to say.
+   * @param isProblem Is it about something that went wrong?
+   * @param undo Does it offer to take back what it says was done?
+   */
+  say(message: string, isProblem = false, undo = false) {
+    this.model = toastTold(this.model, message, isProblem, undo);
     this.refresh();
   }
 
@@ -69,28 +90,30 @@ export class ToastBox {
     this.refresh();
   }
 
-  /** Take the notice away without drawing the box again (the editor is about to be). */
+  /**
+   * Take the notice away without drawing the box again (the editor is about to
+   * be).
+   */
   forget() {
     this.model = toastNoticeCleared(this.model);
   }
 
-  /** Draw the box as the rules say, and keep the notice's timer. Call it when what is going on may have changed. */
+  /**
+   * Draw the box as the rules say, and keep the notice's timer. Call it when
+   * what is going on may have changed.
+   */
   refresh() {
-    const next = viewToast(this.model, this.facts());
+    const next = viewToast(this.model, this.host.facts());
     this.model = next.model;
     const view = next.view;
-    this.stop.style.display = view.showStop ? "" : "none";
+    clearTimeout(this.expiry);
     if (!view.visible) {
-      this.element.style.display = "none";
+      this.held = false; // a box that is gone cannot be held
+      this.host.show(undefined);
       return;
     }
-    this.words.textContent = (view.isProblem ? "⚠ " : "") + view.text;
-    this.element.style.background = view.isProblem ? "#4a1d24" : "#1d2a44";
-    this.element.style.color = view.isProblem ? "#ffc9c9" : "#d8e2f5";
-    this.element.style.border = `1px solid ${view.isProblem ? "#ff6b6b" : "#3a4a70"}`;
-    this.element.style.display = "";
-    clearTimeout(this.expiry);
-    if (view.expires) {
+    this.host.show({ text: (view.isProblem ? "⚠ " : "") + view.text, problem: view.isProblem, stop: view.showStop, undo: view.showUndo });
+    if (view.expires && !this.held) {
       this.expiry = window.setTimeout(() => {
         this.model = toastNoticeExpired(this.model);
         this.refresh();

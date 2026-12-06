@@ -1,28 +1,153 @@
-import type { Point, Program } from "../../language/types";
+import type { Block, Point, Program } from "../../language/types";
+import type { DropPoint, Hit } from "../layout";
 import type { DropPlan } from "../rules";
-import type { Drag, Move, Press, Touched } from "./types";
+import type { ChipAction } from "./chip";
 
 /**
- * What a finger or the mouse is doing, as one value and the steps between
- * values. There is only ever one gesture, so there is only one state: nothing
- * going on, a press that has not yet become a drag, blocks being carried, or a
- * script being moved. Every step is a function that takes a state and gives the
- * next one, so the rules of a gesture can be checked without a screen, and a
- * gesture that is given up leaves nothing behind.
+ * What a touch can land on, and what a finger or the mouse is doing, as one
+ * value and the steps between values. There is only ever one gesture, so there
+ * is only one state: nothing going on, a press that has not yet become a drag,
+ * blocks being carried, or a script being moved. Every step is a function that
+ * takes a state and gives the next one, so the rules of a gesture can be
+ * checked without a screen, and a gesture that is given up leaves nothing
+ * behind.
  */
+
+/** What a touch can land on. */
+export enum TouchKind {
+  /** A block of the palette */
+  Palette = "palette",
+  /** Something in the workspace */
+  Work = "work",
+  /** A button of the bar over the selected block */
+  Chip = "chip",
+  /** Nothing */
+  Empty = "empty",
+}
+
+/** What a touch landed on. */
+export type Touched = { kind: TouchKind.Palette; blockKind: string } | { kind: TouchKind.Work; hit: Hit } | { kind: TouchKind.Chip; action: ChipAction; blockId: string } | { kind: TouchKind.Empty };
+
+/** A finger (or the mouse) that is down */
+export interface Press {
+  /** Where it went down */
+  at: Point;
+  /** What it went down on */
+  touched: Touched;
+  /** Has it moved far enough to be a drag? */
+  moved: boolean;
+  /**
+   * How far the workspace was scrolled when it went down: a drag that scrolls
+   * is measured from there
+   */
+  scrollStart: number;
+}
+
+/** Blocks being carried */
+export interface Drag {
+  /** The blocks being carried, in order. */
+  blocks: Block[];
+  /**
+   * The program the blocks started from, as the host had it. If the host's
+   * program is no longer this one when the blocks are dropped, they would be
+   * put back over a program that has changed, so the drag is given up.
+   */
+  startedFrom: Program;
+  /** The program without the blocks: what they are being dragged over */
+  programWithout: Program;
+  /** Where the top left of the blocks is, relative to the pointer */
+  grabOffset: { dx: number; dy: number };
+  /** Where the pointer is */
+  pointer: Point;
+  /** The drop point the blocks would snap to if they were dropped now */
+  snap?: DropPoint;
+  /**
+   * Dropped here they would start a new script, at this place in the workspace
+   * (not near anything to join)
+   */
+  newScriptAt?: Point;
+}
+
+/**
+ * A script being moved by its header: where it was, and where it is now
+ * (meters, from the program's top left)
+ */
+export interface Move {
+  /** The id of the script */
+  scriptId: string;
+  /**
+   * The program the move started from, as the host had it: if the host's
+   * program is no longer this one when the script is put down, the move is
+   * given up
+   */
+  startedFrom: Program;
+  /** Where the script was when the move started. */
+  from: Point;
+  /** Where the script is now. */
+  to: Point;
+  /**
+   * Where the pointer is: the workspace can scroll under a pointer that is held
+   * still, which moves the script
+   */
+  pointer: Point;
+  /**
+   * The program with every script's place written down (a script with no place
+   * of its own is drawn below the one before it, so moving one would move the
+   * others)
+   */
+  programWithPlaces: Program;
+}
+
+/** What the finger or the mouse is doing */
+export enum GestureKind {
+  /** Nothing */
+  None = "none",
+  /** Down, and not yet moved far enough to be a drag */
+  Pressing = "pressing",
+  /** Carrying blocks */
+  Carrying = "carrying",
+  /** Moving a script by its header */
+  MovingScript = "movingScript",
+}
 
 /** The gesture in progress */
 export type Gesture =
-  | { kind: "none" }
-  | { kind: "pressing"; press: Press }
-  | { kind: "carrying"; press: Press; drag: Drag }
-  | { kind: "movingScript"; press: Press; move: Move };
+  | { kind: GestureKind.None }
+  | { kind: GestureKind.Pressing; press: Press }
+  | { kind: GestureKind.Carrying; press: Press; drag: Drag }
+  | { kind: GestureKind.MovingScript; press: Press; move: Move };
 
-/** What a release is to do, and what it takes: put down blocks, put down a script, answer a tap, or nothing */
-export type Release = { then: "dropBlocks" } | { then: "dropScript" } | { then: "tap"; touched: Touched } | { then: "nothing" };
+/** What a release is to do */
+export enum ReleaseStep {
+  /** Put down the carried blocks */
+  DropBlocks = "dropBlocks",
+  /** Put down the script that was being moved */
+  DropScript = "dropScript",
+  /** Answer a tap */
+  Tap = "tap",
+  /** Nothing */
+  Nothing = "nothing",
+}
 
-/** No gesture: the state at the start, after one ends, and after one is given up */
-export const NO_GESTURE: Gesture = { kind: "none" };
+/**
+ * What a release is to do, and what it takes: put down blocks, put down a
+ * script, answer a tap, or nothing
+ */
+export type Release = { then: ReleaseStep.DropBlocks } | { then: ReleaseStep.DropScript } | { then: ReleaseStep.Tap; touched: Touched } | { then: ReleaseStep.Nothing };
+
+/** How a press ended */
+export enum PressEnd {
+  /** The end of a drag */
+  PanStop = "panStop",
+  /** The pointer coming up without ever having been a drag */
+  Up = "up",
+}
+
+/**
+ * No gesture: the state at the start, after one ends, and after one is given
+ * up
+ */
+export const NO_GESTURE: Gesture = { kind: GestureKind.None };
 
 /**
  * A finger or the mouse went down. Whatever gesture was going is replaced:
@@ -34,7 +159,7 @@ export const NO_GESTURE: Gesture = { kind: "none" };
  * @param scrollStart How far the workspace is scrolled.
  */
 export function startPress(touched: Touched, at: Point, scrollStart: number): Gesture {
-  return { kind: "pressing", press: { at, touched, moved: false, scrollStart } };
+  return { kind: GestureKind.Pressing, press: { at, touched, moved: false, scrollStart } };
 }
 
 /**
@@ -44,7 +169,7 @@ export function startPress(touched: Touched, at: Point, scrollStart: number): Ge
  * @param g The gesture now.
  */
 export function markMoved(g: Gesture): Gesture {
-  return g.kind === "pressing" ? { kind: "pressing", press: { ...g.press, moved: true } } : g;
+  return g.kind === GestureKind.Pressing ? { kind: GestureKind.Pressing, press: { ...g.press, moved: true } } : g;
 }
 
 /**
@@ -55,7 +180,7 @@ export function markMoved(g: Gesture): Gesture {
  * @param drag The blocks being carried.
  */
 export function beginCarrying(g: Gesture, drag: Drag): Gesture {
-  return g.kind === "pressing" ? { kind: "carrying", press: g.press, drag } : g;
+  return g.kind === GestureKind.Pressing ? { kind: GestureKind.Carrying, press: g.press, drag } : g;
 }
 
 /**
@@ -66,7 +191,7 @@ export function beginCarrying(g: Gesture, drag: Drag): Gesture {
  * @param move The script being moved.
  */
 export function beginMoving(g: Gesture, move: Move): Gesture {
-  return g.kind === "pressing" ? { kind: "movingScript", press: g.press, move } : g;
+  return g.kind === GestureKind.Pressing ? { kind: GestureKind.MovingScript, press: g.press, move } : g;
 }
 
 /**
@@ -76,7 +201,7 @@ export function beginMoving(g: Gesture, move: Move): Gesture {
  * @param pointer Where the pointer is.
  */
 export function carriedTo(g: Gesture, pointer: Point): Gesture {
-  return g.kind === "carrying" ? { ...g, drag: { ...g.drag, pointer } } : g;
+  return g.kind === GestureKind.Carrying ? { ...g, drag: { ...g.drag, pointer } } : g;
 }
 
 /**
@@ -87,7 +212,7 @@ export function carriedTo(g: Gesture, pointer: Point): Gesture {
  * @param plan Where they would land.
  */
 export function aimedAt(g: Gesture, plan: DropPlan): Gesture {
-  return g.kind === "carrying" ? { ...g, drag: { ...g.drag, snap: plan.snap, newScriptAt: plan.newScriptAt } } : g;
+  return g.kind === GestureKind.Carrying ? { ...g, drag: { ...g.drag, snap: plan.snap, newScriptAt: plan.newScriptAt } } : g;
 }
 
 /**
@@ -99,7 +224,7 @@ export function aimedAt(g: Gesture, plan: DropPlan): Gesture {
  * @param pointer Where the pointer is.
  */
 export function movedTo(g: Gesture, to: Point, pointer: Point): Gesture {
-  return g.kind === "movingScript" ? { ...g, move: { ...g.move, to, pointer } } : g;
+  return g.kind === GestureKind.MovingScript ? { ...g, move: { ...g.move, to, pointer } } : g;
 }
 
 /**
@@ -111,7 +236,7 @@ export function movedTo(g: Gesture, to: Point, pointer: Point): Gesture {
  * @returns The pointer, or undefined when nothing is being carried.
  */
 export function carryingPointer(g: Gesture): Point | undefined {
-  return g.kind === "carrying" ? g.drag.pointer : g.kind === "movingScript" ? g.move.pointer : undefined;
+  return g.kind === GestureKind.Carrying ? g.drag.pointer : g.kind === GestureKind.MovingScript ? g.move.pointer : undefined;
 }
 
 /**
@@ -121,7 +246,7 @@ export function carryingPointer(g: Gesture): Point | undefined {
  * @param g The gesture now.
  */
 export function startedFrom(g: Gesture): Program | undefined {
-  return g.kind === "carrying" ? g.drag.startedFrom : g.kind === "movingScript" ? g.move.startedFrom : undefined;
+  return g.kind === GestureKind.Carrying ? g.drag.startedFrom : g.kind === GestureKind.MovingScript ? g.move.startedFrom : undefined;
 }
 
 /**
@@ -134,18 +259,17 @@ export function giveUp(): Gesture {
 
 /**
  * The gesture ended, and what it leaves to be done. The state afterwards is
- * always `NO_GESTURE`. When the pointer is released after a drag the engine
- * reports the end of the drag first and the release second, so the release of
- * a gesture that already ended does nothing.
+ * always `NO_GESTURE`. A press that ends as the end of a drag never answers a
+ * tap, even if it had not picked anything up.
  *
  * @param g The gesture now.
- * @param how The end of a drag (`panStop`), or the pointer coming up (`up`).
+ * @param how The end of a drag, or the pointer coming up without one.
  */
-export function release(g: Gesture, how: "panStop" | "up"): Release {
-  if (g.kind === "movingScript") return { then: "dropScript" };
-  if (g.kind === "carrying") return { then: "dropBlocks" };
-  if (how === "up" && g.kind === "pressing" && !g.press.moved) return { then: "tap", touched: g.press.touched };
-  return { then: "nothing" };
+export function release(g: Gesture, how: PressEnd): Release {
+  if (g.kind === GestureKind.MovingScript) return { then: ReleaseStep.DropScript };
+  if (g.kind === GestureKind.Carrying) return { then: ReleaseStep.DropBlocks };
+  if (how === PressEnd.Up && g.kind === GestureKind.Pressing && !g.press.moved) return { then: ReleaseStep.Tap, touched: g.press.touched };
+  return { then: ReleaseStep.Nothing };
 }
 
 /**
@@ -180,5 +304,5 @@ export function panScrollTarget(press: Press, p: Point): number {
  * @param press The press the drag began with.
  */
 export function scrollsWorkspace(press: Press): boolean {
-  return press.touched.kind === "empty" || press.touched.kind === "work";
+  return press.touched.kind === TouchKind.Empty || press.touched.kind === TouchKind.Work;
 }

@@ -1,14 +1,13 @@
-import { describe, expect, test, beforeAll } from "vitest";
+import { describe, expect, test } from "vitest";
 import { type Op, OpError, applyOps, describeBlock } from "../src/cadfly/assistant/ops";
 import { allBlocks, findBlock, createEmptyProgram } from "../src/cadfly/language/program";
 import type { Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { setScriptFold } from "../src/cadfly/language/edit";
 import { runProgram } from "../src/cadfly/language/run";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";
-import type { ModeSpec } from "../src/cadfly/ui/modes";
+import type { ModeSpec } from "../src/cadfly/language/modes";
 
 /** A mode that offers one kind of block, and has no switches and no scripts */
 const only = (kind: string): ModeSpec => ({ blocks: [kind], switches: false, scripts: false });
@@ -18,10 +17,7 @@ const only = (kind: string): ModeSpec => ({ blocks: [kind], switches: false, scr
  * when one cannot be applied.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 const sample = (): Program =>
   oneScript([
@@ -189,8 +185,8 @@ describe("when an op cannot be done", () => {
 
   test("unknown kinds and fields say what is allowed", () => {
     fails([{ op: "append", blocks: "teleport" }], /no block called "teleport"/);
-    fails([{ op: "append", blocks: "box colour=red" }], /box block has no field "colour" \(its fields are name, w, d, h, x, y, z\)/);
-    fails([{ op: "set", block: "b5", field: "colour", value: "red" }], /no field "colour"/);
+    fails([{ op: "append", blocks: "box color=red" }], /box block has no field "color" \(its fields are name, w, d, h, x, y, z\)/);
+    fails([{ op: "set", block: "b5", field: "color", value: "red" }], /no field "color"/);
   });
 
   test("a value must suit its field", () => {

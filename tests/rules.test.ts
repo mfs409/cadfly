@@ -1,15 +1,15 @@
 import { describe, expect, test } from "vitest";
 import type { Program } from "../src/cadfly/language/types";
 import { layoutProgram } from "../src/cadfly/ui/layout";
-import { modeByName } from "../src/cadfly/ui/modes";
-import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, movedEnough, valueToKeep } from "../src/cadfly/ui/rules";
+import { modeByName } from "../src/cadfly/language/modes";
+import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, movedEnough, sameValue, scrollNeedsDrawing, valueToKeep } from "../src/cadfly/ui/rules";
 import { box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 
 /**
- * The small decisions the interface makes, as plain functions: whether a gesture
- * has gone stale, where carried blocks would land, whether a script has moved,
- * and what a field edit leaves in the field.
+ * The small decisions the interface makes, as plain functions: whether a
+ * gesture has gone stale, where carried blocks would land, whether a script has
+ * moved, and what a field edit leaves in the field.
  */
 
 describe("a gesture or answer that has gone stale", () => {
@@ -149,5 +149,75 @@ describe("scrolling the view when blocks are carried near an edge", () => {
   test("a stalled page does not jump: a long step counts as a tenth of a second", () => {
     expect(edgeScrolled(0, 4, 5, -100, 100)).toBeCloseTo(0.4);
     expect(edgeScrolled(0, 4, 0.1, -100, 100)).toBeCloseTo(0.4);
+  });
+});
+
+describe("which fields are typed into", () => {
+  /** A field of this type: only the type matters here. */
+  const field = (type: unknown) => ({ id: "f", label: "f", type, default: "" }) as never; // cast: only the type of the field is read
+
+  test("text and formulas are typed into, and have a caret", () => {
+    expect(isTypedInto(field({ kind: "text" }))).toBe(true);
+    expect(isTypedInto(field({ kind: "expr", want: "number" }))).toBe(true);
+  });
+
+  test("a text field with suggestions is typed into too, with a list to pick from as you type", () => {
+    expect(isTypedInto(field({ kind: "text", suggestions: ["Arimo"] }))).toBe(true);
+  });
+
+  test("a choice and a file are chosen from a list", () => {
+    expect(isTypedInto(field({ kind: "choice", options: [] }))).toBe(false);
+    expect(isTypedInto(field({ kind: "file" }))).toBe(false);
+  });
+});
+
+describe("whether scrolling the workspace needs the screen to be drawn again", () => {
+  const nothing = { carrying: false, beside: false, selected: false };
+
+  test("with nothing placed beside the workspace, the blocks only move", () => {
+    expect(scrollNeedsDrawing(nothing)).toBe(false);
+  });
+
+  test("carried blocks, and a field, list or information beside the workspace each need it", () => {
+    expect(scrollNeedsDrawing({ ...nothing, carrying: true })).toBe(true);
+    expect(scrollNeedsDrawing({ ...nothing, beside: true })).toBe(true);
+    expect(scrollNeedsDrawing({ ...nothing, selected: true })).toBe(true);
+  });
+});
+
+describe("whether two values are the same", () => {
+  test("numbers, text and flags are the same when they are equal, and nothing else is", () => {
+    expect(sameValue(1, 1)).toBe(true);
+    expect(sameValue("a", "a")).toBe(true);
+    expect(sameValue(true, true)).toBe(true);
+    expect(sameValue(1, 2)).toBe(false);
+    expect(sameValue("1", 1)).toBe(false);
+    expect(sameValue(null, undefined)).toBe(false);
+    expect(sameValue(null, {})).toBe(false);
+  });
+
+  test("lists are the same when their entries are, in order and in number", () => {
+    expect(sameValue([1, [2, 3]], [1, [2, 3]])).toBe(true);
+    expect(sameValue([1, 2], [2, 1])).toBe(false);
+    expect(sameValue([1, 2], [1, 2, 3])).toBe(false);
+    expect(sameValue([], {})).toBe(false);
+  });
+
+  test("records are the same when their properties are, whatever the order, and a property that is missing is one that is undefined", () => {
+    expect(sameValue({ a: 1, b: { c: "x" } }, { b: { c: "x" }, a: 1 })).toBe(true);
+    expect(sameValue({ a: 1, b: undefined }, { a: 1 })).toBe(true);
+    expect(sameValue({ a: 1 }, { a: 1, b: 2 })).toBe(false);
+    expect(sameValue({ a: 1 }, { a: 2 })).toBe(false);
+    expect(sameValue({ a: 1 }, { b: 1 })).toBe(false);
+  });
+
+  test("two programs differ as soon as one block does, and the same program is the same without being looked into", () => {
+    const program = oneScript([box("a"), box("b")]);
+    expect(sameValue(program, structuredClone(program))).toBe(true);
+    expect(sameValue(program, oneScript([box("a"), box("b", "11")]))).toBe(false);
+    expect(sameValue(program, program)).toBe(true);
+    // a program that shares most of its blocks with another (as an edit's result does) is compared by the ones that differ
+    const edited = [{ ...program[0], blocks: [program[0].blocks[0], box("b", "11")] }];
+    expect(sameValue(program, edited)).toBe(false);
   });
 });

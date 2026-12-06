@@ -12,6 +12,10 @@ export interface ToastState {
   working: boolean;
   /** A message about something that just happened (saved, could not load) */
   notice: string;
+  /** Is the notice about something that went wrong, and not just news? */
+  noticeIsProblem: boolean;
+  /** Does the notice offer to take back what it says was done? */
+  noticeUndo: boolean;
   /** What is wrong with the program, from the latest build */
   problem: Problem | undefined;
   /** Why the 3D engine could not start, or "" */
@@ -34,12 +38,14 @@ export function toastText(state: ToastState): string {
 
 /**
  * Is the message box showing a problem, and not just news? True when the
- * words come from the program's problem.
+ * words come from the program's problem, or from a notice about something that
+ * went wrong.
  *
  * @param state What is going on.
  */
 export function toastIsProblem(state: ToastState): boolean {
-  return !state.working && !state.notice && !!state.problem;
+  if (state.working) return false;
+  return state.notice ? state.noticeIsProblem : !!state.problem;
 }
 
 /**
@@ -73,8 +79,16 @@ export function toastVisible(text: string, dismissed: string, working: boolean):
  * changed only by the functions below, each of which gives a new one.
  */
 export interface ToastModel {
-  /** A message about something that just happened, until the next change or a few seconds pass */
+  /**
+   * A message about something that just happened, until the next change, or
+   * until a few seconds pass if it is only news (one about something that went
+   * wrong stays until the person dismisses it)
+   */
   notice: string;
+  /** Is the notice about something that went wrong, and not just news? */
+  noticeIsProblem: boolean;
+  /** Does the notice offer to take back what it says was done? */
+  noticeUndo: boolean;
   /** The text the person dismissed ("" if none) */
   dismissed: string;
   /** What the box is saying now, without the warning sign it may have in front */
@@ -82,26 +96,28 @@ export interface ToastModel {
 }
 
 /** A message box that has been told nothing. */
-export const NEW_TOAST: ToastModel = { notice: "", dismissed: "", saying: "" };
+export const NEW_TOAST: ToastModel = { notice: "", noticeIsProblem: false, noticeUndo: false, dismissed: "", saying: "" };
 
 /**
  * A notice was given. It is shown even if the same words were dismissed before.
  *
  * @param model The box as it was.
  * @param message What to say.
+ * @param isProblem Is it about something that went wrong, and not just news?
+ * @param undo Does it offer to take back what it says was done?
  */
-export function toastTold(model: ToastModel, message: string): ToastModel {
-  return { ...model, notice: message, dismissed: "" };
+export function toastTold(model: ToastModel, message: string, isProblem = false, undo = false): ToastModel {
+  return { ...model, notice: message, noticeIsProblem: isProblem, noticeUndo: undo, dismissed: "" };
 }
 
 /** The notice was taken away (the program changed), and what was dismissed is remembered. */
 export function toastNoticeCleared(model: ToastModel): ToastModel {
-  return { ...model, notice: "" };
+  return { ...model, notice: "", noticeIsProblem: false, noticeUndo: false };
 }
 
 /** The notice had been up long enough: it goes, and so does what was dismissed. */
 export function toastNoticeExpired(model: ToastModel): ToastModel {
-  return { ...model, notice: "", dismissed: "" };
+  return { ...model, notice: "", noticeIsProblem: false, noticeUndo: false, dismissed: "" };
 }
 
 /** The person dismissed what the box is saying. */
@@ -110,7 +126,7 @@ export function toastDismissed(model: ToastModel): ToastModel {
 }
 
 /** What is going on besides the notice, which the box has itself. */
-export type ToastFacts = Omit<ToastState, "notice">;
+export type ToastFacts = Omit<ToastState, "notice" | "noticeIsProblem" | "noticeUndo">;
 
 /** What the message box looks like and does. */
 export interface ToastView {
@@ -122,7 +138,9 @@ export interface ToastView {
   isProblem: boolean;
   /** Is the Stop button shown? */
   showStop: boolean;
-  /** Should the notice be taken away after a few seconds? */
+  /** Is the Undo button shown? */
+  showUndo: boolean;
+  /** Should the notice be taken away after a few seconds? Not if it is about something that went wrong. */
   expires: boolean;
 }
 
@@ -136,12 +154,12 @@ export interface ToastView {
  * @returns The box afterwards, and what to draw.
  */
 export function viewToast(model: ToastModel, facts: ToastFacts): { model: ToastModel; view: ToastView } {
-  const state: ToastState = { ...facts, notice: model.notice };
+  const state: ToastState = { ...facts, notice: model.notice, noticeIsProblem: model.noticeIsProblem, noticeUndo: model.noticeUndo };
   const text = toastText(state);
   const dismissed = dismissedAfter(model.dismissed, text);
   const visible = toastVisible(text, dismissed, facts.working);
   return {
     model: { ...model, dismissed, saying: visible ? text : model.saying },
-    view: { visible, text, isProblem: toastIsProblem(state), showStop: facts.working, expires: visible && model.notice !== "" },
+    view: { visible, text, isProblem: toastIsProblem(state), showStop: facts.working, showUndo: visible && !facts.working && model.notice !== "" && model.noticeUndo, expires: visible && model.notice !== "" && !model.noticeIsProblem },
   };
 }

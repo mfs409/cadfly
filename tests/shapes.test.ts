@@ -1,24 +1,22 @@
-import { beforeAll, describe, expect, test } from "vitest";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
+import { describe, expect, test } from "vitest";
 import { commandById } from "../src/cadfly/language/commands";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block, Program, Script } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
-import { modeByName } from "../src/cadfly/ui/modes";
+import { modeByName } from "../src/cadfly/language/modes";
 import { programView } from "../src/cadfly/assistant/prompt";
-import { hit, layoutProgram } from "../src/cadfly/ui/layout";
+import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
 import { blk, box } from "./helpers/blocks";
 
 /** Running programs that make, place, combine and measure shapes. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+/** The geometry kernel the tests build and measure with. */
+const k = await sharedKernel();
 
+/** Counts the blocks made, so that each gets its own id. */
 let n = 0;
 
 /** A block, with an id, in as few characters as possible */
@@ -29,16 +27,22 @@ const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Bl
   ...(inner ? { inner } : {}),
 });
 
+/** Run these blocks as the `build` script. */
 const run = (...blocks: Block[]) => runProgram(k, oneScript(blocks));
 
+/** The corners of a result's combined solid: min x, y, z, then max. */
 const bounds = (r: RunResult) => {
   const x = r.combined!.bounds();
   return [...x.min, ...x.max];
 };
 
+/** Check that each number is close to the one wanted, to some digits. */
 const close = (got: number[], want: number[], digits = 5) => want.forEach((v, i) => expect(got[i]).toBeCloseTo(v, digits));
+/** The volume of a result's combined solid. */
 const vol = (r: RunResult) => r.combined!.volume();
+/** The names of the shapes a run made, in order. */
 const names = (r: RunResult) => r.shapes.map((s) => s.name);
+/** The area of a circle of this radius, drawn as a 64-sided outline. */
 const disc = (r: number) => 0.5 * 64 * r * r * Math.sin((2 * Math.PI) / 64); // the area of the 64-sided circle outline
 
 /** A named script (a function) */
@@ -47,15 +51,20 @@ const fn = (name: string, inputs: string, blocks: Block[]): Script => ({ id: "s1
 /** Run `build` with these blocks, beside these other scripts */
 const runWith = (blocks: Block[], ...others: Script[]) => runProgram(k, [{ id: "s1", name: "build", blocks }, ...others]);
 
+/** Run block text as a program. */
 const runText = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
+/** The volume of what block text builds. */
 const volOfText = (text: string) => runText(text).combined!.volume();
 
+/** The corners of what block text builds: min x, y, z, then max. */
 const boundsOfText = (text: string) => {
   const b = runText(text).combined!.bounds();
   return [...b.min, ...b.max];
 };
 
+/** The mode with this name. */
 const named = (n: string) => modeByName(n)!;
+/** A text measure in which every character is 0.1 wide. */
 const measure = (t: string) => t.length * 0.1;
 
 describe("making shapes", () => {
@@ -64,7 +73,7 @@ describe("making shapes", () => {
     expect(r.problem).toBeUndefined();
     expect(names(r)).toEqual(["plate"]);
     expect(vol(r)).toBeCloseTo(6000);
-    close(bounds(r), [-20, -15, 0, 20, 15, 5]); // centred in x and y, and sitting on the ground
+    close(bounds(r), [-20, -15, 0, 20, 15, 5]); // centered in x and y, and sitting on the ground
   });
 
   test("a cylinder, a cone (a cylinder with a smaller top) and a sphere", () => {
@@ -87,7 +96,7 @@ describe("making shapes", () => {
     );
     expect(r.problem).toBeUndefined();
     expect(vol(r)).toBeCloseTo((1600 - disc(5)) * 5, 3);
-    close(bounds(r), [-20, -20, 0, 20, 20, 5]); // a sketch piece is centred where u,v say
+    close(bounds(r), [-20, -20, 0, 20, 20, 5]); // a sketch piece is centered where u,v say
   });
 
   test("a polygon with a rotation, and a revolve", () => {
@@ -115,7 +124,7 @@ describe("placing shapes: holders that act on the shapes inside", () => {
   });
 
   test("rotate and scale act about the origin, not the shape's own middle", () => {
-    // a cube centred at x = 20, turned 90 degrees about z, swings round to y = 20
+    // a cube centered at x = 20, turned 90 degrees about z, swings round to y = 20
     const r = run(b("transform", { rz: "90" }, [b("transform", { x: "20" }, [cube()])]));
     close(bounds(r), [-5, 15, 0, 5, 25, 10]);
     // scaled from the origin, it moves out as well as growing
@@ -139,7 +148,7 @@ describe("placing shapes: holders that act on the shapes inside", () => {
   test("align and place against: the first shape is the base and stays put", () => {
     const far = () => b("transform", { x: "30", y: "30", z: "30" }, [cube("2", "small")]);
     const lined = run(b("lineUp", { axis: "x", at: "center" }, [cube("10", "base"), far()]));
-    close(bounds(lined), [-5, -5, 0, 5, 31, 32]); // the small one is now centred on x = 0, still at y and z = 30
+    close(bounds(lined), [-5, -5, 0, 5, 31, 32]); // the small one is now centered on x = 0, still at y and z = 30
     const onTop = run(b("placeAgainst", { axis: "z", side: "high" }, [cube("10", "base"), cube("2", "small")]));
     close(bounds(onTop), [-5, -5, 0, 5, 5, 12]); // the small cube sits on the base: z from 10 to 12
     const under = run(b("placeAgainst", { axis: "z", side: "low" }, [cube("10", "base"), cube("2", "small")]));
@@ -200,12 +209,43 @@ describe("combining shapes", () => {
     const filleted = (hidden: boolean) => vol(run({ ...b("fillet", { radius: "3" }, [b("union", {}, [cube("10", "a"), b("cylinder", { name: "p", r: "3", h: "20" })])]), ...(hidden ? { disabled: true } : {}) }));
     expect(filleted(false)).toBeGreaterThan(filleted(true));
     // the same for every block that changes what is inside it
-    for (const kind of ["transform", "mirror", "round", "chamfer", "shell", "lineUp", "placeAgainst"]) {
+    for (const kind of ["transform", "mirror", "round", "chamfer", "shell", "lineUp", "placeAgainst", "subtract", "intersect"]) {
       expect(commandById(kind)!.modifier, kind).toBe(true);
     }
-    for (const kind of ["union", "subtract", "intersect", "extrude", "repeat", "box", "measure"]) expect(commandById(kind)!.modifier, kind).toBeFalsy();
+    for (const kind of ["union", "extrude", "repeat", "box", "measure"]) expect(commandById(kind)!.modifier, kind).toBeFalsy();
     // and it does not matter that what it changes would fail: it is off
     expect(run({ ...b("shell", { thickness: "50" }, [cube("10", "a")]), disabled: true }).problem).toBeUndefined();
+  });
+
+  test("a subtract that is switched off shows the cutters too, and an intersect that is switched off shows all of its shapes", () => {
+    const pin = b("cylinder", { name: "pin", r: "3", h: "30" });
+    const subtracted = (extra: Partial<Block>) => run({ ...b("subtract", {}, [cube("20", "base"), pin]), ...extra });
+    const cut = vol(subtracted({}));
+    const off = vol(subtracted({ disabled: true }));
+    // on, the pin is cut out of the cube; off, they are joined, so the pin that sticks out of the cube is there too
+    expect(cut).toBeLessThan(8000);
+    expect(off).toBeGreaterThan(8000);
+    expect(off).toBeCloseTo(vol(run(b("union", {}, [cube("20", "base"), pin]))), 3);
+    // the same two shapes meeting only a little: intersected, only the overlap; switched off, both whole
+    const overlap = (extra: Partial<Block>) => run({ ...b("intersect", {}, [cube("10", "a"), { ...b("box", { name: "b", w: "10", d: "10", h: "10", x: "5" }) }]), ...extra });
+    expect(vol(overlap({}))).toBeCloseTo(500, 3);
+    expect(vol(overlap({ disabled: true }))).toBeCloseTo(1500, 3);
+    // a subtract or an intersect that would fail is not a mistake while it is off
+    expect(run({ ...b("intersect", {}, [cube("10", "a")]), disabled: true }).problem).toBeUndefined();
+    // the eye still hides the lot
+    expect(subtracted({ hidden: true }).shapes).toEqual([]);
+  });
+
+  test("a subtract and an intersect have the power switch, in the modes that have switches, and the file and the assistant take the flag", () => {
+    const layout = (kind: string, mode?: ReturnType<typeof named>) => layoutProgram(oneScript([blk("b1", kind, {}, [blk("b2", "box"), blk("b3", "box")])]), { x: 1, y: 2, width: 8, measure, mode });
+    for (const kind of ["subtract", "intersect"]) {
+      expect(layout(kind).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(true);
+      expect(layout(kind, named("First steps")).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(false);
+      expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind, args: {}, inner: [], disabled: true }] }]), kind).not.toThrow();
+      const made = applyOps([], [{ op: "append", blocks: `${kind} disabled\n  box\n  box` }]).program;
+      expect(made[0].blocks[0].disabled, kind).toBe(true);
+      expect(programView(made), kind).toContain(`b1 ${kind} disabled`);
+    }
   });
 
   test("hiding a cutter, or the base, of a subtract carries on with what is left", () => {
@@ -260,7 +300,7 @@ describe("mirror", () => {
   test("across y and z, and a shape that crosses the plane overlaps itself harmlessly", () => {
     close(bounds(run(b("mirror", { axis: "y" }, [b("transform", { y: "5" }, [b("box", { name: "b", w: "2", d: "2", h: "2", z: "-1" })])]))), [-1, -6, -1, 1, -4, 1]);
     close(bounds(run(b("mirror", { axis: "z", both: true }, [b("transform", { z: "5" }, [b("box", { name: "b", w: "2", d: "2", h: "2" })])]))), [-1, -1, -7, 1, 1, 7]);
-    expect(vol(run(b("mirror", { axis: "x", both: true }, [b("box", { name: "b", w: "4", d: "4", h: "4" })])))).toBeCloseTo(64); // a centred box is its own mirror image
+    expect(vol(run(b("mirror", { axis: "x", both: true }, [b("box", { name: "b", w: "4", d: "4", h: "4" })])))).toBeCloseTo(64); // a centered box is its own mirror image
   });
 
   test("a mirrored solid is still a solid with outward faces (volume is not negative)", () => {
@@ -342,7 +382,7 @@ describe("a cone is a cylinder with a smaller top", () => {
   });
   test("it is a field of the block in every mode that offers one, First steps too", () => {
     for (const mode of ["First steps", "Starter"]) {
-      const labels = layoutProgram(oneScript([blk("b1", "cylinder")]), { x: 1, y: 2, width: 8, measure, mode: named(mode) }).blocks[0].parts.filter((p) => p.kind === "label").map((p) => p.text);
+      const labels = layoutProgram(oneScript([blk("b1", "cylinder")]), { x: 1, y: 2, width: 8, measure, mode: named(mode) }).blocks[0].parts.filter((p) => p.kind === PartKind.Label).map((p) => p.text);
       expect(labels, mode).toContain("top radius");
     }
   });
@@ -355,15 +395,15 @@ describe("measure: a ? that shows what it found, and no switches", () => {
   test("its header ends with a ?, and it has no eye or power switch", () => {
     const parts = lay(prog()).blocks[0].parts;
     expect(parts.at(-1)!.kind).toBe("info");
-    expect(parts.some((p) => p.kind === "eye" || p.kind === "power")).toBe(false);
-    expect(lay(prog()).blocks[1].parts.some((p) => p.kind === "eye")).toBe(true); // the box inside has its own
+    expect(parts.some((p) => p.kind === PartKind.Eye || p.kind === PartKind.Power)).toBe(false);
+    expect(lay(prog()).blocks[1].parts.some((p) => p.kind === PartKind.Eye)).toBe(true); // the box inside has its own
   });
 
   test("tapping the ? is a hit that names the block and where the chip is, so the pop-up can sit under it", () => {
     const l = lay(prog());
     const chip = l.blocks[0].parts.at(-1)!;
     const h = hit(l, chip.rect.x + chip.rect.w / 2, chip.rect.y + chip.rect.h / 2);
-    expect(h).toMatchObject({ kind: "info", blockId: "b1" });
+    expect(h).toMatchObject({ kind: HitKind.Info, blockId: "b1" });
   });
 
   test("a measure block cannot be hidden (the shape inside has the eye), in the file or from the assistant", () => {
@@ -413,26 +453,26 @@ describe("transform: one block that scales, turns and moves a group", () => {
 
   test("the power switch is part of its header, and tapping it is a hit; disabled it leaves the shapes as they were", () => {
     const l = layoutProgram(oneScript([blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })])]), { x: 1, y: 2, width: 8, measure });
-    const power = l.blocks[0].parts.find((p) => p.kind === "power")!;
+    const power = l.blocks[0].parts.find((p) => p.kind === PartKind.Power)!;
     expect(power.text).toBe("on");
-    expect(hit(l, power.rect.x + power.rect.w / 2, power.rect.y + power.rect.h / 2)).toMatchObject({ kind: "power", blockId: "b1" });
+    expect(hit(l, power.rect.x + power.rect.w / 2, power.rect.y + power.rect.h / 2)).toMatchObject({ kind: HitKind.Power, blockId: "b1" });
     expect(l.blocks[0].parts.at(-1)!.kind).toBe("eye"); // the eye comes last, after the power switch
     const off = layoutProgram(oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }]), { x: 1, y: 2, width: 8, measure });
-    expect(off.blocks[0].parts.find((p) => p.kind === "power")!.text).toBe("off");
+    expect(off.blocks[0].parts.find((p) => p.kind === PartKind.Power)!.text).toBe("off");
     expect(runProgram(k, oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }])).combined!.bounds().min[0]).toBeCloseTo(-5, 3);
   });
 
   test("a block that is not a modifier has no power switch; the eye alone", () => {
     const l = layoutProgram(oneScript([blk("b1", "box")]), { x: 1, y: 2, width: 8, measure });
-    expect(l.blocks[0].parts.some((p) => p.kind === "power")).toBe(false);
+    expect(l.blocks[0].parts.some((p) => p.kind === PartKind.Power)).toBe(false);
   });
 
   test("a disabled or hidden block always shows its switch, whatever the mode, so it can be turned back on", () => {
     const first = named("First steps");
     const mk = (extra: Partial<Block>) => layoutProgram(oneScript([{ ...blk("b1", "transform", {}, [blk("b2", "box")]), ...extra }]), { x: 1, y: 2, width: 8, measure, mode: first }).blocks[0].parts.map((p) => p.kind);
-    expect(mk({})).not.toContain("power"); // First steps has no switches
-    expect(mk({ disabled: true })).toContain("power");
-    expect(mk({ hidden: true })).toContain("eye");
+    expect(mk({})).not.toContain(PartKind.Power); // First steps has no switches
+    expect(mk({ disabled: true })).toContain(PartKind.Power);
+    expect(mk({ hidden: true })).toContain(PartKind.Eye);
   });
 
   test("the assistant can set hidden and disabled, and write them in block text", () => {

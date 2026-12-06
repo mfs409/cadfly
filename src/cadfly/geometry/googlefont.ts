@@ -10,6 +10,12 @@
  * google/fonts repository when the font is loaded.
  */
 
+/**
+ * Google's fonts are in this repository; this service sends them with the
+ * headers a web page needs to use them.
+ */
+export const FONT_SERVER = "https://cdn.jsdelivr.net/gh/google/fonts@main";
+
 /** Why a Google font cannot be used, in words a person can act on */
 export class GoogleFontError extends Error {}
 

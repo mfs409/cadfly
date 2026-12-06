@@ -12,7 +12,7 @@ import type { ExampleSpec } from "./types";
 
 /**
  * The script that draws the outline of a ring of involute teeth, flat and
- * centred on the origin, with the first tooth pointing along +x. It is shared
+ * centered on the origin, with the first tooth pointing along +x. It is shared
  * by the examples that follow, each of which carries its own copy.
  *
  * A tooth flank is the path of the end of a string that is unwound from the
@@ -79,7 +79,7 @@ const HERRINGBONE_GEAR = `
   # in all, bore the radius of the shaft hole, and backlash how much narrower
   # than half a pitch the teeth are made. twist is how far each half's top
   # is turned from its bottom (the lower half turns one way, the upper half
-  # turns back). The gear is turned by turn degrees, and its bottom centre is
+  # turns back). The gear is turned by turn degrees, and its bottom center is
   # put at x, y, z. The number of teeth must be even, so that the twist is
   # about the middle of the gear.
   transform x=x y=y z=z rz=turn
@@ -149,7 +149,7 @@ const GEAR = `
   # One gear. teeth and module say its size, thick how tall it is, bore the
   # radius of the shaft hole, and backlash how much narrower than half a pitch
   # each tooth is made, so that meeting teeth do not touch. The gear is turned
-  # by turn degrees about its axis, and then its bottom centre is put at x, y,
+  # by turn degrees about its axis, and then its bottom center is put at x, y,
   # z.
   transform x=x y=y z=z rz=turn
     subtract name=gear
@@ -165,7 +165,7 @@ const GEAR_INPUTS = "teeth, module, thick, bore, backlash, x, y, z, turn";
  * The "Internal gear pair" example: a small pinion that turns inside a ring
  * whose teeth point inward. The ring is a solid with the shape of the pinion's
  * teeth cut out of its middle, but with the gaps a little wider. The pinion's
- * centre is off the ring's centre by the module times half the difference of
+ * center is off the ring's center by the module times half the difference of
  * the tooth counts, and both turn the same way: the ring slower, in
  * proportion to its teeth.
  */
@@ -187,7 +187,7 @@ export const internalGearPair: ExampleSpec = {
         # the ring's outside is this much further out than the roots of its teeth
         set name=wall value=4
         set name=backlash value=0.4
-        # the pitch circles touch when the centres are this far apart: unlike
+        # the pitch circles touch when the centers are this far apart: unlike
         # two outside gears, the difference of the radii, not the sum
         set name=distance value="module * (ring_teeth - pinion_teeth) / 2"
         # the ring turns the same way as the pinion, slower by pinion_teeth /
@@ -202,7 +202,7 @@ export const internalGearPair: ExampleSpec = {
       name: "ring_gear",
       inputs: "teeth, module, thick, wall, backlash, turn",
       text: `
-        # A ring with teeth on the inside, centred on the origin and turned by
+        # A ring with teeth on the inside, centered on the origin and turned by
         # turn degrees. The space inside it is an outline of teeth like any
         # gear's, but with the teeth of the outline being the gaps of the ring:
         # they reach out 1.25 modules past the pitch circle, the ring's teeth
@@ -277,7 +277,7 @@ export const compoundGearTrain: ExampleSpec = {
  * meshing with a spur pinion whose axis lies along one of the crown's radii.
  * This is an approximation. Every crown tooth is straight and runs along a
  * radius, with the straight flanks of a rack tooth (20 degrees), and gets wider
- * in proportion to its distance from the centre; the pinion's teeth are
+ * in proportion to its distance from the center; the pinion's teeth are
  * involute and as wide everywhere. The two only fit exactly at the pitch radius
  * where the pitch of the crown equals the pinion's, so the pinion's face is
  * kept narrow, and every tooth is a little thin, so that the gears turn.
@@ -313,7 +313,7 @@ export const crownGearPair: ExampleSpec = {
         set name=crown_turn value="turn * pinion_teeth / crown_teeth"
         use name=crown_gear values="crown_teeth, module, face + 6, base, bore, backlash, crown_turn"
         # the pinion lies along x, with its axis at the height that puts its
-        # pitch circle on the pitch plane, centred over the crown's pitch radius.
+        # pitch circle on the pitch plane, centered over the crown's pitch radius.
         # Its first tooth is half a tooth away from straight down, so that a
         # gap faces the crown's tooth, which is on the x axis
         transform x="crown_radius - face / 2" z="pitch_plane + pinion_radius" ry=90
@@ -331,7 +331,7 @@ export const crownGearPair: ExampleSpec = {
         # pitch radius to reach outside it, and is the tooth of a rack
         # (straight flanks tilted by the pressure angle of 20 degrees) that gets
         # wider with the radius, in proportion, so that all teeth fit between
-        # their neighbours at every radius. The first tooth is on the x axis.
+        # their neighbors at every radius. The first tooth is on the x axis.
         set name=pitch_radius value="module * teeth / 2"
         set name=wide value="module * pi / 2 - backlash / 2"
         # half the tooth's width at the pitch radius, at the foot (1.25 modules
@@ -390,7 +390,7 @@ export const pulleyAndBelt: ExampleSpec = {
         # distance between their axes
         set name=radius1 value=14
         set name=radius2 value=24
-        set name=centres value=70
+        set name=centers value=70
         # how wide the groove is between the flanges, how thick a flange is, and
         # how much further out a flange reaches than the wheel
         set name=groove value=10
@@ -408,12 +408,12 @@ export const pulleyAndBelt: ExampleSpec = {
         # two straight runs, half a turn round each wheel, and a little extra
         # where the runs lean (a good approximation while the wheels are far
         # apart compared to the difference of their radii)
-        set name=belt_length value="2 * centres + pi * (middle1 + middle2) + (middle1 - middle2) * (middle1 - middle2) / centres"
+        set name=belt_length value="2 * centers + pi * (middle1 + middle2) + (middle1 - middle2) * (middle1 - middle2) / centers"
         # a belt that does not slip carries the same length past both wheels
         set name=turn2 value="turn * middle1 / middle2"
         use name=pulley values="radius1, groove, flange, lip, bore, 0, 0, turn"
-        use name=pulley values="radius2, groove, flange, lip, bore, centres, 0, turn2"
-        use name=belt values="radius1 + gap, radius2 + gap, centres, belt_thick, flange + gap, groove - 2 * gap"
+        use name=pulley values="radius2, groove, flange, lip, bore, centers, 0, turn2"
+        use name=belt values="radius1 + gap, radius2 + gap, centers, belt_thick, flange + gap, groove - 2 * gap"
       `,
     },
     {
@@ -421,7 +421,7 @@ export const pulleyAndBelt: ExampleSpec = {
       inputs: "radius, groove, flange, lip, bore, x, y, turn",
       text: `
         # One pulley: a wheel with a flange on each side of its groove, and a
-        # shaft hole, with its bottom centre at x, y. Four round holes through
+        # shaft hole, with its bottom center at x, y. Four round holes through
         # the web make a turn easy to see. It is turned by turn degrees.
         transform x=x y=y rz=turn
           subtract name=pulley
@@ -436,11 +436,11 @@ export const pulleyAndBelt: ExampleSpec = {
     },
     {
       name: "belt",
-      inputs: "inner1, inner2, centres, thick, z, height",
+      inputs: "inner1, inner2, centers, thick, z, height",
       text: `
         # A flat belt: the smallest closed band that goes round a wheel of
         # radius inner1 at the origin and a wheel of radius inner2 at
-        # (centres, 0), thick thick, standing from z to z + height. It is the
+        # (centers, 0), thick thick, standing from z to z + height. It is the
         # convex solid round the two bigger circles, less the convex solid round
         # the two smaller ones. A circle is 72 corners.
         set name=steps value=72
@@ -450,15 +450,15 @@ export const pulleyAndBelt: ExampleSpec = {
               repeat times=steps counter=i
                 vertex x="(inner1 + thick) * cos(i * 360 / steps)" y="(inner1 + thick) * sin(i * 360 / steps)" z=z
                 vertex x="(inner1 + thick) * cos(i * 360 / steps)" y="(inner1 + thick) * sin(i * 360 / steps)" z="z + height"
-                vertex x="centres + (inner2 + thick) * cos(i * 360 / steps)" y="(inner2 + thick) * sin(i * 360 / steps)" z=z
-                vertex x="centres + (inner2 + thick) * cos(i * 360 / steps)" y="(inner2 + thick) * sin(i * 360 / steps)" z="z + height"
+                vertex x="centers + (inner2 + thick) * cos(i * 360 / steps)" y="(inner2 + thick) * sin(i * 360 / steps)" z=z
+                vertex x="centers + (inner2 + thick) * cos(i * 360 / steps)" y="(inner2 + thick) * sin(i * 360 / steps)" z="z + height"
           solid
             vertices
               repeat times=steps counter=i
                 vertex x="inner1 * cos(i * 360 / steps)" y="inner1 * sin(i * 360 / steps)" z="z - 1"
                 vertex x="inner1 * cos(i * 360 / steps)" y="inner1 * sin(i * 360 / steps)" z="z + height + 1"
-                vertex x="centres + inner2 * cos(i * 360 / steps)" y="inner2 * sin(i * 360 / steps)" z="z - 1"
-                vertex x="centres + inner2 * cos(i * 360 / steps)" y="inner2 * sin(i * 360 / steps)" z="z + height + 1"
+                vertex x="centers + inner2 * cos(i * 360 / steps)" y="inner2 * sin(i * 360 / steps)" z="z - 1"
+                vertex x="centers + inner2 * cos(i * 360 / steps)" y="inner2 * sin(i * 360 / steps)" z="z + height + 1"
       `,
     },
   ],
@@ -491,10 +491,10 @@ const chainPosition = (name: string, along: string): string => `
         # along the top, one link at a time from the right sprocket to the left;
         # round the left sprocket, one tooth (one step of the angle) a link;
         # along the bottom, to the right; and round the right sprocket
-        set name=${name}_x1 value="${name}_w1 * (centres - ${name}_u * pitch)"
+        set name=${name}_x1 value="${name}_w1 * (centers - ${name}_u * pitch)"
         set name=${name}_x2 value="${name}_w2 * radius * cos(90 + (${name}_u - span) * step)"
         set name=${name}_x3 value="${name}_w3 * (${name}_u - span - half) * pitch"
-        set name=${name}_x4 value="${name}_w4 * (centres + radius * cos(-90 + (${name}_u - 2 * span - half) * step))"
+        set name=${name}_x4 value="${name}_w4 * (centers + radius * cos(-90 + (${name}_u - 2 * span - half) * step))"
         set name=${name}_x value="${name}_x1 + ${name}_x2 + ${name}_x3 + ${name}_x4"
         set name=${name}_y1 value="${name}_w1 * radius"
         set name=${name}_y2 value="${name}_w2 * radius * sin(90 + (${name}_u - span) * step)"
@@ -542,7 +542,7 @@ export const sprocketAndChain: ExampleSpec = {
         # chord, from a pin to the next, is a pitch
         set name=radius value="pitch / (2 * sin(180 / teeth))"
         set name=step value="360 / teeth"
-        set name=centres value="span * pitch"
+        set name=centers value="span * pitch"
         # the side plates stand off the sprocket and each reach a little past the
         # rollers, so that they are one body with them
         set name=plate value=1.6
@@ -553,10 +553,10 @@ export const sprocketAndChain: ExampleSpec = {
         # the chain moves round by one link for each tooth the sprocket turns
         set name=shift value="turn / step"
         use name=sprocket values="teeth, pitch, roller, gap, tip, thick, bore, 0, turn"
-        use name=sprocket values="teeth, pitch, roller, gap, tip, thick, bore, centres, turn"
+        use name=sprocket values="teeth, pitch, roller, gap, tip, thick, bore, centers, turn"
         union name=chain
           repeat times=total counter=j
-            use name=chain_link values="j + shift, total, span, teeth / 2, centres, pitch, radius, step, roller, plate_radius, plate, gap, thick"
+            use name=chain_link values="j + shift, total, span, teeth / 2, centers, pitch, radius, step, roller, plate_radius, plate, gap, thick"
       `,
     },
     {
@@ -564,7 +564,7 @@ export const sprocketAndChain: ExampleSpec = {
       inputs: "teeth, pitch, roller, gap, tip, thick, bore, x, turn",
       text: `
         # One sprocket, turned by turn degrees and with its middle at x. Round
-        # the edge, between two teeth is a round gap for a roller, a little bigger than the roller and centred
+        # the edge, between two teeth is a round gap for a roller, a little bigger than the roller and centered
         # on the circle through the pins, which is radius from the middle.
         set name=radius value="pitch / (2 * sin(180 / teeth))"
         set name=step value="360 / teeth"
@@ -582,7 +582,7 @@ export const sprocketAndChain: ExampleSpec = {
     },
     {
       name: "chain_link",
-      inputs: "along, total, span, half, centres, pitch, radius, step, roller, plate_radius, plate, gap, thick",
+      inputs: "along, total, span, half, centers, pitch, radius, step, roller, plate_radius, plate, gap, thick",
       text: `${chainPosition("from", "along")}${chainPosition("to", "along + 1")}
         # One link: a pin at the first place (as a roller, long enough to reach
         # the plates on both sides of the sprocket) and a plate on each side

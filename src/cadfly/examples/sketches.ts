@@ -393,10 +393,10 @@ export const roundHeart: ExampleSpec = {
     set name=slices value=8
     # how far up from the middle of the heart each outline shrinks toward, as a
     # fraction of its height: more makes the point thinner
-    set name=taper_centre value=0.3
+    set name=taper_center value=0.3
     # the heart curve is 32 wide and 28.9 high, so this is the size of one unit
     set name=unit value="width / 32"
-    set name=centre value="taper_centre * 28.9 * unit"
+    set name=center value="taper_center * 28.9 * unit"
     # each loft goes from one angle to the next across the arc of a circle: its
     # height is thickness / 2 * sin(angle) and its outline's size is cos(angle),
     # from -84 degrees on the back to 84 on the front, where the outline is a
@@ -408,7 +408,7 @@ export const roundHeart: ExampleSpec = {
         set name=high value="(k + 1 - slices) * 84 / slices"
         loft name=slice plane=XZ offset="thickness / 2 * sin(low)" height="thickness / 2 * (sin(high) - sin(low))"
           bottom
-            transform sx="cos(low)" sy="cos(low)" y="(1 - cos(low)) * centre"
+            transform sx="cos(low)" sy="cos(low)" y="(1 - cos(low)) * center"
               polygon
                 # a point every 5 degrees round the curve (n counts the points, so
                 # the angle is n * 5), moved down so that the middle of the heart
@@ -416,7 +416,7 @@ export const roundHeart: ExampleSpec = {
                 repeat times=72 counter=n
                   point u="unit * 16 * sin(n * 5) * sin(n * 5) * sin(n * 5)" v="unit * (13 * cos(n * 5) - 5 * cos(n * 10) - 2 * cos(n * 15) - cos(n * 20) + 2.552)"
           top
-            transform sx="cos(high)" sy="cos(high)" y="(1 - cos(high)) * centre"
+            transform sx="cos(high)" sy="cos(high)" y="(1 - cos(high)) * center"
               polygon
                 repeat times=72 counter=n
                   point u="unit * 16 * sin(n * 5) * sin(n * 5) * sin(n * 5)" v="unit * (13 * cos(n * 5) - 5 * cos(n * 10) - 2 * cos(n * 15) - cos(n * 20) + 2.552)"

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ExprError, RESERVED, type Vars, evaluateExpr } from "../src/cadfly/geometry/expr";
+import { ExprError, RESERVED, ValueKind, type Vars, evaluateExpr } from "../src/cadfly/geometry/expr";
 
 /** The expression language behind every number field. */
 
@@ -147,7 +147,7 @@ describe("functions and the remainder", () => {
 /** Like evalExpr, for a field that wants a yes/no: 1 or 0, or NaN for an incomplete expression */
 function evalTruth(src: string, vars?: Vars): number {
   try {
-    return evaluateExpr(src, vars, "truth");
+    return evaluateExpr(src, vars, ValueKind.Truth);
   } catch (e) {
     if (e instanceof ExprError) return NaN;
     throw e;
@@ -172,11 +172,11 @@ describe("comparisons and logic", () => {
   });
 
   test("comparisons do not chain: 3 > 2 > 1 would be (1) > 1, so it is refused, and says to use and", () => {
-    expect(() => evaluateExpr("1 < 2 < 3", {}, "truth")).toThrow(/cannot be chained.*and/);
-    expect(() => evaluateExpr("3 > 2 > 1", {}, "truth")).toThrow(/cannot be chained/);
-    expect(() => evaluateExpr("1 == 1 == 1", {}, "truth")).toThrow(/cannot be chained/);
-    expect(evaluateExpr("1 < 2 and 2 < 3", {}, "truth")).toBe(1);
-    expect(() => evaluateExpr("(1 < 2) < 3", {}, "truth")).toThrow(/needs a number/); // a yes/no is not a number
+    expect(() => evaluateExpr("1 < 2 < 3", {}, ValueKind.Truth)).toThrow(/cannot be chained.*and/);
+    expect(() => evaluateExpr("3 > 2 > 1", {}, ValueKind.Truth)).toThrow(/cannot be chained/);
+    expect(() => evaluateExpr("1 == 1 == 1", {}, ValueKind.Truth)).toThrow(/cannot be chained/);
+    expect(evaluateExpr("1 < 2 and 2 < 3", {}, ValueKind.Truth)).toBe(1);
+    expect(() => evaluateExpr("(1 < 2) < 3", {}, ValueKind.Truth)).toThrow(/needs a number/); // a yes/no is not a number
   });
 
   test("equality ignores the tiny error in sums like 0.1 + 0.2", () => {
@@ -242,7 +242,7 @@ test("the names a variable may not have are the words, true, false, pi and the f
 });
 
 describe("a value is a number or a yes/no, and the two are not mixed", () => {
-  const truth = (src: string, vars?: Vars) => evaluateExpr(src, vars, "truth");
+  const truth = (src: string, vars?: Vars) => evaluateExpr(src, vars, ValueKind.Truth);
 
   test("a field that wants a yes/no takes comparisons, true, false, and and/or/not of them", () => {
     expect(truth("1 < 2")).toBe(1);

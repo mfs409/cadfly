@@ -12,20 +12,22 @@ CADFly's tests are designed to stress the following four areas:
   They cover how block text is read and written, how the model's operations are applied and refused, how the prompt is put together, retries and failure messages, and the reply schema.
   The model itself is replaced by a script of canned answers.
 - **The pieces of the page that are plain logic.**
-  They cover when the program is rebuilt, what the engine and worker send and when, the message box, the files kept in the browser, addresses and downloaded projects, and the editor's rules for layout, hit testing, gestures and drops.
-  These run against stand-in workers, engines and clocks.
+  They cover when the program is rebuilt, what the engine and worker send and when, the message box, the files kept in the browser, addresses and downloaded projects, the names of the files a built page loads, what the offline service worker keeps and answers, and how the page starts it and tells the person about a new version, and the editor's rules for layout, hit testing, gestures and drops, and the editor itself (pointer, wheel, keyboard, the field typed in and the lists chosen from) against a stand-in drawing surface.
+  The lines that show how an assistant reply was made and where a pointer is on the canvas are tested too.
+  These run against stand-in workers, engines, surfaces and clocks.
 
 The tests don't really cover anything that needs a browser, a person or a real model.
-That includes dragging and tapping in the editor, the 3D view, how the pages look, touch input, real WebGPU and model downloads, and how well a model uses the assistant.
+That includes the real canvas and the feel of dragging and tapping on it, the 3D view, how the pages look, touch input, real WebGPU and model downloads, and how well a model uses the assistant.
 
 Note that the tests are written by Claude, and only lightly reviewed.
 They appear sufficient to ensure that future changes don't accidentally break current behaviors.
 They are not a proof that the behaviors are the right ones.
-At the last run, the suite exercised about 70 percent of the lines in `src/cadfly`, and nearly all of the rest is browser-only code.
+At the last run, the suite exercised about 84 percent of the lines in `src/cadfly`, and nearly all of the rest is browser-only code.
 
 Also note that the tests use the real manifold kernel (WebAssembly) for anything that builds a shape, and never mock geometry.
 That is why the whole suite takes about half a minute on a machine with several cores, and longer on one with fewer.
 Each test file starts with a comment saying what it checks.
+A test file that needs the kernel gets it from `sharedKernel()` in `tests/helpers/kernel.ts`, which starts it once and shares it among the tests of the file.
 
 ## Running
 
@@ -54,12 +56,12 @@ Commit it after a run.
 
 ## What is not covered
 
-- Pointer handling in the editor: dragging and tapping.
-  The pure parts it uses (gesture states, drop decisions, layout, hit testing) are tested.
-- The pieces of the page that need a real browser: the 3D view, the toolbar, the settings and the message box.
-  Only their pure rules are tested.
-  The overlay of cards is tested in a simulated page (`happy-dom`), which covers what it closes on and what it does with keys and clicks, but not how it looks.
+- The editor drawn on a real canvas.
+  Its pointer, wheel and gesture handling is tested against a stand-in surface (`pointer.test.ts`, `gestures.test.ts`, `wheel.test.ts`, `editor.test.ts`, `pool.test.ts`), but how it looks and feels is checked by hand.
+- The page itself (the Vue files in `web/`) and the pieces that need a real browser: the 3D view and how things look.
+  What the page shows comes from the app as plain data (the assistant, the joint test, the file menu, the controller's snapshot), and that data is tested.
+  The Vue files are checked by hand, in a browser.
 - How well a model uses the assistant.
   That is `eval/`, which needs a model and is not part of `npm test`.
 
-For checking the page by hand, the address ending in `?test=1` puts its parts (the program, the engine, the editor, the files, undo and redo) on `window.__cadfly`.
+For checking the page by hand, the address ending in `?test=1` puts the page's controller on `window.__cadflyPage`, and the app's parts (the editor, the chat and the file menu) on `window.__cadfly`.

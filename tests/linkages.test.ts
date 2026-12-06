@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { overlapVolume } from "../src/cadfly/geometry/clearance";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
 import { readExample } from "../src/cadfly/examples/read";
@@ -15,10 +15,7 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
  * (no clearance, a pose beyond the range) to show that the checks can fail.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** How many separate bodies a solid is made of: its triangles, joined where they share a corner, make this many groups */
 function bodies(solid: Solid): number {
@@ -315,7 +312,7 @@ describe("geneva drive", () => {
   });
 
   test("the slotted wheel's angle is the true angle of the pin, not an approximation", () => {
-    // the angle from the line of centres, worked out with the arctangent: pin at 28.28 mm round a driver 40 mm away
+    // the angle from the line of centers, worked out with the arctangent: pin at 28.28 mm round a driver 40 mm away
     const reach = 40 * Math.sin(Math.PI / 4);
     for (const turn of [-40, -20, 10, 30, 44]) {
       const a = (turn * Math.PI) / 180;

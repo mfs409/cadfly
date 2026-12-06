@@ -1,8 +1,7 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type ProjectHost, Project } from "../src/cadfly/app/project";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { parseProject, serializeProject, validateProgram } from "../src/cadfly/language/format";
 import { dropBlocks, takeBlock } from "../src/cadfly/language/edit";
 import { acceptsInScript, allBlocks, canHold, canHoldInScript } from "../src/cadfly/language/program";
@@ -21,10 +20,7 @@ import { randomEdit, seeded } from "./helpers/randomEdits";
  * undo, redo and stored copy.
  */
 
-let kernel: Kernel;
-beforeAll(async () => {
-  kernel = await createManifoldKernel();
-});
+const kernel = await sharedKernel();
 
 /** The keys a block may have; any other key means an operation left something behind. */
 const BLOCK_KEYS = new Set(["id", "kind", "args", "inner", "hidden", "disabled", "collapsed"]);

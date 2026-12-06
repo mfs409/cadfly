@@ -101,6 +101,14 @@ const FUNCTIONS: Record<string, { min: number; max: number; run: (a: number[]) =
 /** Reserved names (not available to use as variable names) */
 export const RESERVED = new Set(["and", "or", "not", "true", "false", "pi", ...Object.keys(FUNCTIONS)]);
 
+/** What kind of value an expression field needs */
+export enum ValueKind {
+  /** A number. */
+  Number = "number",
+  /** A yes/no, given as 1 for yes and 0 for no. */
+  Truth = "truth",
+}
+
 /**
  * Evaluator for the simple grammar of expressions.
  *
@@ -120,7 +128,7 @@ export const RESERVED = new Set(["and", "or", "not", "true", "false", "pi", ...O
  * @param want What the field needs: a number (the default) or a yes/no, which
  *             is given as 1 for yes and 0 for no.
  */
-export function evaluateExpr(src: string, vars: Vars = {}, want: "number" | "truth" = "number"): number {
+export function evaluateExpr(src: string, vars: Vars = {}, want: ValueKind = ValueKind.Number): number {
   const s = src.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/");
 
   // How far through `s` the reader has got
@@ -344,8 +352,8 @@ export function evaluateExpr(src: string, vars: Vars = {}, want: "number" | "tru
   }
 
   const v = start();
-  if (want === "truth" && !truth) throw new ExprError("this must be a yes/no: a comparison such as i % 2 == 0, or true or false");
-  if (want === "number" && truth) throw new ExprError("this must be a number, but it is a yes/no (a comparison, true or false)");
+  if (want === ValueKind.Truth && !truth) throw new ExprError("this must be a yes/no: a comparison such as i % 2 == 0, or true or false");
+  if (want === ValueKind.Number && truth) throw new ExprError("this must be a number, but it is a yes/no (a comparison, true or false)");
   if (!Number.isFinite(v)) throw new ExprError("the result is not a finite number");
   return v;
 }

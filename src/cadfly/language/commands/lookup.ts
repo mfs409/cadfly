@@ -2,11 +2,10 @@ import type { Block } from "../types";
 import type { CommandDef } from "./types";
 
 /**
- * Finding a command by its id, and making blocks from commands. It is a file of
- * its own, filled in once `COMMANDS` is built, so that the helpers and the
- * entries, which need these while they run, do not have to import the code that
- * builds the table, which imports them. Nothing can be looked up before the
- * table has been built.
+ * Finding a command by its id, and making blocks from commands. The lookup is
+ * filled in once `COMMANDS` is built, and nothing can be looked up before that.
+ * It holds the table apart from the code that builds it, so the code that
+ * builds a block's shape can look up other kinds without a cycle.
  */
 
 let byId = new Map<string, CommandDef>();

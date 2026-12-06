@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { commandById } from "../src/cadfly/language/commands";
 import { findBlock, createEmptyProgram } from "../src/cadfly/language/program";
-import { DEFAULT_METRICS, type EditableScriptLayout, type Rect, type DropPoint, type ScriptLayout, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "../src/cadfly/ui/layout";
+import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "../src/cadfly/ui/layout";
 import type { Block, Point, Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { addScript, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
-import { UI_MODES, modeByName } from "../src/cadfly/ui/modes";
+import { UI_MODES, modeByName } from "../src/cadfly/language/modes";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";
 
 /** Blocks of these kinds with nothing inside them, for asking where blocks like them would drop. */
@@ -26,6 +26,17 @@ const within = (inner: Rect, outer: Rect) =>
   inner.x >= outer.x - 1e-9 && inner.y >= outer.y - 1e-9 && inner.x + inner.w <= outer.x + outer.w + 1e-9 && inner.y + inner.h <= outer.y + outer.h + 1e-9;
 
 const m = DEFAULT_METRICS;
+
+/**
+ * What a script's header says, as one line: its name and inputs, then how many
+ * blocks it has (or how many are folded away). A header with chips for the name
+ * and inputs says it in them and in its text.
+ */
+const labelOf = (s: ScriptLayout): string => {
+  if (s.kind !== ScriptHeaderKind.Editable) return s.text.text;
+  const inputs = s.inputsChip.text === "( )" ? "" : s.inputsChip.text;
+  return [s.nameChip.text + inputs, s.text.text].filter(Boolean).join(" · ");
+};
 
 /** The area inside a polygon (shoelace formula; positive whichever way round it goes) */
 function polygonArea(points: Point[]): number {
@@ -64,7 +75,7 @@ describe("one block", () => {
     expect(l.bounds.y).toBe(2);
     expect(l.rows[0].y).toBeCloseTo(2 + m.captionH); // the header starts under the caption
     header.forEach((x) => expect(within(x.rect, l.rows[0])).toBe(true));
-    const caption = l.parts.find((x) => x.kind === "caption")!;
+    const caption = l.parts.find((x) => x.kind === PartKind.Caption)!;
     expect(caption.rect.y).toBe(2);
     expect(caption.param!.id).toBe("name");
   });
@@ -72,7 +83,7 @@ describe("one block", () => {
   test("a block with no caption takes no extra room: no caption line, nothing added to the header, and its word opens the caption", () => {
     const l = lay([blk("b1", "box", { name: "", w: "40", d: "30", h: "5" })]).blocks[0];
     expect(l.parts.map((x) => x.kind)).toEqual(["fold", "word", "label", "field", "label", "field", "label", "field", "label", "field", "label", "field", "label", "field", "eye"]);
-    expect(l.parts.find((x) => x.kind === "word")!.captionParam!.id).toBe("name"); // the word is the way to add one
+    expect(l.parts.find((x) => x.kind === PartKind.Word)!.captionParam!.id).toBe("name"); // the word is the way to add one
     expect(l.rows[0].y).toBe(2); // nothing above it
     expect(l.bounds.h).toBeCloseTo(m.rowH);
     // the header is no wider than the same block would be with no caption field at all
@@ -82,30 +93,30 @@ describe("one block", () => {
 
   test("a caption of only spaces is no caption: no blank line", () => {
     const l = lay([blk("b1", "box", { name: "   ", w: "4", d: "4", h: "4" })]).blocks[0];
-    expect(l.parts.some((x) => x.kind === "caption")).toBe(false);
+    expect(l.parts.some((x) => x.kind === PartKind.Caption)).toBe(false);
     expect(l.bounds.h).toBeCloseTo(m.rowH);
-    expect(l.parts.find((x) => x.kind === "word")!.captionParam!.id).toBe("name");
+    expect(l.parts.find((x) => x.kind === PartKind.Word)!.captionParam!.id).toBe("name");
   });
 
   test("a block with no caption field (set, move) has no caption line, and its word opens nothing", () => {
     const move = lay([blk("b1", "transform", {}, [])]).blocks[0];
-    expect(move.parts.some((x) => x.kind === "caption")).toBe(false);
-    expect(move.parts.find((x) => x.kind === "word")!.captionParam).toBeUndefined();
-    expect(lay([blk("b1", "set", { name: "w", value: "4" })]).blocks[0].parts.find((x) => x.kind === "word")!.captionParam).toBeUndefined();
+    expect(move.parts.some((x) => x.kind === PartKind.Caption)).toBe(false);
+    expect(move.parts.find((x) => x.kind === PartKind.Word)!.captionParam).toBeUndefined();
+    expect(lay([blk("b1", "set", { name: "w", value: "4" })]).blocks[0].parts.find((x) => x.kind === PartKind.Word)!.captionParam).toBeUndefined();
   });
 
-  test("tapping the caption, or the block's word, opens the caption field", () => {
+  test("tapping a label opens it for editing, and the block's word does not", () => {
     const named = lay(p);
-    const cap = named.blocks[0].parts.find((x) => x.kind === "caption")!;
-    expect(hit(named, cap.rect.x + 0.05, cap.rect.y + cap.rect.h / 2)).toMatchObject({ kind: "field", blockId: "b1" });
+    const cap = named.blocks[0].parts.find((x) => x.kind === PartKind.Caption)!;
+    expect(hit(named, cap.rect.x + 0.05, cap.rect.y + cap.rect.h / 2)).toMatchObject({ kind: HitKind.Field, blockId: "b1" });
     const bare = lay([blk("b1", "box", { name: "" })]);
-    const word = bare.blocks[0].parts.find((x) => x.kind === "word")!;
-    expect(hit(bare, word.rect.x + word.rect.w / 2, word.rect.y + word.rect.h / 2)).toMatchObject({ kind: "field", blockId: "b1", param: { id: "name" } });
+    const word = bare.blocks[0].parts.find((x) => x.kind === PartKind.Word)!;
+    expect(hit(bare, word.rect.x + word.rect.w / 2, word.rect.y + word.rect.h / 2)).toEqual({ kind: HitKind.Block, blockId: "b1" });
   });
 
   test("a field is wide enough for what it holds, and no narrower than the minimum", () => {
     const l = lay([blk("b1", "box", { w: "a-very-long-expression", d: "1" })]).blocks[0];
-    const [w, d] = l.parts.filter((x) => x.kind === "field");
+    const [w, d] = l.parts.filter((x) => x.kind === PartKind.Field);
     expect(w.rect.w).toBeCloseTo(measure("a-very-long-expression") + 2 * m.chipPad);
     expect(d.rect.w).toBe(m.minChipW);
   });
@@ -137,8 +148,8 @@ describe("one block", () => {
   test("a flag shows a tick only when set", () => {
     const off = lay([blk("b1", "extrude", {}, [blk("b2", "circle", { hole: false })])]).blocks[1];
     const on = lay([blk("b1", "extrude", {}, [blk("b2", "circle", { hole: true })])]).blocks[1];
-    expect(off.parts.find((x) => x.kind === "flag")!.text).toBe("");
-    expect(on.parts.find((x) => x.kind === "flag")!.text).toBe("✓");
+    expect(off.parts.find((x) => x.kind === PartKind.Flag)!.text).toBe("");
+    expect(on.parts.find((x) => x.kind === PartKind.Flag)!.text).toBe("✓");
   });
 });
 
@@ -240,29 +251,28 @@ describe("where a dragged script may go", () => {
 describe("what is under a pointer", () => {
   const p: Block[] = [blk("b1", "extrude", { name: "plate" }, [blk("b2", "circle", { hole: true })]), blk("b3", "box", { name: "b" })];
   const l = lay(p);
-  const centre = (r: Rect) => [r.x + r.w / 2, r.y + r.h / 2] as const;
+  const center = (r: Rect) => [r.x + r.w / 2, r.y + r.h / 2] as const;
 
   test("a field gives the field", () => {
-    const field = l.blocks[0].parts.find((x) => x.kind === "field" && x.param?.id === "height")!;
-    const h = hit(l, ...centre(field.rect));
-    expect(h).toMatchObject({ kind: "field", blockId: "b1" });
+    const field = l.blocks[0].parts.find((x) => x.kind === PartKind.Field && x.param?.id === "height")!;
+    const h = hit(l, ...center(field.rect));
+    expect(h).toMatchObject({ kind: HitKind.Field, blockId: "b1" });
     expect((h as { param: { id: string } }).param.id).toBe("height");
   });
 
   test("a flag gives the flag", () => {
-    const flag = l.blocks[1].parts.find((x) => x.kind === "flag")!;
-    expect(hit(l, ...centre(flag.rect))).toMatchObject({ kind: "flag", blockId: "b2" });
+    const flag = l.blocks[1].parts.find((x) => x.kind === PartKind.Flag)!;
+    expect(hit(l, ...center(flag.rect))).toMatchObject({ kind: HitKind.Flag, blockId: "b2" });
   });
 
   test("the word, the frame and the footer give the block", () => {
-    // a block with a caption field opens it when its word is tapped; one with none (a circle) gives the block
-    const word0 = l.blocks[0].parts.find((x) => x.kind === "word")!;
-    expect(hit(l, ...centre(word0.rect))).toMatchObject({ kind: "field", blockId: "b1", param: { id: "name" } });
-    expect(hit(l, ...centre(l.blocks[0].spine!))).toEqual({ kind: "block", blockId: "b1" });
-    expect(hit(l, ...centre(l.blocks[0].footer!))).toEqual({ kind: "block", blockId: "b1" });
+    const word0 = l.blocks[0].parts.find((x) => x.kind === PartKind.Word)!;
+    expect(hit(l, ...center(word0.rect))).toEqual({ kind: HitKind.Block, blockId: "b1" });
+    expect(hit(l, ...center(l.blocks[0].spine!))).toEqual({ kind: HitKind.Block, blockId: "b1" });
+    expect(hit(l, ...center(l.blocks[0].footer!))).toEqual({ kind: HitKind.Block, blockId: "b1" });
     // a block inside another is found as itself
-    const word = l.blocks[1].parts.find((x) => x.kind === "word")!.rect;
-    expect(hit(l, ...centre(word))).toEqual({ kind: "block", blockId: "b2" });
+    const word = l.blocks[1].parts.find((x) => x.kind === PartKind.Word)!.rect;
+    expect(hit(l, ...center(word))).toEqual({ kind: HitKind.Block, blockId: "b2" });
   });
 
   test("empty space gives nothing", () => {
@@ -281,19 +291,21 @@ describe("holders of shapes", () => {
     ]),
   ];
 
-  test("the first shape inside a subtract (not a set) is labelled as the base", () => {
+  test("the first shape inside a subtract (not a set) is labeled as the base", () => {
     const l = lay(tree);
-    const labelled = l.blocks.filter((b) => b.parts.some((p) => p.kind === "label" && p.text === "base:")).map((b) => b.block.id);
-    expect(labelled).toEqual(["b3"]);
+    const labeled = l.blocks.filter((b) => b.parts.some((p) => p.kind === PartKind.Label && p.text === "base:")).map((b) => b.block.id);
+    expect(labeled).toEqual(["b3"]);
     const base = l.blocks.find((b) => b.block.id === "b3")!;
     const header = base.parts.filter((p) => p.kind !== "caption" && p.kind !== "fold");
-    expect(header[0]).toMatchObject({ kind: "label", text: "base:" });
-    expect(header[1]).toMatchObject({ kind: "word", text: "box" });
+    expect(header[0]).toMatchObject({ kind: PartKind.Label, text: "base:" });
+    expect(header[1]).toMatchObject({ kind: PartKind.Word, text: "box" });
   });
 
   test("other holders have no base, and nesting goes as deep as the blocks do", () => {
     const l = lay([blk("b1", "transform", {}, [blk("b2", "transform", {}, [blk("b3", "transform", {}, [blk("b4", "box")])])])]);
-    expect(l.blocks.map((b) => b.depth)).toEqual([0, 1, 2, 3]);
+    const lefts = l.blocks.map((b) => b.bounds.x);
+    expect(lefts[0]).toBe(1);
+    expect(lefts.every((x, i) => i === 0 || x > lefts[i - 1])).toBe(true); // each is further in than the one that holds it
     expect(l.blocks.some((b) => b.parts.some((p) => p.text === "base:"))).toBe(false);
   });
 
@@ -313,17 +325,17 @@ describe("folding a block", () => {
 
   test("every block starts with a - button (+ when it is folded)", () => {
     const l = lay(open);
-    for (const b of l.blocks) expect(b.parts[0], b.block.id).toMatchObject({ kind: "fold", text: "−" });
+    for (const b of l.blocks) expect(b.parts[0], b.block.id).toMatchObject({ kind: PartKind.Fold, text: "−" });
     expect(l.blocks[0].parts[0].param).toBeUndefined();
-    expect(lay(folded()).blocks[0].parts[0]).toMatchObject({ kind: "fold", text: "+" });
-    expect(lay(folded("b4")).blocks.find((b) => b.block.id === "b4")!.parts[0]).toMatchObject({ kind: "fold", text: "+" });
+    expect(lay(folded()).blocks[0].parts[0]).toMatchObject({ kind: PartKind.Fold, text: "+" });
+    expect(lay(folded("b4")).blocks.find((b) => b.block.id === "b4")!.parts[0]).toMatchObject({ kind: PartKind.Fold, text: "+" });
   });
 
   test("tapping the button gives a fold hit, before anything else under it", () => {
     const l = lay(open);
     for (const b of l.blocks) {
       const r = b.parts[0].rect;
-      expect(hit(l, r.x + r.w / 2, r.y + r.h / 2)).toEqual({ kind: "blockFold", blockId: b.block.id });
+      expect(hit(l, r.x + r.w / 2, r.y + r.h / 2)).toEqual({ kind: HitKind.BlockFold, blockId: b.block.id });
     }
   });
 
@@ -453,23 +465,23 @@ describe("the layout of scripts", () => {
 
   test("a program with several scripts gives each a header that names it; a program of just build has one only for several blocks", () => {
     const l = lay(three());
-    expect(l.scripts.map((s) => [s.scriptId, s.label, s.firstId, s.count, s.collapsed])).toEqual([
-      ["s1", "build · 2 blocks", "a1", 2, false],
-      ["s2", "b", "b1", 1, false],
-      ["s3", "c(w) · 2 blocks", "c1", 2, false],
+    expect(l.scripts.map((s) => [s.scriptId, labelOf(s), s.firstId, s.collapsed])).toEqual([
+      ["s1", "build · 2 blocks", "a1", false],
+      ["s2", "b", "b1", false],
+      ["s3", "c(w) · 2 blocks", "c1", false],
     ]);
     const a = l.scripts[0];
     expect(a.header.y + a.header.h).toBeLessThanOrEqual(2); // above the first block
     expect(a.button!.x).toBe(1);
     expect(l.scripts[1].button).toBeUndefined(); // one block has nothing to fold
     expect(lay(oneScript([box("x")])).scripts).toEqual([]);
-    expect(lay(oneScript([box("x"), box("y")])).scripts.map((s) => s.label)).toEqual(["2 blocks"]);
+    expect(lay(oneScript([box("x"), box("y")])).scripts.map(labelOf)).toEqual(["2 blocks"]);
     expect(lay(createEmptyProgram()).scripts).toEqual([]);
   });
 
   test("a global script's header says global, and an empty function still has a header", () => {
     const l = lay([{ id: "s1", blocks: [set("g")] }, ...oneScript([box("a")]), { id: "s2", name: "empty", blocks: [] }]);
-    expect(l.scripts.map((s) => [s.label, s.firstId])).toEqual([["global", "g"], ["build", "a"], ["empty", undefined]]);
+    expect(l.scripts.map((s) => [labelOf(s), s.firstId])).toEqual([["global", "g"], ["build", "a"], ["empty", undefined]]);
   });
 
   test("the points where blocks can be dropped say which script they are in: above it, between its blocks, at its end", () => {
@@ -510,7 +522,7 @@ describe("the layout of scripts", () => {
     const a = l.scripts[0];
     expect(a.collapsed).toBe(true);
     expect(a.strip).toBeDefined();
-    expect(a.label).toBe("build · 1 more");
+    expect(labelOf(a)).toBe("build · 1 more");
     expect(l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s1").map((x) => x.index)).toEqual([0]);
     expect(l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s2")).toHaveLength(2); // the others are as they were
   });
@@ -519,16 +531,16 @@ describe("the layout of scripts", () => {
     const folded = lay(setScriptFold(three(), "s1", true));
     const a = folded.scripts[0];
     const mid = (r: { x: number; y: number; w: number; h: number }) => [r.x + r.w / 2, r.y + r.h / 2] as const;
-    expect(hit(folded, ...mid(a.button!))).toEqual({ kind: "scriptFold", scriptId: "s1" });
-    expect(hit(folded, a.header.x + a.header.w - 0.05, a.header.y + a.header.h / 2)).toEqual({ kind: "scriptHeader", scriptId: "s1" });
-    expect(hit(folded, ...mid(a.strip!))).toEqual({ kind: "block", blockId: "a1" } as Hit);
+    expect(hit(folded, ...mid(a.button!))).toEqual({ kind: HitKind.ScriptFold, scriptId: "s1" });
+    expect(hit(folded, a.header.x + a.header.w - 0.05, a.header.y + a.header.h / 2)).toEqual({ kind: HitKind.ScriptHeader, scriptId: "s1" });
+    expect(hit(folded, ...mid(a.strip!))).toEqual({ kind: HitKind.Block, blockId: "a1" } as Hit);
     const open = lay(three());
-    expect(hit(open, ...mid(open.scripts[2].button!))).toEqual({ kind: "scriptFold", scriptId: "s3" });
+    expect(hit(open, ...mid(open.scripts[2].button!))).toEqual({ kind: HitKind.ScriptFold, scriptId: "s3" });
   });
 
   test("the lowest thing sets how far the workspace scrolls", () => {
     const l = lay(three());
-    expect(l.bottom).toBeGreaterThan(7); // b1 is 5 down from y = 2, and a block is half a metre tall
+    expect(l.bottom).toBeGreaterThan(7); // b1 is 5 down from y = 2, and a block is half a meter tall
   });
 
   test("a script placed far to the right is given the room that is left, and never less than a little", () => {
@@ -572,20 +584,20 @@ describe("the header of a named script, in a mode that has scripts", () => {
   const withGlobal = (): Program => [{ id: "s1", blocks: [set("g")] }, ...three()];
   /** The layout of a script whose header is editable (it fails the test if it is not) */
   const editable = (s: ScriptLayout): EditableScriptLayout => {
-    if (s.kind !== "editable") throw new Error(`the header of script ${s.scriptId} is ${s.kind}, not editable`);
+    if (s.kind !== ScriptHeaderKind.Editable) throw new Error(`the header of script ${s.scriptId} is ${s.kind}, not editable`);
     return s;
   };
 
   test("a function has chips for its name and inputs and a button to remove it; build and a global script have none", () => {
     const l = lay(withGlobal(), builder);
-    const byLabel = (label: string) => l.scripts.find((s) => s.label.split(" · ")[0] === label)!;
+    const byLabel = (label: string) => l.scripts.find((s) => labelOf(s).split(" · ")[0] === label)!;
     const c = editable(byLabel("c(w)"));
     expect(c.nameChip.text).toBe("c");
     expect(c.inputsChip.text).toBe("(w)");
     expect(c.remove).toBeDefined();
     expect(c.text.text).toBe("2 blocks"); // the name and inputs are the chips; the rest of the header is only the count
     expect(editable(byLabel("b")).inputsChip.text).toBe("( )"); // no inputs: empty brackets to tap
-    for (const plain of [byLabel("global"), byLabel("build")]) expect(plain.kind).toBe("plain");
+    for (const plain of [byLabel("global"), byLabel("build")]) expect(plain.kind).toBe(ScriptHeaderKind.Plain);
   });
 
   test("the chips and the button are in a row, in order, inside the header, and do not overlap", () => {
@@ -603,29 +615,29 @@ describe("the header of a named script, in a mode that has scripts", () => {
   test("a pointer on each part finds it: the name, the inputs, the remove button, and the rest of the header takes the script", () => {
     const l = lay(three(), builder);
     const c = editable(l.scripts[2]);
-    expect(hit(l, ...mid(c.nameChip.rect))).toEqual({ kind: "scriptName", scriptId: "s3", rect: c.nameChip.rect });
-    expect(hit(l, ...mid(c.inputsChip.rect))).toEqual({ kind: "scriptInputs", scriptId: "s3", rect: c.inputsChip.rect });
-    expect(hit(l, ...mid(c.remove))).toEqual({ kind: "scriptRemove", scriptId: "s3" });
-    expect(hit(l, ...mid(c.button!))).toEqual({ kind: "scriptFold", scriptId: "s3" });
-    expect(hit(l, ...mid(c.text.rect))).toEqual({ kind: "scriptHeader", scriptId: "s3" });
-    expect(hit(l, c.header.x + c.header.w - 0.01, c.header.y + 0.01)).toEqual({ kind: "scriptHeader", scriptId: "s3" });
+    expect(hit(l, ...mid(c.nameChip.rect))).toEqual({ kind: HitKind.ScriptName, scriptId: "s3", rect: c.nameChip.rect });
+    expect(hit(l, ...mid(c.inputsChip.rect))).toEqual({ kind: HitKind.ScriptInputs, scriptId: "s3", rect: c.inputsChip.rect });
+    expect(hit(l, ...mid(c.remove))).toEqual({ kind: HitKind.ScriptRemove, scriptId: "s3" });
+    expect(hit(l, ...mid(c.button!))).toEqual({ kind: HitKind.ScriptFold, scriptId: "s3" });
+    expect(hit(l, ...mid(c.text.rect))).toEqual({ kind: HitKind.ScriptHeader, scriptId: "s3" });
+    expect(hit(l, c.header.x + c.header.w - 0.01, c.header.y + 0.01)).toEqual({ kind: HitKind.ScriptHeader, scriptId: "s3" });
   });
 
   test("a mode without scripts shows the name as text only, and the header takes the script still", () => {
     const l = lay(three(), firstSteps);
-    expect(l.scripts.map((s) => [s.label, s.kind])).toEqual([
-      ["build · 2 blocks", "plain"],
-      ["b", "plain"],
-      ["c(w) · 2 blocks", "plain"],
+    expect(l.scripts.map((s) => [labelOf(s), s.kind])).toEqual([
+      ["build · 2 blocks", ScriptHeaderKind.Plain],
+      ["b", ScriptHeaderKind.Plain],
+      ["c(w) · 2 blocks", ScriptHeaderKind.Plain],
     ]);
     expect(l.scripts[2].text.text).toBe("c(w) · 2 blocks");
-    expect(hit(l, ...mid(l.scripts[1].header))).toEqual({ kind: "scriptHeader", scriptId: "s2" });
+    expect(hit(l, ...mid(l.scripts[1].header))).toEqual({ kind: HitKind.ScriptHeader, scriptId: "s2" });
     // no mode at all has everything, scripts too
     expect(editable(lay(three()).scripts[1]).nameChip.text).toBe("b");
   });
 
   test("which modes have scripts: Builder and Everything do, the first two do not", () => {
-    expect(UI_MODES.map(({ name, spec }) => [name, lay(three(), spec).scripts[1].kind === "editable"])).toEqual([
+    expect(UI_MODES.map(({ name, spec }) => [name, lay(three(), spec).scripts[1].kind === ScriptHeaderKind.Editable])).toEqual([
       ["First steps", false],
       ["Starter", false],
       ["Builder", true],
@@ -689,7 +701,7 @@ describe("scripts that overlap", () => {
     const l = layoutProgram(overlapping(), { x: 1, y: 2, width: 8, measure });
     const over = l.blocks.find((b) => b.block.id === "over")!;
     const under = l.blocks.find((b) => b.block.id === "under")!;
-    const onUnderField = (x: number, y: number) => under.parts.some((p) => p.kind === "field" && x >= p.rect.x && x <= p.rect.x + p.rect.w && y >= p.rect.y && y <= p.rect.y + p.rect.h);
+    const onUnderField = (x: number, y: number) => under.parts.some((p) => p.kind === PartKind.Field && x >= p.rect.x && x <= p.rect.x + p.rect.w && y >= p.rect.y && y <= p.rect.y + p.rect.h);
     const onOverPart = (x: number, y: number) => over.parts.some((p) => x >= p.rect.x && x <= p.rect.x + p.rect.w && y >= p.rect.y && y <= p.rect.y + p.rect.h);
     let covered = 0; // points where a field underneath shows through the frame on top
     const row = over.rows[0]; // the header of the block on top
@@ -705,8 +717,8 @@ describe("scripts that overlap", () => {
 
   test("a field of the block on top is still a field", () => {
     const l = layoutProgram(overlapping(), { x: 1, y: 2, width: 8, measure });
-    const field = l.blocks.find((b) => b.block.id === "over")!.parts.find((p) => p.kind === "field" && p.param?.id === "w")!;
-    expect(hit(l, field.rect.x + field.rect.w / 2, field.rect.y + field.rect.h / 2)).toMatchObject({ kind: "field", blockId: "over" });
+    const field = l.blocks.find((b) => b.block.id === "over")!.parts.find((p) => p.kind === PartKind.Field && p.param?.id === "w")!;
+    expect(hit(l, field.rect.x + field.rect.w / 2, field.rect.y + field.rect.h / 2)).toMatchObject({ kind: HitKind.Field, blockId: "over" });
   });
 });
 
@@ -736,7 +748,7 @@ describe("a value too long for its block", () => {
       const b = [blk("b1", "box", { name: "plate", w: long })];
       const l = lay(b, width).blocks[0];
       for (const part of l.parts) expect(within(part.rect, l.bounds), `${part.kind} at width ${width}`).toBe(true);
-      const chip = l.parts.find((p) => p.kind === "field" && p.param?.id === "w")!;
+      const chip = l.parts.find((p) => p.kind === PartKind.Field && p.param?.id === "w")!;
       expect(chip.text.endsWith("…")).toBe(true);
       expect(chip.text.length).toBeLessThan(long.length);
       expect(b[0].args.w).toBe(long);
@@ -744,7 +756,7 @@ describe("a value too long for its block", () => {
   });
 
   test("a value that fits is shown whole", () => {
-    const chip = lay([blk("b1", "box", { name: "plate", w: "40" })]).blocks[0].parts.find((p) => p.kind === "field" && p.param?.id === "w")!;
+    const chip = lay([blk("b1", "box", { name: "plate", w: "40" })]).blocks[0].parts.find((p) => p.kind === PartKind.Field && p.param?.id === "w")!;
     expect(chip.text).toBe("40");
   });
 });

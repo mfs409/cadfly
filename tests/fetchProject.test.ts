@@ -153,7 +153,7 @@ describe("when the host cannot be reached", () => {
   });
 });
 
-describe("time and cancelling", () => {
+describe("time and canceling", () => {
   /** A fetch that never answers, and ends only when it is told to stop. */
   const hanging = ((_url: string, init: RequestInit) =>
     new Promise((_resolve, reject) => {
@@ -195,14 +195,14 @@ describe("time and cancelling", () => {
     const stop = new AbortController();
     const outcome = failureOf(fetchProjectText(URL_OK, { fetch: hanging, signal: stop.signal }));
     stop.abort();
-    expect(await outcome).toBe("opening example.com/…/bracket.cadfly was cancelled");
+    expect(await outcome).toBe("opening example.com/…/bracket.cadfly was canceled");
   });
 
-  test("a fetch that is cancelled before it starts never asks", async () => {
+  test("a fetch that is canceled before it starts never asks", async () => {
     const stop = new AbortController();
     stop.abort();
     const { fetchFn } = answering(new Response("{}"));
     const guarded = ((url: string, init: RequestInit) => (init.signal?.aborted ? Promise.reject(new DOMException("aborted", "AbortError")) : fetchFn(url, init))) as unknown as typeof fetch; // cast: a stand-in for fetch that honors the stop signal, which is not the type of fetch
-    expect(await failureOf(fetchProjectText(URL_OK, { fetch: guarded, signal: stop.signal }))).toMatch(/cancelled/);
+    expect(await failureOf(fetchProjectText(URL_OK, { fetch: guarded, signal: stop.signal }))).toMatch(/canceled/);
   });
 });

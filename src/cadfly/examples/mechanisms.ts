@@ -278,7 +278,7 @@ export const ballBearing: ExampleSpec = {
     set name=outer value=13
     set name=rim value=18
     set name=track value="(inner + outer) / 2"
-    # each groove is a ball's radius and a gap wide, centred on the balls
+    # each groove is a ball's radius and a gap wide, centered on the balls
     set name=groove value="ball + gap"
     transform rz=turn
       subtract name="inner ring"

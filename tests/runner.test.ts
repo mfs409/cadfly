@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Runner, type RunnerHost } from "../src/cadfly/app/runner";
 import { RESTART_AFTER, RUN_DELAY, SLOW_AFTER } from "../src/cadfly/app/runMachine";
-import { RunStopped, RunPurpose, TIME_LIMIT } from "../src/cadfly/engine";
+import { RunStopped, RunPurpose, StopReason, TIME_LIMIT } from "../src/cadfly/engine";
 import type { StlFiles } from "../src/cadfly/language/files";
 import type { Problem, Program } from "../src/cadfly/language/types";
 import type { RunSnapshot } from "../src/cadfly/snapshot";
@@ -34,7 +34,7 @@ function fakeEngine() {
   const engine: RunnerHost["engine"] = {
     run: (program, files, purpose = RunPurpose.View, _withHidden, checkOverlaps) => new Promise<RunSnapshot>((resolve, reject) => asked.push({ program, files, purpose, checkOverlaps, resolve, reject })),
     loadGoogleFont: () => Promise.resolve(),
-    stop: (why = "user") => void stops.push(why),
+    stop: (why = StopReason.User) => void stops.push(why),
     busyFor: () => busy,
     addRestartListener: () => () => {},
   };
@@ -129,7 +129,7 @@ describe("a change while a build goes on", () => {
     await wait(RUN_DELAY);
     expect(t.stops).toEqual(["newer"]);
     // the stopped build says nothing about a problem: the newer program is built next
-    t.asked[0].reject(new RunStopped("newer"));
+    t.asked[0].reject(new RunStopped(StopReason.Newer));
     await wait(0);
     expect(t.runner.problem()).toBeUndefined();
     expect(t.asked).toHaveLength(2);
@@ -147,7 +147,7 @@ describe("a build that does not give a result", () => {
     await wait(0);
     expect(t.runner.lastBuild()).toBe(first);
     t.runner.request();
-    t.asked[1].reject(new RunStopped("user"));
+    t.asked[1].reject(new RunStopped(StopReason.User));
     await wait(0);
     expect(t.runner.problem()?.message).toMatch(/building this was stopped/);
     expect(t.runner.lastBuild()).toBeUndefined();
@@ -158,7 +158,7 @@ describe("a build that does not give a result", () => {
     const t = setup();
     t.runner.filesReady();
     t.runner.request();
-    t.asked[0].reject(new RunStopped("time"));
+    t.asked[0].reject(new RunStopped(StopReason.Time));
     await wait(0);
     expect(t.runner.problem()?.message).toContain(`more than ${TIME_LIMIT / 1000} seconds`);
   });
@@ -167,7 +167,7 @@ describe("a build that does not give a result", () => {
     const t = setup();
     t.runner.filesReady();
     t.runner.request();
-    t.asked[0].reject(new RunStopped("error", "out of memory"));
+    t.asked[0].reject(new RunStopped(StopReason.Error, "out of memory"));
     await wait(0);
     expect(t.runner.problem()?.message).toContain("out of memory");
   });
@@ -178,7 +178,7 @@ describe("a build that does not give a result", () => {
     t.runner.request();
     t.change(prog("b"));
     await wait(RUN_DELAY);
-    t.asked[0].reject(new RunStopped("user"));
+    t.asked[0].reject(new RunStopped(StopReason.User));
     await wait(0);
     expect(t.runner.problem()).toBeUndefined();
     expect(t.asked).toHaveLength(2);

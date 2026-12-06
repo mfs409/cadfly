@@ -3,7 +3,7 @@ import type { Example } from "../examples/types";
 import { addProgram } from "../language/edit";
 import type { StlFiles } from "../language/files";
 import type { Program } from "../language/types";
-import { type ModeSpec, type UiMode, allowsScripts, hiddenKindsUsed } from "./modes";
+import { type ModeSpec, type UiMode, allowsScripts, hiddenKindsUsed } from "../language/modes";
 
 /**
  * The cards for choosing a mode or an example, and the rule for adding an

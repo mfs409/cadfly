@@ -50,7 +50,7 @@ describe("the reply schema", () => {
       reply([{ op: "append" }]),
       reply([{ op: "append", blocks: 5 }]),
       reply([{ op: "append", blocks: [{ kind: "box" }] }]), // blocks are text, not objects
-      reply([{ op: "set", block: "b1", field: "colour", value: "red" }]),
+      reply([{ op: "set", block: "b1", field: "color", value: "red" }]),
       reply([{ op: "set", block: "b1", field: "w", value: 5 }]),
       reply([{ op: "delete" }]),
       reply([{ op: "clear", block: "b1" }]),

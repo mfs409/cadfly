@@ -19,13 +19,31 @@ import { polygonArea } from "./vec";
  *   YZ: (offset, u, v)      normal +X
  * so u points right and v points up when viewed from the normal's side.
  */
-export type PlaneName = "XY" | "XZ" | "YZ";
+export enum PlaneName {
+  /** The plane of x and y. */
+  XY = "XY",
+  /** The plane of x and z. */
+  XZ = "XZ",
+  /** The plane of y and z. */
+  YZ = "YZ",
+}
+
+/**
+ * The plane that some text names. The text is what a drop-down holds, so it
+ * may be anything.
+ *
+ * @param text The text.
+ * @returns The plane it names, or undefined if it names none.
+ */
+export function planeNamed(text: string): PlaneName | undefined {
+  return Object.values(PlaneName).find((p) => p === text);
+}
 
 /** The direction each plane faces, which `offset` is measured along */
 const NORMALS: Record<PlaneName, Vec3> = {
-  XY: [0, 0, 1],
-  XZ: [0, -1, 0],
-  YZ: [1, 0, 0],
+  [PlaneName.XY]: [0, 0, 1],
+  [PlaneName.XZ]: [0, -1, 0],
+  [PlaneName.YZ]: [1, 0, 0],
 };
 
 /**
@@ -33,9 +51,9 @@ const NORMALS: Record<PlaneName, Vec3> = {
  * the kernel's local frame (a sketch in XY, extruding along +Z) onto each plane
  */
 const ROTATIONS: Record<PlaneName, Vec3> = {
-  XY: [0, 0, 0],
-  XZ: [90, 0, 0],
-  YZ: [90, 0, 90],
+  [PlaneName.XY]: [0, 0, 0],
+  [PlaneName.XZ]: [90, 0, 0],
+  [PlaneName.YZ]: [90, 0, 90],
 };
 
 /** The rotation that takes a shape built on the XY plane onto this plane */

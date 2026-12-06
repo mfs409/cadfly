@@ -4,7 +4,7 @@ import type { Example } from "../src/cadfly/examples/types";
 import { allBlocks, createEmptyProgram } from "../src/cadfly/language/program";
 import type { Program } from "../src/cadfly/language/types";
 import { addExampleToProject, exampleCards, modeCards } from "../src/cadfly/ui/menus";
-import { UI_MODES, modeByName, offers } from "../src/cadfly/ui/modes";
+import { UI_MODES, modeByName, offers } from "../src/cadfly/language/modes";
 import { blk } from "./helpers/blocks";
 
 /**

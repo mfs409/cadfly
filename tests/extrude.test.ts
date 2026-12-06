@@ -1,16 +1,12 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
-import type { Kernel } from "../src/cadfly/geometry/kernel";
 import { shapeToContour } from "../src/cadfly/geometry/sketch";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/language/run";
 
 /** Rounded corners, and twisted and tapered extrusions. */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 
 /** Build a program from block text and run it */
 const run = (text: string) => {
@@ -75,7 +71,7 @@ describe("twisted and tapered extrusions", () => {
   test("the top shrinks towards the middle of the sketch, not towards its corner", () => {
     const b = bounds("extrude height=30 taper=0.5\n  rectangle u=10 v=10 w=20 h=20"); // a square off to one side: its middle is (10, 10)
     close(b, [0, 0, 0, 20, 20, 30]);
-    // at the top the shape is 10 wide, centred on x = 10: slice by intersecting with a thin slab near the top
+    // at the top the shape is 10 wide, centered on x = 10: slice by intersecting with a thin slab near the top
     const top = run("intersect\n  extrude height=30 taper=0.5\n    rectangle u=10 v=10 w=20 h=20\n  transform z=29.9\n    box w=100 d=100 h=0.2").combined!.bounds();
     expect(top.min[0]).toBeCloseTo(5.0, 0);
     expect(top.max[0]).toBeCloseTo(15.0, 0);

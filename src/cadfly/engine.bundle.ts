@@ -2,6 +2,10 @@
 // build (rounding a big shape) then does not freeze the page, and can be
 // stopped by ending the worker.
 import wasmUrl from "manifold-3d/manifold.wasm";
+import arimo from "./assets/Arimo-Regular.ttf";
+import dejaVuBold from "./assets/DejaVuSans-Bold.ttf";
+import dejaVuMono from "./assets/DejaVuSansMono.ttf";
+import dejaVuSerif from "./assets/DejaVuSerif.ttf";
 import { installFonts } from "./geometry/fonts";
 import { createManifoldKernel } from "./geometry/manifold";
 import { type FromWorker, LoadStage, type ToWorker } from "./protocol";
@@ -11,6 +15,18 @@ import { type WorkerState, describeError, handleMessage } from "./worker";
 const post = (m: FromWorker, transfer: ArrayBuffer[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
 post({ type: "progress", stage: LoadStage.Script });
+
+/**
+ * Where each built-in font file is, by the name the engine knows it by. The
+ * addresses are built with the engine's code (they carry a hash of the font),
+ * and are relative to where the engine runs.
+ */
+const FONT_ADDRESSES: Record<string, string> = {
+  "Arimo-Regular.ttf": arimo,
+  "DejaVuSans-Bold.ttf": dejaVuBold,
+  "DejaVuSansMono.ttf": dejaVuMono,
+  "DejaVuSerif.ttf": dejaVuSerif,
+};
 
 /**
  * The geometry kernel, once it and the fonts have loaded. The page is told at
@@ -28,7 +44,7 @@ const kernel = (async () => {
   post({ type: "progress", stage: LoadStage.Wasm });
   try {
     await installFonts(async (file) => {
-      const response = await fetch(`./assets/${file}`);
+      const response = await fetch(FONT_ADDRESSES[file] ?? file);
       if (!response.ok) throw new Error(`the font file ${file} could not be fetched (${response.status})`);
       return response.arrayBuffer();
     });

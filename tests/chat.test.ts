@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { GeminiError, GeminiErrorKind } from "../src/cadfly/assistant/gemini";
 import { describeFailure } from "../src/cadfly/ui/chat";
-import { Provider, View, isWorking, newChatState, providerNamed } from "../src/cadfly/ui/chat/state";
+import { Provider, RequestKind, View, isWorking, newChatState, providerNamed } from "../src/cadfly/ui/chat/state";
 
 /**
- * What the person is told when the model could not start or answer, and what the
- * chat knows at any moment.
+ * What the person is told when the model could not start or answer, and what
+ * the chat knows at any moment.
  */
 
 describe("telling the person what went wrong", () => {
@@ -38,14 +38,14 @@ describe("what the chat knows", () => {
     for (const text of ["", "Gemini", "openai", " local", null, undefined]) expect(providerNamed(text)).toBeUndefined();
   });
 
-  test("a new chat is closed, showing how to get a model, with nothing running and nothing said", () => {
-    expect(newChatState()).toEqual({ open: false, view: View.Setup, request: { kind: "idle" }, history: [] });
+  test("a new chat shows how to get a model, with nothing running and nothing said", () => {
+    expect(newChatState()).toEqual({ view: View.Setup, request: { kind: "idle" }, history: [] });
   });
 
   test("a request is working exactly when it has a way to stop it, and each chat has a state of its own", () => {
     const state = newChatState();
     expect(isWorking(state)).toBe(false);
-    state.request = { kind: "working", abort: new AbortController() };
+    state.request = { kind: RequestKind.Working, abort: new AbortController() };
     expect(isWorking(state)).toBe(true);
     state.request.abort.abort();
     expect(state.request.abort.signal.aborted).toBe(true);

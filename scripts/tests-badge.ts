@@ -4,7 +4,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-/** A flat two-part badge: a grey label and a coloured value. */
+/** A flat two-part badge: a gray label and a colored value. */
 function badge(label: string, value: string, color: string): string {
   const width = (text: string) => text.length * 7 + 12;
   const l = width(label);

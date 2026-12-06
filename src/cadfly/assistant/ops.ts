@@ -3,8 +3,8 @@ import { BlockFlag, addScript, insertBlocks, setArg, setFlag, takeBlock, takeOut
 import { allBlocks, blocksWithin, canStartScript, createEmptyProgram, findBlock, findBuildIndex, freshScriptId, hasBlocks, idCounter } from "../language/program";
 import { BlockTextError, type NewBlock, parseBlocks } from "./blocktext";
 import { validateProgram } from "../language/format";
-import { type ModeSpec, allowsScripts, offeredKinds, offers } from "../ui/modes";
-import { BUILD, type Block, type Program } from "../language/types";
+import { type ModeSpec, allowsScripts, offeredKinds, offers } from "../language/modes";
+import { BUILD, type Block, type Param, type Program } from "../language/types";
 
 /**
  * The ways a model may change a block program. The model never writes ids for
@@ -74,6 +74,30 @@ interface OpContext {
   nextId: () => string;
 }
 
+/**
+ * The field of a kind of block with this id, or an `OpError` that lists the
+ * fields it has.
+ *
+ * @param def The kind of block.
+ * @param id The field's id, as the model wrote it.
+ * @param label How to refer to the op, for the message.
+ */
+function fieldOf(def: CommandDef, id: string, label: string): Param {
+  const param = def.params.find((p) => p.id === id);
+  if (!param) throw new OpError(`${label}: a ${def.word} block has no field "${id}" (its fields are ${fieldIds(def)})`);
+  return param;
+}
+
+/**
+ * Throw an `OpError` unless a block of this kind can hold other blocks.
+ *
+ * @param kind The kind of block.
+ * @param label How to refer to the op, for the message.
+ */
+function checkCanHold(kind: string, label: string): void {
+  if (!commandById(kind)?.inner) throw new OpError(`${label}: a ${wordOf(kind)} block cannot hold other blocks`);
+}
+
 /** Throw an `OpError` unless a block of this kind can be hidden (the eye) */
 function checkCanHide(def: CommandDef, label: string): void {
   if (!canHide(def)) throw new OpError(`${label}: a ${def.word} block makes no shape of its own, so it cannot be hidden`);
@@ -100,8 +124,7 @@ function makeBlock(requested: NewBlock, ctx: OpContext, label: string): Block {
   const block = blankBlock(requested.kind, ctx.nextId());
   ctx.madeSoFar.push(block); // remembered, so the next block (or one inside this one) gets a different id and name
   for (const [key, value] of Object.entries(requested.args ?? {})) {
-    const param = def.params.find((p) => p.id === key);
-    if (!param) throw new OpError(`${label}: a ${def.word} block has no field "${key}" (its fields are ${fieldIds(def)})`);
+    const param = fieldOf(def, key, label);
     block.args[key] = param.type.kind === "flag" ? toFlag(value, `${label}, ${key}`) : String(value);
   }
   if (requested.hidden) {
@@ -113,7 +136,7 @@ function makeBlock(requested: NewBlock, ctx: OpContext, label: string): Block {
     block.disabled = true;
   }
   if (requested.inner?.length) {
-    if (!def.inner) throw new OpError(`${label}: a ${def.word} block cannot hold other blocks`);
+    checkCanHold(requested.kind, label);
     block.inner = requested.inner.map((child, i) => makeBlock(child, ctx, `${label}, inside #${i + 1}`));
   }
   return block;
@@ -240,7 +263,7 @@ function doInsertAfter(ctx: OpContext, op: Extract<Op, { op: "insert_after" }>):
 /** Add blocks at the end of the inside of an existing block. */
 function doInsertInto(ctx: OpContext, op: Extract<Op, { op: "insert_into" }>): void {
   const found = mustFind(ctx, op.block);
-  if (!commandById(found.block.kind)?.inner) throw new OpError(`${ctx.label}: a ${wordOf(found.block.kind)} block cannot hold other blocks`);
+  checkCanHold(found.block.kind, ctx.label);
   const blocks = makeBlocks(ctx, op.blocks);
   ctx.program = insertBlocks(ctx.program, { parentId: found.block.id, index: found.block.inner?.length ?? 0 }, blocks);
   logAdded(ctx, blocks, ` inside ${describeBlock(found.block)}`);
@@ -270,8 +293,7 @@ function doSet(ctx: OpContext, op: Extract<Op, { op: "set" }>): void {
     ctx.program = setFlag(ctx.program, op.block, BlockFlag.Disabled, off);
     return;
   }
-  const param = def.params.find((p) => p.id === op.field);
-  if (!param) throw new OpError(`${label}: a ${def.word} block has no field "${op.field}" (its fields are ${fieldIds(def)})`);
+  const param = fieldOf(def, op.field, label);
   let value: string | boolean;
   if (param.type.kind === "flag") value = toFlag(op.value, `${label}, ${op.field}`);
   else {
@@ -302,7 +324,7 @@ function doWrap(ctx: OpContext, op: Extract<Op, { op: "wrap" }>): void {
     if (inside) throw new OpError(`${label}: ${inside.id} is already inside ${outer.id}, so they cannot both be wrapped`);
   }
   const holder = makeBlock({ kind: lines[0].kind, args: lines[0].args }, ctx, `${label}, holder`);
-  if (!commandById(holder.kind)?.inner) throw new OpError(`${label}: a ${wordOf(holder.kind)} block cannot hold other blocks`);
+  checkCanHold(holder.kind, label);
   const added = makeBlocks(ctx, op.with, "with");
   ctx.program = moveIntoNewHolder(ctx.program, op.blocks, holder, added);
   ctx.changeLog.push(wrapped.length === 1 ? `put ${describeBlock(wrapped[0])} inside ${describeBlock(holder)}` : `put ${wrapped.length} blocks inside ${describeBlock(holder)}`);

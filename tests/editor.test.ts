@@ -1,0 +1,264 @@
+// @vitest-environment happy-dom
+import { CanvasTextMetrics, Container } from "pixi.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { Program } from "../src/cadfly/language/types";
+import { Editor, type EditorHost } from "../src/cadfly/ui/editor";
+import { PiecePool } from "../src/cadfly/ui/pool";
+import type { Surface } from "../src/cadfly/ui/surface";
+import { box } from "./helpers/blocks";
+import { oneScript } from "./helpers/script-helpers";
+import { theme } from "./helpers/theme";
+
+/*
+ * The editor as a whole, on a stand-in for the canvas: that drawing is asked
+ * for often but done once a frame, that a field, a list or a panel whose block
+ * goes away is closed, that a press away from a field ends its edit, and that
+ * taking the editor apart leaves nothing on the page.
+ */
+
+/** What a test needs to drive an editor and look at what it did. */
+interface Setup {
+  /** The editor being checked. */
+  editor: Editor;
+  /** The program the host holds now. */
+  program: () => Program;
+  /** Sets the program, as the page would when the person changed it. */
+  setProgram: (next: Program) => void;
+  /** Runs what the editor asked to be told once a frame. */
+  frame: () => void;
+  /** The listeners the editor added to the canvas, by event. */
+  listeners: Map<string, Set<unknown>>; // cast: the listeners are only counted
+  /** How many times the surface was told to stop telling. */
+  unsubscribed: () => number;
+}
+
+/** An editor over a stand-in for the surface, holding this program. */
+function setup(start: Program): Setup {
+  let current = start;
+  const host: EditorHost = { program: () => current, change: (next) => void (current = next), problem: () => undefined };
+  const listeners = new Map<string, Set<unknown>>(); // cast: the listeners are only counted
+  const canvas = document.createElement("canvas");
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720, x: 0, y: 0, toJSON: () => ({}) });
+  canvas.setPointerCapture = () => undefined;
+  const add = canvas.addEventListener.bind(canvas);
+  const remove = canvas.removeEventListener.bind(canvas);
+  canvas.addEventListener = ((type: string, f: EventListener, o?: unknown) => (listeners.set(type, (listeners.get(type) ?? new Set()).add(f)), add(type, f, o as never))) as typeof canvas.addEventListener; // cast: the options are passed on as they came
+  canvas.removeEventListener = ((type: string, f: EventListener) => (listeners.get(type)?.delete(f), remove(type, f))) as typeof canvas.removeEventListener;
+  const frames: ((seconds: number) => void)[] = [];
+  let unsubscribed = 0;
+  const surface = {
+    canvas,
+    world: { container: new Container(), pixelsPerMeter: () => 80, changed: () => undefined },
+    hud: { container: new Container(), pixelsPerMeter: () => 80, changed: () => undefined },
+    pixelsPerMeter: 80,
+    meters: { w: 16, h: 9 },
+    measure: (text: string) => text.length * 0.1,
+    pageRect: (r: { x: number; y: number; w: number; h: number }) => ({ left: r.x * 80, top: r.y * 80, width: r.w * 80, height: r.h * 80 }),
+    setScroll: () => undefined,
+    onFrame: (f: (seconds: number) => void) => (frames.push(f), () => void unsubscribed++),
+    onResize: () => () => void unsubscribed++,
+  } as unknown as Surface; // cast: only what the editor reads of a surface
+  const editor = new Editor(host, surface, theme);
+  return { editor, program: () => current, setProgram: (next) => void (current = next), frame: () => frames.forEach((f) => f(0.016)), listeners, unsubscribed: () => unsubscribed };
+}
+
+/** The parts of an editor that tests reach into. */
+interface Inside {
+  /** The field being typed in. */
+  text: import("../src/cadfly/ui/editor/text").TextInput;
+  /** The list being chosen from. */
+  dropdown: import("../src/cadfly/ui/editor/dropdown").DropDown;
+  /** The panel of information. */
+  info: import("../src/cadfly/ui/editor/info").InfoPanel;
+  /** Where everything is. */
+  st: import("../src/cadfly/ui/editor/types").EditorState;
+}
+
+/** Look inside an editor, at what it keeps private. */
+const inside = (editor: Editor) => editor as unknown as Inside; // cast: the parts are private, and these tests are about how they work together
+
+/** The input a field keeps on the page. */
+const inputs = () => document.body.querySelectorAll("input, [role=listbox]");
+
+/**
+ * Send a pointer event to the canvas, at a place in meters (the page is 80
+ * pixels to the meter).
+ */
+function pointer(editor: Editor, type: string, at: { x: number; y: number }, id = 1) {
+  const canvas = (editor as unknown as { surface: Surface }).surface.canvas; // cast: the surface is private
+  canvas.dispatchEvent(new PointerEvent(type, { pointerId: id, button: 0, isPrimary: true, clientX: at.x * 80, clientY: at.y * 80, bubbles: true }));
+}
+
+/** The middle of the first field of a block, in screen meters. */
+function fieldOf(editor: Editor, blockId: string) {
+  const { st } = inside(editor);
+  const rect = st.layout.blocks.find((b) => b.block.id === blockId)!.parts.find((p) => p.param)!.rect;
+  return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 - st.scrollY, rect };
+}
+
+let started: Setup;
+
+beforeEach(() => {
+  // there is no canvas to measure text on here, and clipped text is measured to be cut off
+  vi.spyOn(CanvasTextMetrics, "measureText").mockReturnValue({ width: 20, height: 12 } as never); // cast: only the size of the text is read
+  started = setup(oneScript([box("a"), box("b")]));
+  started.editor.update();
+});
+
+afterEach(() => {
+  started.editor.dispose();
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+describe("drawing again", () => {
+  test("is done once a frame however many times it was asked for, and not at all when nothing asked", () => {
+    const { editor, frame } = started;
+    const begun = vi.spyOn(PiecePool.prototype, "begin");
+    frame();
+    expect(begun).not.toHaveBeenCalled();
+    // every blink and every selection change asks to be drawn again
+    inside(editor).text.open({ value: "x", where: () => inside(editor).st.layout.blocks[0].parts.find((p) => p.param)?.rect, onCommit: () => undefined });
+    begun.mockClear();
+    for (let i = 0; i < 20; i++) inside(editor).text.tick(0.6);
+    expect(begun).not.toHaveBeenCalled();
+    frame();
+    expect(begun.mock.calls.length).toBeGreaterThan(0);
+    const once = begun.mock.calls.length;
+    frame();
+    expect(begun.mock.calls.length).toBe(once);
+  });
+
+  test("an update is drawn at once, because what follows needs the new layout", () => {
+    const { editor, setProgram } = started;
+    setProgram(oneScript([box("a"), box("b"), box("c")]));
+    editor.update();
+    expect(inside(editor).st.layout.blocks.map((b) => b.block.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("a field, a list or a panel whose block is gone", () => {
+  /** Where the first field of block b is, asked for at every drawing. */
+  const whereOfB = (editor: Editor) => () => inside(editor).st.layout.blocks.find((b) => b.block.id === "b")?.parts.find((p) => p.param)?.rect;
+
+  test("is closed when the program changes under it, and its element leaves the page", () => {
+    const { editor, setProgram } = started;
+    inside(editor).text.open({ value: "x", where: whereOfB(editor), onCommit: () => undefined });
+    expect(inputs()).toHaveLength(1);
+    setProgram(oneScript([box("a")]));
+    editor.update();
+    expect(inside(editor).text.isOpen()).toBe(false);
+    expect(inputs()).toHaveLength(0);
+  });
+
+  test("a list is closed the same way, and a panel too", () => {
+    const { editor, setProgram } = started;
+    inside(editor).dropdown.open({ options: [{ value: "x", label: "x" }], current: "x", where: whereOfB(editor), onPick: () => undefined });
+    inside(editor).info.open({ title: "t", lines: [], where: whereOfB(editor) });
+    setProgram(oneScript([box("a")]));
+    editor.update();
+    expect(inside(editor).dropdown.isOpen()).toBe(false);
+    expect(inside(editor).info.isOpen()).toBe(false);
+    expect(inputs()).toHaveLength(0);
+  });
+
+  test("stays open when the program changes and its block is still there", () => {
+    const { editor, setProgram } = started;
+    inside(editor).text.open({ value: "x", where: whereOfB(editor), onCommit: () => undefined });
+    setProgram(oneScript([box("a"), box("b"), box("c")]));
+    editor.update();
+    expect(inside(editor).text.isOpen()).toBe(true);
+  });
+});
+
+describe("taking the editor apart", () => {
+  test("closes what is open, leaves the page and the canvas without its listeners, and can be done twice", () => {
+    const { editor, listeners, unsubscribed } = started;
+    inside(editor).text.open({ value: "x", where: () => inside(editor).st.layout.blocks[0].parts.find((p) => p.param)?.rect, onCommit: () => undefined });
+    expect(inputs()).toHaveLength(1);
+    expect(listeners.get("pointerdown")?.size).toBe(1);
+    editor.dispose();
+    editor.dispose();
+    expect(inputs()).toHaveLength(0);
+    for (const [, fs] of listeners) expect(fs.size).toBe(0);
+    expect(unsubscribed()).toBe(2); // the frame and the resize
+    expect(inside(editor).text.isOpen()).toBe(false);
+  });
+
+  test("draws nothing after, even if something asks", () => {
+    const { editor, frame } = started;
+    editor.dispose();
+    const begun = vi.spyOn(PiecePool.prototype, "begin");
+    editor.update();
+    frame();
+    expect(begun).not.toHaveBeenCalled();
+  });
+});
+
+describe("pressing on the canvas while a field is open", () => {
+  /** Open the first field of block a, recording what is kept. */
+  function openA(editor: Editor) {
+    const kept: string[] = [];
+    inside(editor).text.open({ value: "10", where: () => inside(editor).st.layout.blocks.find((b) => b.block.id === "a")?.parts.find((p) => p.param)?.rect, onCommit: (v) => void kept.push(v) });
+    (document.body.querySelector("input") as HTMLInputElement).value = "25";
+    return kept;
+  }
+
+  test("away from the field ends its edit and keeps what was typed (a touch's press leaves the focus where it was)", () => {
+    const { editor } = started;
+    const kept = openA(editor);
+    pointer(editor, "pointerdown", { x: 12, y: 8 });
+    expect(kept).toEqual(["25"]);
+    expect(inside(editor).text.isOpen()).toBe(false);
+  });
+
+  test("on the field keeps it open", () => {
+    const { editor } = started;
+    const kept = openA(editor);
+    pointer(editor, "pointerdown", fieldOf(editor, "a"));
+    expect(kept).toEqual([]);
+    expect(inside(editor).text.isOpen()).toBe(true);
+  });
+
+  test("a block pressed on the page's palette ends the edit, closes a list and a panel, and is then carried", () => {
+    const { editor } = started;
+    const kept = openA(editor);
+    inside(editor).dropdown.open({ options: [{ value: "x", label: "x" }], current: "x", where: () => fieldOf(editor, "b").rect, onPick: () => undefined });
+    inside(editor).info.open({ title: "t", lines: [], where: () => fieldOf(editor, "b").rect });
+    editor.beginPaletteDrag(1, "sphere", 900, 400);
+    expect(kept).toEqual(["25"]);
+    expect([inside(editor).text.isOpen(), inside(editor).dropdown.isOpen(), inside(editor).info.isOpen()]).toEqual([false, false, false]);
+    expect(inside(editor).st.gesture.kind).toBe("pressing");
+  });
+
+  test("a press that the system takes away is given up: no tap opens a field", () => {
+    const { editor } = started;
+    pointer(editor, "pointerdown", fieldOf(editor, "b"));
+    pointer(editor, "pointercancel", { x: 0, y: 0 });
+    expect(inside(editor).text.isOpen()).toBe(false);
+    pointer(editor, "pointerdown", fieldOf(editor, "b"));
+    pointer(editor, "pointerup", fieldOf(editor, "b"));
+    expect(inside(editor).text.isOpen()).toBe(true);
+  });
+
+  test("a press whose end was lost does not stop the next press from working", () => {
+    const { editor } = started;
+    pointer(editor, "pointerdown", fieldOf(editor, "b"), 1);
+    pointer(editor, "pointerdown", fieldOf(editor, "b"), 2); // the first one never came up
+    pointer(editor, "pointerup", fieldOf(editor, "b"), 2);
+    expect(inside(editor).text.isOpen()).toBe(true);
+  });
+
+  test("the mouse press that follows a touch is kept from moving the focus while a field is open, and not otherwise", () => {
+    const { editor } = started;
+    const canvas = (editor as unknown as { surface: Surface }).surface.canvas; // cast: the surface is private
+    const press = () => {
+      const e = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+      canvas.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(press()).toBe(false);
+    openA(editor);
+    expect(press()).toBe(true);
+  });
+});

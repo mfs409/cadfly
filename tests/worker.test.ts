@@ -1,7 +1,7 @@
 import { TurnAxis } from "../src/cadfly/geometry/clearance";
-import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Kernel } from "../src/cadfly/geometry/kernel";
-import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
+import { sharedKernel } from "./helpers/kernel";
 import { toBase64, writeStl } from "../src/cadfly/geometry/stl";
 import type { Program } from "../src/cadfly/language/types";
 import type { FromWorker, ToWorker } from "../src/cadfly/protocol";
@@ -12,10 +12,7 @@ import { type WorkerState, handleMessage } from "../src/cadfly/worker";
  * something goes wrong.
  */
 
-let k: Kernel;
-beforeAll(async () => {
-  k = await createManifoldKernel();
-});
+const k = await sharedKernel();
 afterEach(() => vi.restoreAllMocks());
 
 /** A program of one box. */

@@ -286,7 +286,7 @@ export const openBox: ExampleSpec = {
 };
 
 /**
- * The "Table with legs" example: a leg is a script (a function), made once and
+ * The "Table with legs" example: a leg is a script, made once and
  * used four times. The leg's height is a global, since the leg cannot see the
  * variables of `build`.
  */

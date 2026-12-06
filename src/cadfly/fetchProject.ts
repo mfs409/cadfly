@@ -45,11 +45,11 @@ const megabytes = (bytes: number) => `${Math.round((bytes / (1024 * 1024)) * 10)
  * Get the text of the project at an address.
  *
  * @param url The address of the project.
- * @param options Limits and stand-ins (see `FetchProjectOptions`).
+ * @param options The most to read, how long to wait, and stand-ins for the network.
  * @returns The project's text, decoded as UTF-8, without a byte order mark.
  * @throws LoadError if the host cannot be reached or does not allow it, does
  *         not answer in time, answers with an error, sends too much, or the
- *         fetch was cancelled.
+ *         fetch was canceled.
  */
 export async function fetchProjectText(url: URL, options: FetchProjectOptions = {}): Promise<string> {
   const doFetch = options.fetch ?? fetch;
@@ -70,7 +70,7 @@ export async function fetchProjectText(url: URL, options: FetchProjectOptions = 
   const failure = (e: unknown): LoadError => {
     if (e instanceof LoadError) return e;
     if (timedOut) return new LoadError(`${label}: no answer after ${Math.round(timeoutMs / 1000)} seconds`);
-    if (options.signal?.aborted) return new LoadError(`opening ${label} was cancelled`);
+    if (options.signal?.aborted) return new LoadError(`opening ${label} was canceled`);
     const sameSite = options.pageOrigin !== undefined && options.pageOrigin === url.origin;
     return new LoadError(sameSite ? `${label}: could not be reached` : `${label}: could not be reached. The host (${url.host}) must be running and must allow other websites to read it (CORS)`);
   };
