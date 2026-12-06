@@ -567,35 +567,33 @@ export const gimbal: ExampleSpec = {
           cylinder name="hole +x" r="pin + gap" h="deep + 1" z="outer_in - 1"
         transform ry=-90
           cylinder name="hole -x" r="pin + gap" h="deep + 1" z="outer_in - 1"
-    transform z="thick / 2"
-      transform rx=ring1
-        subtract name="middle ring"
-          union
-            extrude offset="-thick / 2" height=thick
-              circle r=middle_out
-              circle r=middle_in hole
-            # the pins, out of the ring along the x axis, each a little inside the ring
-            transform ry=90
-              cylinder name="pin +x" r=pin h="pin_len + 0.5" z="middle_out - 0.5"
-            transform ry=-90
-              cylinder name="pin -x" r=pin h="pin_len + 0.5" z="middle_out - 0.5"
-          # a hole for each of the inner ring's pins, on the y axis
+    transform rx=ring1 z="thick / 2"
+      subtract name="middle ring"
+        union
+          extrude offset="-thick / 2" height=thick
+            circle r=middle_out
+            circle r=middle_in hole
+          # the pins, out of the ring along the x axis, each a little inside the ring
+          transform ry=90
+            cylinder name="pin +x" r=pin h="pin_len + 0.5" z="middle_out - 0.5"
+          transform ry=-90
+            cylinder name="pin -x" r=pin h="pin_len + 0.5" z="middle_out - 0.5"
+        # a hole for each of the inner ring's pins, on the y axis
+        transform rx=-90
+          cylinder name="hole +y" r="pin + gap" h="deep + 1" z="middle_in - 1"
+        transform rx=90
+          cylinder name="hole -y" r="pin + gap" h="deep + 1" z="middle_in - 1"
+    transform rx=ring1 z="thick / 2"
+      transform ry=ring2
+        union name="inner ring"
+          extrude offset="-thick / 2" height=thick
+            circle r=inner_out
+            circle r=inner_in hole
+          # the pins, out of the ring along the y axis
           transform rx=-90
-            cylinder name="hole +y" r="pin + gap" h="deep + 1" z="middle_in - 1"
+            cylinder name="pin +y" r=pin h="pin_len + 0.5" z="inner_out - 0.5"
           transform rx=90
-            cylinder name="hole -y" r="pin + gap" h="deep + 1" z="middle_in - 1"
-    transform z="thick / 2"
-      transform rx=ring1
-        transform ry=ring2
-          union name="inner ring"
-            extrude offset="-thick / 2" height=thick
-              circle r=inner_out
-              circle r=inner_in hole
-            # the pins, out of the ring along the y axis
-            transform rx=-90
-              cylinder name="pin +y" r=pin h="pin_len + 0.5" z="inner_out - 0.5"
-            transform rx=90
-              cylinder name="pin -y" r=pin h="pin_len + 0.5" z="inner_out - 0.5"
+            cylinder name="pin -y" r=pin h="pin_len + 0.5" z="inner_out - 0.5"
   `,
 };
 

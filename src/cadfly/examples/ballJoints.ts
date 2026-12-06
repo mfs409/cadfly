@@ -171,16 +171,15 @@ export const ballStudMount: ExampleSpec = {
             box name=plate w=plate_w d=plate_w h="plate_t + 0.5" z="outer - 0.5"
             repeat times=slits counter=i
               transform rz="slit_turn + half + 2 * half * i"
-                transform z=slit_depth
-                  transform ry="0 - bend"
-                    transform z="0 - slit_depth"
-                      intersect name=flap
-                        use name=socket_shell values="cavity, wall, opening, cone_angle"
-                        extrude name=wedge offset="0 - outer - 2" height="outer + 2 + slit_depth + hinge"
-                          polygon
-                            point u=apex v=0
-                            point u="apex + 3 * outer * cos(half)" v="3 * outer * sin(half)"
-                            point u="apex + 3 * outer * cos(half)" v="0 - 3 * outer * sin(half)"
+                transform ry="0 - bend" z=slit_depth
+                  transform z="0 - slit_depth"
+                    intersect name=flap
+                      use name=socket_shell values="cavity, wall, opening, cone_angle"
+                      extrude name=wedge offset="0 - outer - 2" height="outer + 2 + slit_depth + hinge"
+                        polygon
+                          point u=apex v=0
+                          point u="apex + 3 * outer * cos(half)" v="3 * outer * sin(half)"
+                          point u="apex + 3 * outer * cos(half)" v="0 - 3 * outer * sin(half)"
           repeat times=4 counter=i
             cylinder name="mounting hole" r=1.6 h="plate_t + 2" z="outer - 1" x="(plate_w / 2 - 4) * sqrt(2) * cos(45 + 90 * i)" y="(plate_w / 2 - 4) * sqrt(2) * sin(45 + 90 * i)"
           transform z="outer + plate_t"
@@ -252,7 +251,6 @@ export const limitedBallJoint: ExampleSpec = {
         set name=sin_post value="neck_r / cavity"
         set name=cos_post value="sqrt(1 - sin_post * sin_post)"
         set name=sin_beta value="sin(max_tilt) * cos_post + cos(max_tilt) * sin_post"
-        set name=cos_beta value="cos(max_tilt) * cos_post - sin(max_tilt) * sin_post"
         set name=opening value="cavity * sin_beta"
         # a row to choose the clearance from: with clearances at 1 (and the pose
         # above ignored) there is one stud and a row of four sockets, laid flat to
@@ -364,16 +362,15 @@ export const limitedBallJoint: ExampleSpec = {
               use name=tag values=n
           repeat times=slits counter=i
             transform rz="slit_turn + half + 2 * half * i"
-              transform z=slit_depth
-                transform ry="0 - bend"
-                  transform z="0 - slit_depth"
-                    intersect name=flap
-                      use name=socket_shell values="cavity, wall, opening, cone_angle"
-                      extrude name=wedge offset="0 - outer - 2" height="outer + 2 + slit_depth + hinge"
-                        polygon
-                          point u=apex v=0
-                          point u="apex + 3 * outer * cos(half)" v="3 * outer * sin(half)"
-                          point u="apex + 3 * outer * cos(half)" v="0 - 3 * outer * sin(half)"
+              transform ry="0 - bend" z=slit_depth
+                transform z="0 - slit_depth"
+                  intersect name=flap
+                    use name=socket_shell values="cavity, wall, opening, cone_angle"
+                    extrude name=wedge offset="0 - outer - 2" height="outer + 2 + slit_depth + hinge"
+                      polygon
+                        point u=apex v=0
+                        point u="apex + 3 * outer * cos(half)" v="3 * outer * sin(half)"
+                        point u="apex + 3 * outer * cos(half)" v="0 - 3 * outer * sin(half)"
       `,
     },
     tagScript,
@@ -559,12 +556,11 @@ export const cSocketBallJoint: ExampleSpec = {
           repeat times=2 counter=i
             # the arm at +y, then the arm at -y turned the other way
             set name=side value="1 - 2 * i"
-            transform x=back
-              transform rz="side * bend"
-                transform x="0 - back"
-                  intersect name=arm
-                    use name=c_shell values="cavity, wall, opening, cone_angle, slot_w, slot_top"
-                    box name="arm region" w="outer + 2 - back + hinge" d="outer + 2" h="slot_top + hinge - low" x="(outer + 2 + back - hinge) / 2" y="side * (outer + 2) / 2" z=low
+            transform rz="side * bend" x=back
+              transform x="0 - back"
+                intersect name=arm
+                  use name=c_shell values="cavity, wall, opening, cone_angle, slot_w, slot_top"
+                  box name="arm region" w="outer + 2 - back + hinge" d="outer + 2" h="slot_top + hinge - low" x="(outer + 2 + back - hinge) / 2" y="side * (outer + 2) / 2" z=low
           subtract name=plate
             box name=plate w=plate_w d=plate_w h="plate_t + 0.5" z="outer - 0.5"
             repeat times=4 counter=i

@@ -444,28 +444,27 @@ export const figureElbow: ExampleSpec = {
         extrude name=pin plane=YZ offset="-pin_reach" height="2 * pin_reach"
           circle r=pin_r
     transform z=limb_len rx=open
-      union name="lower limb"
-        subtract name=body
-          union
-            subtract name=lower
-              cylinder name=limb r=limb_r h="limb_len - gap / 2" z="-limb_len"
-              extrude name=slant plane=YZ offset="-big" height="2 * big"
-                polygon
-                  point u=0 v=0
-                  point u=big v="-big * tan(half)"
-                  point u=big v=big
-                  point u=0 v=big
-            # the tongue, between the cheeks
-            intersect name=tongue
-              extrude plane=YZ offset="-tongue_t / 2" height=tongue_t
-                circle r=end_r
-              cylinder r=limb_r h="2 * end_r" z="-end_r"
-          # room for the cheeks' round ends, outside the tongue
-          extrude name="room right" plane=YZ offset="tongue_t / 2" height="big"
-            circle r="end_r + gap"
-          extrude name="room left" plane=YZ offset="-big - tongue_t / 2" height="big"
-            circle r="end_r + gap"
-          extrude name=hole plane=YZ offset="-big" height="2 * big"
-            circle r="pin_r + gap"
+      subtract name="lower limb"
+        union
+          subtract name=lower
+            cylinder name=limb r=limb_r h="limb_len - gap / 2" z="-limb_len"
+            extrude name=slant plane=YZ offset="-big" height="2 * big"
+              polygon
+                point u=0 v=0
+                point u=big v="-big * tan(half)"
+                point u=big v=big
+                point u=0 v=big
+          # the tongue, between the cheeks
+          intersect name=tongue
+            extrude plane=YZ offset="-tongue_t / 2" height=tongue_t
+              circle r=end_r
+            cylinder r=limb_r h="2 * end_r" z="-end_r"
+        # room for the cheeks' round ends, outside the tongue
+        extrude name="room right" plane=YZ offset="tongue_t / 2" height="big"
+          circle r="end_r + gap"
+        extrude name="room left" plane=YZ offset="-big - tongue_t / 2" height="big"
+          circle r="end_r + gap"
+        extrude name=hole plane=YZ offset="-big" height="2 * big"
+          circle r="pin_r + gap"
   `,
 };
