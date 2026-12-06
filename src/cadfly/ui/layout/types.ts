@@ -53,6 +53,8 @@ export interface Metrics {
   foldH: number;
   /** Height of the line above a script that has a header (with its button and chips) */
   scriptHeaderH: number;
+  /** How far the frame around a script reaches past its header and blocks, on every side */
+  framePad: number;
 }
 
 /** The sizes used unless others are given */
@@ -70,6 +72,7 @@ export const DEFAULT_METRICS: Metrics = {
   foldW: 0.36,
   foldH: 0.3,
   scriptHeaderH: 0.42,
+  framePad: 0.12,
 };
 
 /**
@@ -169,14 +172,29 @@ export type DropPoint = ListPoint & {
   y: number;
 };
 
+/** What kind of script a script is, which decides the color of its frame */
+export enum ScriptRole {
+  /** The script named `build`, which makes the shapes by itself. */
+  Build = "build",
+  /** A script with a name of its own, which `use` blocks run. */
+  Named = "named",
+  /** A script with no name, which only gives values to variables. */
+  Global = "global",
+}
+
 /** What every script header has, whether or not its name and inputs can be edited */
 interface ScriptLayoutBase {
   /** The id of the script */
   scriptId: string;
+  /** What kind of script it is */
+  role: ScriptRole;
   /**
-   * The first block of the script: the one that a tap on the strip of a folded
-   * script takes hold of. None for a script with no blocks.
+   * The frame drawn behind the whole script: its header, its blocks (or the
+   * strip of a folded one), and a little room around them.
+   * It is only a background: nothing is hit-tested against it.
    */
+  frame: Rect;
+  /** The first block of the script. None for a script with no blocks. */
   firstId?: string;
   /**
    * Where the script's first block is, in meters from the program's top left
@@ -186,21 +204,31 @@ interface ScriptLayoutBase {
   blocksAt: Point;
   /** The whole line above the script */
   header: Rect;
-  /** The +/- button, at the left of the header (a script of several blocks) */
+  /**
+   * The +/- button, at the left of the header. Every header has one, and it
+   * does something when the script has blocks (see `canFold`).
+   */
   button?: Rect;
   /**
    * The plain text drawn in the header, and where. It is what the header says:
    * the script's name and inputs ("bracket(w, h)"), "global" for a global
-   * script, and "3 blocks", or "2 more" when the rest is folded away. When the
-   * name and inputs are chips, they are shown by those, and the text is only
-   * the count.
+   * script, and "3 blocks" for several blocks, or for any folded script. When
+   * the name and inputs are chips, they are shown by those, and the text is
+   * only the count.
    */
   text: { rect: Rect; text: string };
-  /** Is the script folded, so that only its first block shows */
+  /** Is the script folded, so that none of its blocks show (only the strip) */
   collapsed: boolean;
   /**
-   * A folded script: the thin strip under its first block that stands for the
-   * others
+   * Is there anything to fold: does the script have blocks? The button of an
+   * empty script is drawn dim and does nothing.
+   */
+  canFold: boolean;
+  /** How many blocks the script has */
+  count: number;
+  /**
+   * A folded script: the thin strip under its header that stands for its
+   * blocks. A tap on it unfolds the script.
    */
   strip?: Rect;
 }

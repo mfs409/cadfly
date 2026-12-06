@@ -1,5 +1,5 @@
 import { BUILD, type Script } from "../../language/types";
-import { type LayoutOptions, type Metrics, type Rect, ScriptHeaderKind, type ScriptLayout } from "./types";
+import { type LayoutOptions, type Metrics, type Rect, ScriptHeaderKind, type ScriptLayout, ScriptRole } from "./types";
 import { allowsScripts } from "../../language/modes";
 
 /**
@@ -11,7 +11,8 @@ import { allowsScripts } from "../../language/modes";
 /**
  * The words a script header says: the script's name and inputs (nothing when
  * the program has only one script, which needs no name), then how many blocks
- * it has, or how many are folded away.
+ * it has (said for a script of several blocks, and for any folded script,
+ * whose blocks are all out of sight).
  *
  * @param script The script.
  * @param several Does the program have more than one script?
@@ -19,7 +20,8 @@ import { allowsScripts } from "../../language/modes";
  */
 function headerLabel(script: Script, several: boolean, folded: boolean): { label: string; count: string } {
   const named = several ? (script.name === undefined ? "global" : script.name === BUILD || !script.inputs ? script.name : `${script.name}(${script.inputs})`) : "";
-  const count = script.blocks.length > 1 ? (folded ? `${script.blocks.length - 1} more` : `${script.blocks.length} blocks`) : "";
+  const n = script.blocks.length;
+  const count = n > 1 || (folded && n > 0) ? `${n} ${n === 1 ? "block" : "blocks"}` : "";
   return { label: [named, count].filter(Boolean).join(" · "), count };
 }
 
@@ -42,30 +44,37 @@ export function hasHeader(script: Script, several: boolean): boolean {
  *
  * @param script The script.
  * @param several Does the program have more than one script?
- * @param folded Is the script folded, so that only its first block shows?
+ * @param folded Is the script folded, so that none of its blocks show?
  * @param x Where the script's left edge is.
  * @param y Where its first block's top is: the header goes above it.
+ * @param reach How far right and how far down the script goes (including the
+ *              strip of a folded script), so that the frame can go around it.
  * @param opts The layout options: how text is measured and which mode is in use.
  * @param m The sizes to lay out with.
  * @returns The header, with the position the first block is at relative to the
  *          program's top left filled in from `x` and `y`.
  */
-export function layoutScriptHeader(script: Script, several: boolean, folded: boolean, x: number, y: number, opts: LayoutOptions, m: Metrics): ScriptLayout {
+export function layoutScriptHeader(script: Script, several: boolean, folded: boolean, x: number, y: number, reach: { right: number; bottom: number }, opts: LayoutOptions, m: Metrics): ScriptLayout {
   const { label, count } = headerLabel(script, several, folded);
-  const button = script.blocks.length > 1;
+  // every header has the button, so that the names line up; it works when there is something to fold
+  const button = true;
   // a named script (not build) has its name and inputs as chips, and a button to remove it, where scripts are a thing the mode has
   const editable = several && allowsScripts(opts.mode) && script.name !== undefined && script.name !== BUILD;
   const top = y - m.scriptHeaderH - 0.03;
   const chipH = m.scriptHeaderH - 0.04;
   const chipY = top + 0.02;
   const left = button ? m.foldW + m.gap : 0;
+  const role = script.name === undefined ? ScriptRole.Global : script.name === BUILD ? ScriptRole.Build : ScriptRole.Named;
+  /** The frame around the header and everything the header's script shows. */
+  const frameAround = (header: Rect): Rect => ({ x: x - m.framePad, y: header.y - m.framePad, w: Math.max(reach.right, header.x + header.w) - x + 2 * m.framePad, h: reach.bottom - header.y + 2 * m.framePad });
   const common = {
     scriptId: script.id,
+    role,
     ...(script.blocks.length ? { firstId: script.blocks[0].id } : {}),
     blocksAt: { x: x - opts.x, y: y - opts.y },
   };
   const buttonRect: { button?: Rect } = button ? { button: { x: x, y: chipY, w: m.foldW, h: chipH } } : {};
-  const tail = { collapsed: folded };
+  const tail = { collapsed: folded, count: script.blocks.length, canFold: script.blocks.length > 0 };
   if (editable) {
     let cx = x + left;
     /** A chip as wide as its text, with room at either side, at the current x. */
@@ -82,10 +91,10 @@ export function layoutScriptHeader(script: Script, several: boolean, folded: boo
     const remove = { x: cx, y: chipY, w: m.foldW, h: chipH };
     cx += m.foldW;
     const header = { x, y: top, w: cx - x + m.padX, h: m.scriptHeaderH };
-    return { kind: ScriptHeaderKind.Editable, ...common, header, ...buttonRect, text, nameChip, inputsChip, remove, ...tail };
+    return { kind: ScriptHeaderKind.Editable, ...common, frame: frameAround(header), header, ...buttonRect, text, nameChip, inputsChip, remove, ...tail };
   }
   const header = { x, y: top, w: left + opts.measure(label) + 2 * m.padX, h: m.scriptHeaderH };
   const textLeft = button ? m.foldW + 0.08 : 0;
   const text = { rect: { x: x + textLeft, y: top, w: header.w - textLeft, h: m.scriptHeaderH }, text: label };
-  return { kind: ScriptHeaderKind.Plain, ...common, header, ...buttonRect, text, ...tail };
+  return { kind: ScriptHeaderKind.Plain, ...common, frame: frameAround(header), header, ...buttonRect, text, ...tail };
 }

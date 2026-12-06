@@ -38,4 +38,5 @@ export {
   type Rect,
   ScriptHeaderKind,
   type ScriptLayout,
+  ScriptRole,
 } from "./types";

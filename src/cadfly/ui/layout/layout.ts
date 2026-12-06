@@ -138,20 +138,25 @@ export function layoutProgram(program: Program, opts: LayoutOptions): ProgramLay
   const several = program.length > 1;
   let below = 0;
   program.forEach((script, n) => {
-    const at = script.at ?? { x: 0, y: n === 0 ? 0 : below + m.scriptHeaderH + 0.4 };
+    const at = script.at ?? { x: 0, y: n === 0 ? 0 : below + m.scriptHeaderH + 0.4 + 2 * m.framePad };
     const x = opts.x + at.x;
     const y = opts.y + at.y;
-    const folded = script.collapsed === true && script.blocks.length > 1;
-    const shown = folded ? script.blocks.slice(0, 1) : script.blocks;
-    const inner = layoutList(ctx, shown, null, script.id, x, y, Math.max(opts.width - at.x, 3));
+    // a script with no header has no button to unfold it, so it is never folded
+    const headed = hasHeader(script, several);
+    const folded = headed && script.collapsed === true && script.blocks.length > 0;
+    const dropPointsBefore = out.dropPoints.length;
+    const inner = layoutList(ctx, folded ? [] : script.blocks, null, script.id, x, y, Math.max(opts.width - at.x, 3));
     // nothing can be dropped on a hidden part
-    if (folded) out.dropPoints.splice(out.dropPoints.findLastIndex((a) => "scriptId" in a && a.scriptId === script.id && a.index === 1), 1);
+    if (folded) out.dropPoints.length = dropPointsBefore;
     below = inner.bottom - opts.y;
-    if (!hasHeader(script, several)) return;
-    const layout: ScriptLayout = layoutScriptHeader(script, several, folded, x, y, opts, m);
-    out.top = Math.min(out.top, layout.header.y);
+    if (!headed) return;
+    const stripY = inner.bottom + 0.04;
+    const reach = { right: folded ? Math.max(inner.right, x + 1.2) : inner.right, bottom: folded ? stripY + m.foldH : inner.bottom };
+    const layout: ScriptLayout = layoutScriptHeader(script, several, folded, x, y, reach, opts, m);
+    out.top = Math.min(out.top, layout.frame.y);
+    out.bottom = Math.max(out.bottom, layout.frame.y + layout.frame.h);
     if (folded) {
-      layout.strip = { x, y: inner.bottom + 0.04, w: Math.max(1.2, inner.right - x), h: m.foldH };
+      layout.strip = { x, y: stripY, w: Math.max(1.2, inner.right - x), h: m.foldH };
       out.bottom = Math.max(out.bottom, layout.strip.y + layout.strip.h);
       below = layout.strip.y + layout.strip.h - opts.y;
     }

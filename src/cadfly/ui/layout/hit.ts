@@ -47,7 +47,7 @@ export enum HitKind {
  * - `info`: the "?" of a block that reports on what is inside it, with where
  *   it is (to show what it found next to it).
  * - `button`: the block's own button, by its id.
- * - `scriptFold`: the +/- button of a script.
+ * - `scriptFold`: the +/- button of a script (and the strip of a folded one).
  * - `scriptName`, `scriptInputs`: the chips of a script's header, to edit,
  *   with where they are (to put the editor over them).
  * - `scriptRemove`: the button that removes a script.
@@ -55,8 +55,7 @@ export enum HitKind {
  *   whole script.
  * - `field`: a field to edit, with where it is (to put the editor over it).
  * - `flag`: a tick to turn over.
- * - `block`: the block, anywhere else on it, to pick it up or select it (and
- *   the strip of a folded script, which stands for its first block).
+ * - `block`: the block, anywhere else on it, to pick it up or select it.
  */
 export type Hit =
   | { kind: HitKind.BlockFold; blockId: string }
@@ -164,7 +163,7 @@ function headerParts(s: ScriptLayout): { rect: Rect; answer: Hit }[] {
   const kept = listedHeaderParts.get(s);
   if (kept) return kept;
   const parts: { rect: Rect; answer: Hit }[] = [];
-  if (s.button) parts.push({ rect: s.button, answer: { kind: HitKind.ScriptFold, scriptId: s.scriptId } });
+  if (s.button && s.canFold) parts.push({ rect: s.button, answer: { kind: HitKind.ScriptFold, scriptId: s.scriptId } });
   if (s.kind === ScriptHeaderKind.Editable) {
     parts.push({ rect: s.nameChip.rect, answer: { kind: HitKind.ScriptName, scriptId: s.scriptId, rect: s.nameChip.rect } });
     parts.push({ rect: s.inputsChip.rect, answer: { kind: HitKind.ScriptInputs, scriptId: s.scriptId, rect: s.inputsChip.rect } });
@@ -253,7 +252,7 @@ export function hit(layout: ProgramLayout, x: number, y: number, min = 0): Hit |
   }
   for (const s of layout.scripts) {
     if (rectContains(s.header, x, y)) return { kind: HitKind.ScriptHeader, scriptId: s.scriptId };
-    if (s.firstId && s.strip && rectContains(s.strip, x, y)) return { kind: HitKind.Block, blockId: s.firstId };
+    if (s.strip && rectContains(s.strip, x, y)) return { kind: HitKind.ScriptFold, scriptId: s.scriptId };
   }
   return undefined;
 }

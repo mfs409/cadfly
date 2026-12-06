@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { commandById } from "../src/cadfly/language/commands";
 import { findBlock, createEmptyProgram } from "../src/cadfly/language/program";
-import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "../src/cadfly/ui/layout";
+import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, ScriptRole, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "../src/cadfly/ui/layout";
 import type { Block, Point, Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { addScript, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
@@ -168,7 +168,7 @@ describe("blocks in a list", () => {
     expect(l.dropPoints.map((a) => [holderOf(a), a.index])).toEqual([[null, 0], [null, 1], [null, 2], [null, 3]]);
     expect(l.dropPoints[0]).toMatchObject({ x: 1, y: 2 });
     expect(l.dropPoints[1].y).toBeCloseTo(l.blocks[1].bounds.y);
-    expect(l.dropPoints[3].y).toBeCloseTo(l.bottom);
+    expect(l.bottom).toBeCloseTo(l.dropPoints[3].y + DEFAULT_METRICS.framePad); // the script's frame reaches a little below the last block
   });
 
   test("an empty program still has one drop point", () => {
@@ -473,7 +473,9 @@ describe("the layout of scripts", () => {
     const a = l.scripts[0];
     expect(a.header.y + a.header.h).toBeLessThanOrEqual(2); // above the first block
     expect(a.button!.x).toBe(1);
-    expect(l.scripts[1].button).toBeUndefined(); // one block has nothing to fold
+    expect(l.scripts[1].button).toBeDefined(); // a script of one block has the button too, so the names line up
+    expect(l.scripts[1].button!.x).toBe(a.button!.x);
+    expect(l.scripts[1].canFold).toBe(true);
     expect(lay(oneScript([box("x")])).scripts).toEqual([]);
     expect(lay(oneScript([box("x"), box("y")])).scripts.map(labelOf)).toEqual(["2 blocks"]);
     expect(lay(createEmptyProgram()).scripts).toEqual([]);
@@ -516,24 +518,54 @@ describe("the layout of scripts", () => {
     expect(scriptsFor(["set", "box"])).toEqual(["s1", "s2", "s3"]);
   });
 
-  test("a folded script shows its first block and a strip, and offers only the place above it", () => {
+  test("a folded script shows none of its blocks, only its header and a strip, and offers no place to drop", () => {
     const l = lay(setScriptFold(three(), "s1", true));
-    expect(l.blocks.map((b) => b.block.id)).toEqual(["a1", "b1", "c1", "c2"]); // a2 is hidden
+    expect(l.blocks.map((b) => b.block.id)).toEqual(["b1", "c1", "c2"]); // a1 and a2 are both hidden
     const a = l.scripts[0];
     expect(a.collapsed).toBe(true);
     expect(a.strip).toBeDefined();
-    expect(labelOf(a)).toBe("build · 1 more");
-    expect(l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s1").map((x) => x.index)).toEqual([0]);
+    expect(labelOf(a)).toBe("build · 2 blocks");
+    expect(l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s1")).toEqual([]);
     expect(l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s2")).toHaveLength(2); // the others are as they were
   });
 
-  test("the script's button, its header and its strip are what is under a pointer there: the strip stands for the first block", () => {
+  test("a script of one block folds too, and says how many blocks it hides", () => {
+    const l = lay(setScriptFold(three(), "s2", true));
+    const b = l.scripts[1];
+    expect(l.blocks.map((x) => x.block.id)).not.toContain("b1");
+    expect([b.collapsed, labelOf(b), b.strip !== undefined]).toEqual([true, "b · 1 block", true]);
+  });
+
+  test("a script folded away leaves a header and its strip, below which the next script starts", () => {
+    // no script has a place of its own here, so each goes below the one before
+    const stacked: Program = [{ id: "s1", name: "build", blocks: [box("a1"), box("a2")] }, { id: "s2", name: "f", blocks: [box("b1")] }];
+    const open = lay(stacked);
+    const folded = lay(setScriptFold(stacked, "s1", true));
+    expect(folded.scripts[1].header.y).toBeLessThan(open.scripts[1].header.y); // the space the blocks took is given back
+    expect(folded.scripts[1].header.y).toBeGreaterThanOrEqual(folded.scripts[0].strip!.y + folded.scripts[0].strip!.h);
+  });
+
+  test("a script with no header is never folded, so a lone script cannot disappear", () => {
+    const l = lay(setScriptFold(oneScript([box("x")]), "s1", true));
+    expect(l.blocks.map((b) => b.block.id)).toEqual(["x"]);
+    expect(l.scripts).toEqual([]);
+  });
+
+  test("the button of an empty script is there but does nothing", () => {
+    const l = lay([...oneScript([box("a")]), { id: "s2", name: "empty", blocks: [] }]);
+    const e = l.scripts[1];
+    expect([e.button !== undefined, e.canFold]).toEqual([true, false]);
+    const mid = (r: { x: number; y: number; w: number; h: number }) => [r.x + r.w / 2, r.y + r.h / 2] as const;
+    expect(hit(l, ...mid(e.button!))).toEqual({ kind: HitKind.ScriptHeader, scriptId: "s2" } as Hit);
+  });
+
+  test("the script's button, its header and its strip are what is under a pointer there: the strip unfolds the script", () => {
     const folded = lay(setScriptFold(three(), "s1", true));
     const a = folded.scripts[0];
     const mid = (r: { x: number; y: number; w: number; h: number }) => [r.x + r.w / 2, r.y + r.h / 2] as const;
     expect(hit(folded, ...mid(a.button!))).toEqual({ kind: HitKind.ScriptFold, scriptId: "s1" });
     expect(hit(folded, a.header.x + a.header.w - 0.05, a.header.y + a.header.h / 2)).toEqual({ kind: HitKind.ScriptHeader, scriptId: "s1" });
-    expect(hit(folded, ...mid(a.strip!))).toEqual({ kind: HitKind.Block, blockId: "a1" } as Hit);
+    expect(hit(folded, ...mid(a.strip!))).toEqual({ kind: HitKind.ScriptFold, scriptId: "s1" } as Hit);
     const open = lay(three());
     expect(hit(open, ...mid(open.scripts[2].button!))).toEqual({ kind: HitKind.ScriptFold, scriptId: "s3" });
   });
@@ -573,6 +605,92 @@ describe("asking again which drop points take some blocks (as a drag does at eve
     expect(inside(withBox)).toHaveLength(0);
     // asking about the first again still gives its own answer
     expect(inside(withUnion)).toHaveLength(1);
+  });
+});
+
+describe("the frame around a script", () => {
+  const lay = (p: Program, width = 8) => layoutProgram(p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  const pad = DEFAULT_METRICS.framePad;
+  /** A script's own blocks: the ones its drop points say are at the top of it */
+  const blocksOf = (l: ReturnType<typeof lay>, program: Program, scriptId: string) => {
+    const ids = new Set(program.find((s) => s.id === scriptId)!.blocks.map((b) => b.id));
+    return l.blocks.filter((b) => ids.has(b.block.id)).map((b) => b.bounds);
+  };
+  const right = (r: Rect) => r.x + r.w;
+  const bottom = (r: Rect) => r.y + r.h;
+
+  test("the frame goes around the header and all the blocks, with the same room on every side", () => {
+    const program = three();
+    const l = lay(program);
+    for (const s of l.scripts) {
+      const around = [s.header, ...blocksOf(l, program, s.scriptId)];
+      expect(s.frame.x).toBeCloseTo(Math.min(...around.map((r) => r.x)) - pad);
+      expect(s.frame.y).toBeCloseTo(Math.min(...around.map((r) => r.y)) - pad);
+      expect(right(s.frame)).toBeCloseTo(Math.max(...around.map(right)) + pad);
+      expect(bottom(s.frame)).toBeCloseTo(Math.max(...around.map(bottom)) + pad);
+    }
+  });
+
+  test("the frame is as wide as the wider of the header and the blocks", () => {
+    // an empty script has only its header, so the header gives the width
+    const empty = lay([{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "a_name_that_is_longer_than_anything_else_here", blocks: [] }]).scripts[1];
+    expect(right(empty.frame)).toBeCloseTo(right(empty.header) + pad);
+    // a script whose blocks go past its header gives the width by its blocks
+    const program = three();
+    const l = lay(program);
+    const first = l.scripts[0];
+    const widest = Math.max(...blocksOf(l, program, "s1").map(right));
+    expect(widest).toBeGreaterThan(right(first.header));
+    expect(right(first.frame)).toBeCloseTo(widest + pad);
+  });
+
+  test("a folded script is framed around its header and its strip", () => {
+    const l = lay(setScriptFold(three(), "s1", true));
+    const a = l.scripts[0];
+    expect(a.strip).toBeDefined();
+    expect(bottom(a.frame)).toBeCloseTo(bottom(a.strip!) + pad);
+    expect(a.frame.x).toBeLessThan(a.strip!.x);
+    expect(right(a.frame)).toBeGreaterThanOrEqual(right(a.strip!) + pad - 1e-9);
+    const open = lay(three()).scripts[0];
+    expect(a.frame.h).toBeLessThan(open.frame.h); // the blocks it hides are not framed
+  });
+
+  test("a script with no header has no frame, and neither does a lone block", () => {
+    expect(lay(oneScript([box("x")])).scripts).toEqual([]);
+    expect(lay(createEmptyProgram()).scripts).toEqual([]);
+    expect(lay(oneScript([box("x"), box("y")])).scripts[0].frame.h).toBeGreaterThan(0); // two blocks do have one
+  });
+
+  test("scripts with no place of their own are framed apart, and the frames never touch", () => {
+    const l = lay([{ id: "s1", name: "build", blocks: [box("a"), box("b")] }, { id: "s2", name: "f", blocks: [box("c")] }, { id: "s3", name: "g", blocks: [box("d"), box("e")] }, { id: "s4", name: "empty", blocks: [] }]);
+    for (let i = 1; i < l.scripts.length; i++) {
+      const above = l.scripts[i - 1].frame;
+      expect(l.scripts[i].frame.y).toBeGreaterThan(bottom(above) + 0.1);
+    }
+  });
+
+  test("the layout's top and bottom reach the frames", () => {
+    const l = lay(three());
+    expect(l.top).toBeLessThanOrEqual(Math.min(...l.scripts.map((s) => s.frame.y)) + 1e-9);
+    expect(l.bottom).toBeGreaterThanOrEqual(Math.max(...l.scripts.map((s) => bottom(s.frame))) - 1e-9);
+    const folded = lay(setScriptFold(three(), "s1", true));
+    expect(folded.bottom).toBeGreaterThanOrEqual(Math.max(...folded.scripts.map((s) => bottom(s.frame))) - 1e-9);
+  });
+
+  test("each script says what kind it is: build, named, or global", () => {
+    const l = lay([{ id: "g", blocks: [set("g")] }, ...oneScript([box("a")]), { id: "f", name: "f", blocks: [box("b")] }]);
+    expect(l.scripts.map((s) => s.role)).toEqual([ScriptRole.Global, ScriptRole.Build, ScriptRole.Named]);
+  });
+
+  test("a frame is only a background: the places blocks drop, and what is under a pointer, are what they were", () => {
+    const l = lay(three());
+    const a = l.scripts[1]; // a one-block script, framed
+    // a point on the frame but outside the header and every block is over nothing
+    const x = a.frame.x + 0.02;
+    const y = a.frame.y + 0.02;
+    expect(hit(l, x, y)).toBeUndefined();
+    // the drop points are where the blocks are (not moved out by the frame)
+    expect(l.dropPoints.find((d) => "scriptId" in d && d.scriptId === "s2" && d.index === 0)).toMatchObject({ x: 1 });
   });
 });
 
@@ -727,7 +845,7 @@ describe("how far the layout reaches", () => {
     const l = layoutProgram(addScript(createEmptyProgram(), "f"), { x: 1, y: 2, width: 8, measure });
     const highest = Math.min(...l.scripts.map((s) => s.header.y));
     expect(highest).toBeLessThan(2); // above y, where the first script's blocks start
-    expect(l.top).toBeCloseTo(highest);
+    expect(l.top).toBeCloseTo(highest - DEFAULT_METRICS.framePad); // the frame reaches a little above the header
   });
 
   test("with nothing above y, the top is y", () => {

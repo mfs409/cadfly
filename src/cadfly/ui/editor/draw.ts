@@ -1,6 +1,6 @@
 import { blocksToWrap, hasBlocks } from "../../language/program";
 import type { Block, Program } from "../../language/types";
-import { type BlockLayout, type Part, PartKind, type ProgramLayout, type Rect, ScriptHeaderKind, blockOutline, layoutProgram, metricsForTouch } from "../layout";
+import { type BlockLayout, type Part, PartKind, type ProgramLayout, type Rect, ScriptHeaderKind, ScriptRole, blockOutline, layoutProgram, metricsForTouch } from "../layout";
 import { Icon } from "../icons";
 import type { PiecePool, ShapePool } from "../pool";
 import type { BlockColors, Theme } from "../theme";
@@ -107,11 +107,44 @@ function drawLayout(pool: PiecePool, shapes: ShapePool | undefined, l: ProgramLa
   }
 }
 
+/** How round the corners of a script's frame are (meters) */
+const SCRIPT_FRAME_RADIUS = 0.14;
+
+/** How wide the edge down the left of a script's frame is (meters) */
+const SCRIPT_EDGE_W = 0.06;
+
 /**
- * The line above each script that has one: a +/- button for several blocks, the
- * name (and for a named script in a mode that has scripts, chips to rename it
- * and change its inputs, and a button to remove it), and how many blocks; and
- * the strip that stands for a folded script.
+ * The frame behind each script that has a header: a panel around the header
+ * and the blocks, with a colored band under the header and a colored edge down
+ * the left, so that a script reads as one thing and where it ends is clear.
+ * The color says what kind of script it is. It is only drawn: nothing can be
+ * touched on it, and it is drawn under the blocks.
+ *
+ * @param pool The pool to draw with.
+ * @param l The layout to draw the script frames of.
+ * @param c The colors to draw with.
+ */
+function drawScriptFrames(pool: PiecePool, l: ProgramLayout, c: BlockColors) {
+  const bands: Record<ScriptRole, string> = { [ScriptRole.Build]: c.scriptBuild, [ScriptRole.Named]: c.scriptNamed, [ScriptRole.Global]: c.scriptGlobal };
+  for (const s of l.scripts) {
+    const { frame, header } = s;
+    const band = bands[s.role];
+    pool.draw({ ...frame, fill: c.scriptPanelFill, line: c.scriptPanelLine, lineWidth: 0.02, radius: SCRIPT_FRAME_RADIUS, boxZ: zIndex(-4) });
+    // the band holds the header; it ends just under the header's line
+    const bandH = header.y + header.h + 0.03 - frame.y;
+    pool.draw({ x: frame.x, y: frame.y, w: frame.w, h: bandH, fill: band, radius: SCRIPT_FRAME_RADIUS, boxZ: zIndex(-3) });
+    // the edge down the left joins the band to the bottom of the frame
+    const edgeY = frame.y + bandH - SCRIPT_FRAME_RADIUS;
+    pool.draw({ x: frame.x, y: edgeY, w: SCRIPT_EDGE_W, h: frame.y + frame.h - edgeY - SCRIPT_FRAME_RADIUS, fill: band, radius: 0, boxZ: zIndex(-3) });
+  }
+}
+
+/**
+ * The line above each script that has one: a +/- button (drawn dim when the
+ * script has no blocks to fold), the name (and for a named script in a mode
+ * that has scripts, chips to rename it and change its inputs, and a button to
+ * remove it), and how many blocks; and the strip that stands for a folded
+ * script.
  *
  * @param pool The pool to draw with.
  * @param l The layout to draw the script headers of.
@@ -120,11 +153,11 @@ function drawLayout(pool: PiecePool, shapes: ShapePool | undefined, l: ProgramLa
  */
 function drawScripts(pool: PiecePool, l: ProgramLayout, editing: Rect | undefined, c: BlockColors) {
   for (const s of l.scripts) {
-    if (s.button) pool.draw({ ...s.button, fill: c.quietFill, line: c.quietLine, lineWidth: QUIET_LINE, boxZ: zIndex(1), text: s.collapsed ? "+" : "−", textColor: c.words, textSize: TEXT_SIZE, textZ: zIndex(2) });
+    if (s.button) pool.draw({ ...s.button, fill: s.canFold ? c.quietFill : c.quietDimFill, line: s.canFold ? c.quietLine : c.quietDimLine, lineWidth: QUIET_LINE, boxZ: zIndex(1), text: s.collapsed ? "+" : "−", textColor: s.canFold ? c.words : c.wordsFaded, textSize: TEXT_SIZE, textZ: zIndex(2) });
     if (s.kind === ScriptHeaderKind.Editable) {
       for (const chipOf of [s.nameChip, s.inputsChip]) if (chipOf.rect !== editing) pool.draw({ ...chipOf.rect, fill: c.chip, line: c.chipLine, boxZ: zIndex(1), text: chipOf.text, textColor: c.dark, textSize: SCRIPT_CHIP_TEXT_SIZE, textZ: zIndex(2) });
     }
-    if (s.text.text) pool.draw({ ...s.text.rect, text: s.text.text, textColor: c.count, textSize: TEXT_SIZE - 5, textZ: zIndex(2) });
+    if (s.text.text) pool.draw({ ...s.text.rect, text: s.text.text, textColor: c.scriptWords, textSize: TEXT_SIZE - 5, textZ: zIndex(2) });
     if (s.kind === ScriptHeaderKind.Editable) pool.draw({ ...s.remove, fill: c.removeFill, line: c.removeLine, lineWidth: QUIET_LINE, boxZ: zIndex(1), text: "×", textColor: c.words, textSize: TEXT_SIZE, textZ: zIndex(2) });
     if (s.strip) pool.draw({ ...s.strip, fill: c.hollowFill, line: c.hollowLine, boxZ: zIndex(0), text: "...", textColor: c.stripWords, textSize: TEXT_SIZE, textZ: zIndex(2) });
   }
@@ -224,6 +257,7 @@ export function draw(ctx: EditorContext) {
   // the workspace: the program, or the program without what is being carried (the layout was made from it)
   const editing = ctx.text.view()?.rect;
   const frame = ctx.frame();
+  drawScriptFrames(world, st.layout, c);
   drawLayout(world, worldShapes, st.layout, 0, host.problem()?.blockId, editing, ctx.theme);
   drawScripts(world, st.layout, editing, c);
   drawTextBox(ctx);

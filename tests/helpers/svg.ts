@@ -10,7 +10,7 @@ import * as path from "node:path";
 import opentype from "opentype.js";
 import { parseProject } from "../../src/cadfly/language/format";
 import type { Program } from "../../src/cadfly/language/types";
-import { type BlockLayout, type Measure, PartKind, type Rect, ScriptHeaderKind, blockOutline, layoutProgram } from "../../src/cadfly/ui/layout";
+import { type BlockLayout, type Measure, PartKind, type Rect, ScriptHeaderKind, ScriptRole, blockOutline, layoutProgram } from "../../src/cadfly/ui/layout";
 import type { ModeSpec } from "../../src/cadfly/language/modes";
 import type { Theme } from "../../src/cadfly/ui/theme";
 import { theme } from "./theme";
@@ -223,20 +223,27 @@ export function programToSvg(program: Program, o: SvgOptions): string {
   const c = o.theme.blocks;
   const layout = layoutProgram(program, { x: 0, y: 0, width: o.width ?? WORK_WIDTH, measure: o.measure, mode: o.mode });
   const body: string[] = [];
+  const bands = { [ScriptRole.Build]: c.scriptBuild, [ScriptRole.Named]: c.scriptNamed, [ScriptRole.Global]: c.scriptGlobal };
   for (const s of layout.scripts) {
-    if (s.button) body.push(rect(s.button, { fill: c.quietFill, line: c.quietLine, lineWidth: 0.015 }), text(s.button, s.collapsed ? "+" : "−", c.words));
+    // the frame behind the script: a panel, a band under the header and an edge down the left
+    const bandH = s.header.y + s.header.h + 0.03 - s.frame.y;
+    body.push(rect(s.frame, { fill: c.scriptPanelFill, line: c.scriptPanelLine, lineWidth: 0.02, radius: 0.14 }), rect({ ...s.frame, h: bandH }, { fill: bands[s.role], radius: 0.14 }));
+    body.push(rect({ x: s.frame.x, y: s.frame.y + bandH - 0.14, w: 0.06, h: s.frame.h - bandH + 0.14 - 0.14 }, { fill: bands[s.role], radius: 0 }));
+  }
+  for (const s of layout.scripts) {
+    if (s.button) body.push(rect(s.button, { fill: s.canFold ? c.quietFill : c.quietDimFill, line: s.canFold ? c.quietLine : c.quietDimLine, lineWidth: 0.015 }), text(s.button, s.collapsed ? "+" : "−", s.canFold ? c.words : c.wordsFaded));
     // a named script's name and inputs are chips (what is tapped to edit them), with a button to remove it
     if (s.kind === ScriptHeaderKind.Editable) {
       for (const chip of [s.nameChip, s.inputsChip]) body.push(rect(chip.rect, { fill: c.chip, line: c.chipLine }), text(chip.rect, chip.text, c.dark, 17));
       body.push(rect(s.remove, { fill: c.quietFill, line: c.quietLine, lineWidth: 0.015 }), text(s.remove, "×", c.words));
     }
-    body.push(text(s.text.rect, s.text.text, c.count, 15));
+    body.push(text(s.text.rect, s.text.text, c.scriptWords, 15));
     if (s.strip) body.push(rect(s.strip, { fill: c.hollowFill, line: c.hollowLine }), text(s.strip, "...", c.stripWords));
   }
   for (const b of layout.blocks) drawBlock(b, body, o.theme);
 
   // the picture is as big as what is drawn, with a margin
-  const rects = [...layout.blocks.map((b) => b.bounds), ...layout.scripts.flatMap((s) => [s.header, ...(s.strip ? [s.strip] : [])])];
+  const rects = [...layout.blocks.map((b) => b.bounds), ...layout.scripts.flatMap((s) => [s.frame, s.header, ...(s.strip ? [s.strip] : [])])];
   let x0 = 0;
   let y0 = 0;
   let x1 = 0;

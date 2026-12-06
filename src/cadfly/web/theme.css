@@ -91,6 +91,14 @@ html { font-size: clamp(16px, 1.25vw, 24px); }
   --block-chip-line: #00000040; /* the line round a light chip */
   --block-quiet-fill: #ffffff2e; /* a quiet button on a block, such as the one that folds it */
   --block-quiet-line: #ffffff55; /* the line round a quiet button */
+  --block-quiet-dim-fill: #ffffff12; /* the fold button of a script with no blocks, which does nothing */
+  --block-quiet-dim-line: #ffffff25; /* the line round that button */
+  --block-script-build: #1d4f91; /* the band and edge of the frame round the build script */
+  --block-script-named: #5b3a8c; /* the band and edge of the frame round a script with a name */
+  --block-script-global: #2f6b57; /* the band and edge of the frame round a script with no name */
+  --block-script-panel-fill: #ffffff0d; /* the panel behind a script, barely lighter than the workspace */
+  --block-script-panel-line: #ffffff3a; /* the line round that panel */
+  --block-script-words: #ffffffe6; /* the words in a script's header, which sit on the colored band */
   --block-frame-line: #ffffff55; /* the line round a block */
   --block-frame-faded-line: #ffffff30; /* the line round a block that is faded */
   --block-problem: #ff3b3b; /* the line round a block that has a problem, and the words that report it */
