@@ -6,6 +6,7 @@ import { readStl } from "../src/cadfly/geometry/stl";
 import { runProgram } from "../src/cadfly/language/run";
 import { exampleById } from "../src/cadfly/examples";
 import { buffersOf, snapshotOf } from "../src/cadfly/snapshot";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * What an STL export writes and which shapes count as parts, including hidden
@@ -15,7 +16,7 @@ import { buffersOf, snapshotOf } from "../src/cadfly/snapshot";
 const k = await sharedKernel();
 
 /** The snapshot of a program made by appending this block text, with or without the hidden shapes. */
-const snap = (text: string, withHidden = false) => snapshotOf(runProgram(k, applyOps([], [{ op: "append", blocks: text } satisfies Op]).program, {}, withHidden), withHidden);
+const snap = (text: string, withHidden = false) => snapshotOf(runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text } satisfies Op]).program, {}, withHidden), withHidden);
 
 /** The files in a zip, read by the reader of the zip tests' format: names from the directory, then the STL inside */
 function stlsIn(zip: Uint8Array): Map<string, ReturnType<typeof readStl>> {
@@ -39,7 +40,7 @@ const triangles = (m: { indices: Uint32Array | number[] }) => m.indices.length /
 
 describe("a run's hidden shapes", () => {
   test("the shapes at the top of build whose eye is shut are kept, named, and are not in the picture or the merged solid", () => {
-    const r = runProgram(k, applyOps([], [{ op: "append", blocks: "box name=seen w=10 d=10 h=10\nbox name=secret w=4 d=4 h=4 hidden" }]).program);
+    const r = runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: "box name=seen w=10 d=10 h=10\nbox name=secret w=4 d=4 h=4 hidden" }]).program);
     expect(r.shapes.map((s) => s.name)).toEqual(["seen"]);
     expect(r.hiddenShapes.map((s) => s.name)).toEqual(["secret"]);
     expect(r.combined!.volume()).toBeCloseTo(1000);
@@ -47,13 +48,13 @@ describe("a run's hidden shapes", () => {
   });
 
   test("when asked for, the merged solid with the hidden ones is made, and the visible one is left as it was", () => {
-    const r = runProgram(k, applyOps([], [{ op: "append", blocks: "box name=seen w=10 d=10 h=10\nbox name=secret w=4 d=4 h=4 x=20 hidden" }]).program, {}, true);
+    const r = runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: "box name=seen w=10 d=10 h=10\nbox name=secret w=4 d=4 h=4 x=20 hidden" }]).program, {}, true);
     expect(r.combined!.volume()).toBeCloseTo(1000);
     expect(r.combinedWithHidden!.volume()).toBeCloseTo(1064);
   });
 
   test("a hidden shape inside another block is part of that block's shape, not a shape of its own", () => {
-    const r = runProgram(k, applyOps([], [{ op: "append", blocks: "union name=both\n  box w=10 d=10 h=10\n  box w=4 d=4 h=4 x=20 hidden" }]).program);
+    const r = runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: "union name=both\n  box w=10 d=10 h=10\n  box w=4 d=4 h=4 x=20 hidden" }]).program);
     expect(r.hiddenShapes).toHaveLength(0);
   });
 

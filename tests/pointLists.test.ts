@@ -342,7 +342,7 @@ describe("how blocks in a list of points are shown and described", () => {
   });
 
   test("the instructions to the assistant say that a list of points can be made by repeat, if and set", () => {
-    const lines = systemPrompt().split("\n");
+    const lines = systemPrompt(BLOCKS).split("\n");
     const lineFor = (id: string) => lines.find((l) => l.startsWith(`- ${id}`) || l.startsWith(`- ${id} `)) ?? "";
     expect(lineFor("polygon")).toMatch(/Holds point; repeat\/if\/set make them/);
     expect(lineFor("vertices")).toMatch(/Holds vertex; repeat\/if\/set make them/);

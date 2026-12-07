@@ -10,6 +10,7 @@ import { type Message, newMessage } from "../src/cadfly/ui/chat/conversation";
 import { Mood } from "../src/cadfly/ui/wordlook";
 import { writeStored } from "../src/cadfly/ui/storage";
 import { ScriptedBackend } from "./helpers/scripted";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * What the assistant shows a page made of page elements: plain data for the
@@ -44,6 +45,7 @@ function make(model: LocalModel) {
   const page = { changed: () => void told.push("changed"), scrollToEnd: () => void told.push("scroll"), focusPrompt: () => void told.push("focus") };
   return new Chat(
     {
+      blockSet: BLOCKS,
       model,
       program: () => program,
       problem: () => undefined,

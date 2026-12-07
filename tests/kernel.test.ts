@@ -5,6 +5,7 @@ import { applyOps } from "../src/cadfly/assistant/ops";
 import { runProgram } from "../src/cadfly/language/run";
 import { snapshotOf } from "../src/cadfly/snapshot";
 import { box } from "./helpers/blocks";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** The geometry kernel itself, and releasing its memory after a run. */
 
@@ -17,7 +18,7 @@ const rect = (w: number, h: number): Vec2[] => [
   [0, h],
 ];
 
-const program = (text: string) => applyOps([], [{ op: "append", blocks: text }]).program;
+const program = (text: string) => applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program;
 
 describe("extrudeFlat", () => {
   test("20x10 rectangle extruded by 5", () => {

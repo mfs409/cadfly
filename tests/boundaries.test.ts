@@ -101,10 +101,6 @@ function usesInstalledSet(file: string): boolean {
  * removed from this list, until the installed set can go.
  */
 const KNOWN_INSTALLED_SET_USERS = [
-  "assistant/blocktext.ts",
-  "assistant/ops.ts",
-  "assistant/prompt.ts",
-  "examples/read.ts",
   "language/commands/entries/code.ts",
   "language/commands/entries/combine.ts",
   "language/commands/entries/shapes.ts",
@@ -115,10 +111,11 @@ const KNOWN_INSTALLED_SET_USERS = [
 ];
 
 /**
- * The files outside the page's own that name CADFly's block set directly. The
- * editor, the layouts and the edit functions are given a set instead.
+ * The files outside the page's own that name CADFly's block set directly: the
+ * examples, which are written for it, and the menu that adds one. The editor,
+ * the layout, the edit functions and the assistant are given a set instead.
  */
-const KNOWN_BLOCKS_USERS = ["assistant/ops.ts", "ui/menus.ts"];
+const KNOWN_BLOCKS_USERS = ["assistant/workedExamples.ts", "examples/read.ts", "ui/menus.ts"];
 
 describe("the layers of the block editor", () => {
   test("the core imports only the core, except for what is listed", () => {

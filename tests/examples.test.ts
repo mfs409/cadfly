@@ -63,7 +63,7 @@ const close = (got: number[], want: number[], digits = 5) => want.forEach((v, i)
 const vol = (r: RunResult) => r.combined!.volume();
 const names = (r: RunResult) => r.shapes.map((s) => s.name);
 const disc = (r: number) => 0.5 * 64 * r * r * Math.sin((2 * Math.PI) / 64); // the area of the 64-sided circle outline
-const run = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
+const run = (text: string) => runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program);
 
 /** The joint examples, and the variable (if any) that pulls them apart */
 const JOINTS: [name: string, parts: number, apart?: string][] = [

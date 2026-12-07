@@ -8,6 +8,7 @@ import { setScriptFold } from "../src/cadfly/language/edit";
 import { runProgram } from "../src/cadfly/language/run";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";
 import type { ModeSpec } from "../src/cadfly/language/modes";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** A mode that offers one kind of block, and has no switches and no scripts */
 const only = (kind: string): ModeSpec => ({ blocks: [kind], switches: false, scripts: false });
@@ -32,11 +33,11 @@ const sample = (): Program =>
  * (a list of scripts).
  */
 const apply = (ops: Op[], p: Program = sample()) => {
-  const out = applyOps(p, ops);
+  const out = applyOps(BLOCKS, p, ops);
   return { ...out, scripts: out.program, program: topBlocks(out.program) };
 };
 
-const fails = (ops: Op[], message: RegExp, p: Program = sample()) => expect(() => applyOps(p, ops)).toThrow(message);
+const fails = (ops: Op[], message: RegExp, p: Program = sample()) => expect(() => applyOps(BLOCKS, p, ops)).toThrow(message);
 
 describe("adding blocks", () => {
   test("append puts them at the end, with fresh ids and the defaults filled in", () => {
@@ -196,7 +197,7 @@ describe("when an op cannot be done", () => {
 
   test("a mode that offers a block lets set change any of its fields, and a field it does not have is refused", () => {
     const p = oneScript([blk("b1", "box", { name: "a" })]);
-    const change = (field: string, mode?: ModeSpec) => applyOps(p, [{ op: "set", block: "b1", field, value: "5" }], { mode });
+    const change = (field: string, mode?: ModeSpec) => applyOps(BLOCKS, p, [{ op: "set", block: "b1", field, value: "5" }], { mode });
     expect(change("w", only("box")).program[0].blocks[0].args.w).toBe("5");
     expect(change("x", only("box")).program[0].blocks[0].args.x).toBe("5");
     expect(change("x").program[0].blocks[0].args.x).toBe("5");
@@ -213,9 +214,9 @@ describe("when an op cannot be done", () => {
   test("nothing changeLog if any op fails, and the original is never touched", () => {
     const p = sample();
     const before = structuredClone(p);
-    expect(() => applyOps(p, [{ op: "append", blocks: "box" }, { op: "delete", block: "zz" }])).toThrow(OpError);
+    expect(() => applyOps(BLOCKS, p, [{ op: "append", blocks: "box" }, { op: "delete", block: "zz" }])).toThrow(OpError);
     expect(p).toEqual(before);
-    applyOps(p, [{ op: "delete", block: "b5" }]);
+    applyOps(BLOCKS, p, [{ op: "delete", block: "b5" }]);
     expect(p).toEqual(before);
   });
 
@@ -227,15 +228,15 @@ describe("when an op cannot be done", () => {
 
 describe("describing blocks", () => {
   test("by word and name where there is one", () => {
-    expect(describeBlock(blk("b1", "box", { name: "plate" }))).toBe('box "plate"');
-    expect(describeBlock(blk("b1", "set", { name: "w", value: "1" }))).toBe('set "w"');
-    expect(describeBlock(blk("b1", "lineUp", { names: "a" }))).toBe("align");
+    expect(describeBlock(BLOCKS, blk("b1", "box", { name: "plate" }))).toBe('box "plate"');
+    expect(describeBlock(BLOCKS, blk("b1", "set", { name: "w", value: "1" }))).toBe('set "w"');
+    expect(describeBlock(BLOCKS, blk("b1", "lineUp", { names: "a" }))).toBe("align");
   });
 });
 
 describe("the assistant and scripts", () => {
   test("append joins build, and never writes a place", () => {
-    const { program } = applyOps(three(), [{ op: "append", blocks: "sphere r=2" }]);
+    const { program } = applyOps(BLOCKS, three(), [{ op: "append", blocks: "sphere r=2" }]);
     expect(program).toHaveLength(3);
     expect(ids(program[0].blocks).slice(0, 2)).toEqual(["a1", "a2"]);
     expect(program[0].blocks[2].kind).toBe("sphere");
@@ -243,7 +244,7 @@ describe("the assistant and scripts", () => {
 
   test("append to an empty program puts the blocks in build", () => {
     for (const start of [[], createEmptyProgram()]) {
-      const { program } = applyOps(start, [{ op: "append", blocks: "sphere r=2\nbox" }]);
+      const { program } = applyOps(BLOCKS, start, [{ op: "append", blocks: "sphere r=2\nbox" }]);
       expect(program).toHaveLength(1);
       expect(program[0]).toMatchObject({ name: "build" });
       expect(program[0].blocks.map((b) => b.kind)).toEqual(["sphere", "box"]);
@@ -251,18 +252,18 @@ describe("the assistant and scripts", () => {
   });
 
   test("append can say which script, and \"globals\" makes a global script of set blocks", () => {
-    const named = applyOps(three(), [{ op: "append", blocks: "sphere r=2", to: "c" }]).program;
+    const named = applyOps(BLOCKS, three(), [{ op: "append", blocks: "sphere r=2", to: "c" }]).program;
     expect(named[2].blocks.map((b) => b.kind)).toEqual(["box", "box", "sphere"]);
-    const global = applyOps(three(), [{ op: "append", blocks: "set name=w value=4", to: "globals" }]).program;
+    const global = applyOps(BLOCKS, three(), [{ op: "append", blocks: "set name=w value=4", to: "globals" }]).program;
     expect(global).toHaveLength(4);
     expect(global[3]).toMatchObject({ id: "s4", blocks: [{ kind: "set" }] });
     expect(global[3].name).toBeUndefined();
-    expect(() => applyOps(three(), [{ op: "append", blocks: "sphere", to: "globals" }])).toThrow(/only set blocks/);
-    expect(() => applyOps(three(), [{ op: "append", blocks: "sphere", to: "nobody" }])).toThrow(/no script called "nobody" \(the scripts are build, b, c; or "globals"\)/);
+    expect(() => applyOps(BLOCKS, three(), [{ op: "append", blocks: "sphere", to: "globals" }])).toThrow(/only set blocks/);
+    expect(() => applyOps(BLOCKS, three(), [{ op: "append", blocks: "sphere", to: "nobody" }])).toThrow(/no script called "nobody" \(the scripts are build, b, c; or "globals"\)/);
   });
 
   test("the script op adds a named script, with blocks if given, and uses can run it", () => {
-    const { program, changeLog } = applyOps(oneScript([box("a")]), [
+    const { program, changeLog } = applyOps(BLOCKS, oneScript([box("a")]), [
       { op: "script", name: "leg", inputs: "h", blocks: "box w=2 d=2 h=h" },
       { op: "append", blocks: 'use name=leg values="7"' },
     ]);
@@ -273,50 +274,50 @@ describe("the assistant and scripts", () => {
     const r = runProgram(k, program);
     expect(r.problem).toBeUndefined();
     expect(r.shapes).toHaveLength(2);
-    expect(applyOps(oneScript([]), [{ op: "script", name: "empty" }]).program[1]).toEqual({ id: "s2", name: "empty", blocks: [] });
-    expect(() => applyOps(three(), [{ op: "script", name: "b" }])).toThrow(/already a script called "b"/);
-    expect(() => applyOps(three(), [{ op: "script", name: "" }])).toThrow(/script's name/);
+    expect(applyOps(BLOCKS, oneScript([]), [{ op: "script", name: "empty" }]).program[1]).toEqual({ id: "s2", name: "empty", blocks: [] });
+    expect(() => applyOps(BLOCKS, three(), [{ op: "script", name: "b" }])).toThrow(/already a script called "b"/);
+    expect(() => applyOps(BLOCKS, three(), [{ op: "script", name: "" }])).toThrow(/script's name/);
   });
 
   test("the script op, and appending to a script, are for modes that have scripts", () => {
     const early = only("box");
-    expect(() => applyOps(three(), [{ op: "script", name: "x" }], { mode: early })).toThrow(/scripts are not available/);
-    expect(() => applyOps(three(), [{ op: "append", blocks: "box", to: "c" }], { mode: early })).toThrow(/no scripts besides build/);
-    expect(applyOps(three(), [{ op: "append", blocks: "box" }], { mode: early }).program[0].blocks).toHaveLength(3);
+    expect(() => applyOps(BLOCKS, three(), [{ op: "script", name: "x" }], { mode: early })).toThrow(/scripts are not available/);
+    expect(() => applyOps(BLOCKS, three(), [{ op: "append", blocks: "box", to: "c" }], { mode: early })).toThrow(/no scripts besides build/);
+    expect(applyOps(BLOCKS, three(), [{ op: "append", blocks: "box" }], { mode: early }).program[0].blocks).toHaveLength(3);
   });
 
   test("deleting the first block of a script leaves the script, and deleting the last block of a function leaves it empty", () => {
-    const { program } = applyOps(three(), [{ op: "delete", block: "c1" }]);
+    const { program } = applyOps(BLOCKS, three(), [{ op: "delete", block: "c1" }]);
     expect(ids(program[2].blocks)).toEqual(["c2"]);
-    const gone = applyOps(three(), [{ op: "delete", block: "b1" }]).program;
+    const gone = applyOps(BLOCKS, three(), [{ op: "delete", block: "b1" }]).program;
     expect(columns(gone)).toEqual([["a1", "a2"], [], ["c1", "c2"]]);
   });
 
   test("clear leaves the empty program: one empty build", () => {
-    expect(applyOps(three(), [{ op: "clear" }]).program).toEqual(createEmptyProgram());
-    expect(applyOps(createEmptyProgram(), [{ op: "clear" }]).changeLog).toEqual([]);
+    expect(applyOps(BLOCKS, three(), [{ op: "clear" }]).program).toEqual(createEmptyProgram());
+    expect(applyOps(BLOCKS, createEmptyProgram(), [{ op: "clear" }]).changeLog).toEqual([]);
   });
 
   test("wrapping a script's first block keeps the script's fold, and unwrapping gives the block back", () => {
     const folded = setScriptFold(three(), "s3", true);
-    const wrapped = applyOps(folded, [{ op: "wrap", blocks: ["c1"], holder: "transform x=1" }]).program;
+    const wrapped = applyOps(BLOCKS, folded, [{ op: "wrap", blocks: ["c1"], holder: "transform x=1" }]).program;
     expect(wrapped[2]).toMatchObject({ collapsed: true });
     const holder = wrapped[2].blocks[0];
     expect(holder.kind).toBe("transform");
     expect(ids(holder.inner!)).toEqual(["c1"]);
-    const unwrapped = applyOps(wrapped, [{ op: "unwrap", block: holder.id }]).program;
+    const unwrapped = applyOps(BLOCKS, wrapped, [{ op: "unwrap", block: holder.id }]).program;
     expect(unwrapped).toEqual(folded);
   });
 
   test("insert_after a script's last block keeps it in that script", () => {
-    const { program } = applyOps(three(), [{ op: "insert_after", block: "c2", blocks: "sphere" }]);
+    const { program } = applyOps(BLOCKS, three(), [{ op: "insert_after", block: "c2", blocks: "sphere" }]);
     expect(program).toHaveLength(3);
     expect(program[2].blocks.map((b) => b.kind)).toEqual(["box", "box", "sphere"]);
     expect(ids(program[0].blocks)).toEqual(["a1", "a2"]);
   });
 
   test("a block in a later script can be changed, and the other scripts are as they were", () => {
-    const { program } = applyOps(three(), [{ op: "set", block: "c2", field: "w", value: "99" }]);
+    const { program } = applyOps(BLOCKS, three(), [{ op: "set", block: "c2", field: "w", value: "99" }]);
     expect(program[2].blocks[1].args.w).toBe("99");
     expect(program[0]).toEqual(three()[0]);
   });

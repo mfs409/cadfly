@@ -109,15 +109,15 @@ describe("scripts in a mode", () => {
   });
 
   test("the instructions to the model mention scripts only in a mode that has them", () => {
-    expect(systemPrompt({ mode: named("First steps") })).not.toContain('"op":"script"');
-    expect(systemPrompt({ mode: named("Starter") })).not.toContain("globals");
-    expect(systemPrompt({ mode: named("Builder") })).toContain('"op":"script"');
-    expect(systemPrompt({ mode: named("Builder"), compact: false })).toContain("Other scripts run only where a use block names them");
-    expect(systemPrompt()).toContain('"op":"script"');
+    expect(systemPrompt(BLOCKS, { mode: named("First steps") })).not.toContain('"op":"script"');
+    expect(systemPrompt(BLOCKS, { mode: named("Starter") })).not.toContain("globals");
+    expect(systemPrompt(BLOCKS, { mode: named("Builder") })).toContain('"op":"script"');
+    expect(systemPrompt(BLOCKS, { mode: named("Builder"), compact: false })).toContain("Other scripts run only where a use block names them");
+    expect(systemPrompt(BLOCKS)).toContain('"op":"script"');
   });
 
   test("the examples that use scripts are offered only where they can be used", () => {
-    const text = (mode: ReturnType<typeof named> | undefined) => JSON.stringify(examplesFor(mode).map((e) => e.ops));
+    const text = (mode: ReturnType<typeof named> | undefined) => JSON.stringify(examplesFor(BLOCKS, mode).map((e) => e.ops));
     expect(text(named("Builder"))).toContain('"op":"script"');
     expect(text(named("First steps"))).not.toContain('"op":"script"');
     expect(text(named("Starter"))).not.toContain('"op":"script"');
@@ -181,41 +181,41 @@ describe("the assistant in a mode", () => {
   const first = named("First steps");
 
   test("the instructions list only the blocks the mode offers, with all their fields", () => {
-    const text = systemPrompt({ mode: first });
+    const text = systemPrompt(BLOCKS, { mode: first });
     expect(text).toContain("- box: ");
     expect(text).not.toContain("- extrude");
     expect(text).not.toContain("- repeat");
     expect(text).toMatch(/- box: [^\n]*w=width[^\n]*\./);
     expect(text).toMatch(/- box: [^\n]*\bx=/);
-    expect(systemPrompt({ mode: first }).length).toBeLessThan(systemPrompt().length);
-    expect(systemPrompt()).toContain("- extrude");
+    expect(systemPrompt(BLOCKS, { mode: first }).length).toBeLessThan(systemPrompt(BLOCKS).length);
+    expect(systemPrompt(BLOCKS)).toContain("- extrude");
   });
 
   test("the worked examples are those that use only what the mode offers", () => {
-    const some = examplesFor(first);
+    const some = examplesFor(BLOCKS, first);
     expect(some.length).toBeGreaterThan(0);
     expect(some.length).toBeLessThan(WORKED_EXAMPLES.length);
     for (const ex of some) {
-      const made = applyOps(ex.program, ex.ops).program;
+      const made = applyOps(BLOCKS, ex.program, ex.ops).program;
       expect(hiddenKindsUsed(made, first), ex.user).toEqual([]);
     }
-    expect(examplesFor(undefined)).toBe(WORKED_EXAMPLES);
-    expect(buildMessages({ program: [], history: [], mode: first }, "a box").examplesOffered).toBe(some.length);
+    expect(examplesFor(BLOCKS, undefined)).toBe(WORKED_EXAMPLES);
+    expect(buildMessages({ blockSet: BLOCKS, program: [], history: [], mode: first }, "a box").examplesOffered).toBe(some.length);
   });
 
   test("a block the mode hides cannot be added, and the message says what can", () => {
-    expect(() => applyOps([], [{ op: "append", blocks: "extrude" }], { mode: first })).toThrow(/the extrude block is not available now \(the blocks you may use are .*box.*\)/);
-    expect(() => applyOps([], [{ op: "append", blocks: "box nope=5" }], { mode: first })).toThrow(/box block has no field "nope" \(its fields are name, w, d, h, x, y, z\)/);
-    expect(applyOps([], [{ op: "append", blocks: "box x=5" }], { mode: first }).program).toHaveLength(1);
-    expect(() => applyOps([], [{ op: "wrap", blocks: ["b1"], holder: "extrude" }], { mode: first })).toThrow();
-    expect(applyOps([], [{ op: "append", blocks: "box w=5" }], { mode: first }).program).toHaveLength(1);
+    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "extrude" }], { mode: first })).toThrow(/the extrude block is not available now \(the blocks you may use are .*box.*\)/);
+    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "box nope=5" }], { mode: first })).toThrow(/box block has no field "nope" \(its fields are name, w, d, h, x, y, z\)/);
+    expect(applyOps(BLOCKS, [], [{ op: "append", blocks: "box x=5" }], { mode: first }).program).toHaveLength(1);
+    expect(() => applyOps(BLOCKS, [], [{ op: "wrap", blocks: ["b1"], holder: "extrude" }], { mode: first })).toThrow();
+    expect(applyOps(BLOCKS, [], [{ op: "append", blocks: "box w=5" }], { mode: first }).program).toHaveLength(1);
     // with no mode, anything goes
-    expect(applyOps([], [{ op: "append", blocks: "extrude" }]).program).toHaveLength(1);
+    expect(applyOps(BLOCKS, [], [{ op: "append", blocks: "extrude" }]).program).toHaveLength(1);
   });
 
   test("a hidden block can be edited when it is already there: a mode limits what is added", () => {
     const p: Program = oneScript([blk("b1", "extrude", { height: "5" }, [blk("b2", "rectangle")])]);
-    expect(applyOps(p, [{ op: "set", block: "b1", field: "height", value: "8" }], { mode: first }).program[0].blocks[0].args.height).toBe("8");
+    expect(applyOps(BLOCKS, p, [{ op: "set", block: "b1", field: "height", value: "8" }], { mode: first }).program[0].blocks[0].args.height).toBe("8");
   });
 
   test("ask() holds the model to the mode: it is told, and gets a repair round", async () => {
@@ -223,7 +223,7 @@ describe("the assistant in a mode", () => {
       JSON.stringify({ ops: [{ op: "append", blocks: "extrude height=5\n  rectangle" }], reply: "Made a plate." }),
       JSON.stringify({ ops: [{ op: "append", blocks: "box w=40 d=30 h=5" }], reply: "Made a box." }),
     ]);
-    const out = await ask(backend, checkerFor(k), { program: [], history: [], mode: first }, "a plate");
+    const out = await ask(backend, checkerFor(k), { blockSet: BLOCKS, program: [], history: [], mode: first }, "a plate");
     expect(out.ok).toBe(true);
     expect(out.attempts).toBe(2);
     expect(out.tries[0].problem?.message).toMatch(/the extrude block is not available now/);

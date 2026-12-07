@@ -1,4 +1,4 @@
-import { BLOCKS, blankBlock, canDisable, canHide, commandById, type CommandDef } from "../language/commands";
+import { type BlockSet, canDisable, canHide, type CommandDef } from "../language/commands";
 import { BlockFlag, addScript, insertBlocks, setArg, setFlag, takeBlock, takeOutOfHolder, moveIntoNewHolder } from "../language/edit";
 import { allBlocks, blocksWithin, canStartScript, createEmptyProgram, findBlock, findBuildIndex, freshScriptId, hasBlocks, idCounter } from "../language/program";
 import { BlockTextError, type NewBlock, parseBlocks } from "./blocktext";
@@ -45,14 +45,19 @@ export type Op =
 export class OpError extends Error {}
 
 /** The word a block of this kind starts with, or the kind itself if it is not a command */
-const wordOf = (kind: string) => commandById(kind)?.word ?? kind;
+const wordOf = (blockSet: BlockSet, kind: string) => blockSet.command(kind)?.word ?? kind;
 
-/** A block in words, by its word and its name if it has one: `box "plate"` */
-export function describeBlock(block: Block): string {
-  const def = commandById(block.kind);
+/**
+ * A block in words, by its word and its name if it has one: `box "plate"`
+ *
+ * @param blockSet The block kinds.
+ * @param block The block.
+ */
+export function describeBlock(blockSet: BlockSet, block: Block): string {
+  const def = blockSet.command(block.kind);
   const named = def?.params.find((p) => p.type.kind === "caption" || p.type.kind === "var");
   const name = named ? String(block.args[named.id] ?? "").trim() : "";
-  return name ? `${wordOf(block.kind)} "${name}"` : wordOf(block.kind);
+  return name ? `${wordOf(blockSet, block.kind)} "${name}"` : wordOf(blockSet, block.kind);
 }
 
 /**
@@ -60,6 +65,8 @@ export function describeBlock(block: Block): string {
  * running list of what changed, and what it needs to make new blocks.
  */
 interface OpContext {
+  /** The block kinds. */
+  blockSet: BlockSet;
   /** The program being changed. A handler replaces it with the changed one. */
   program: Program;
   /** The plain list of what changed, for showing to the person */
@@ -91,11 +98,12 @@ function fieldOf(def: CommandDef, id: string, label: string): Param {
 /**
  * Throw an `OpError` unless a block of this kind can hold other blocks.
  *
+ * @param blockSet The block kinds.
  * @param kind The kind of block.
  * @param label How to refer to the op, for the message.
  */
-function checkCanHold(kind: string, label: string): void {
-  if (!commandById(kind)?.inner) throw new OpError(`${label}: a ${wordOf(kind)} block cannot hold other blocks`);
+function checkCanHold(blockSet: BlockSet, kind: string, label: string): void {
+  if (!blockSet.command(kind)?.inner) throw new OpError(`${label}: a ${wordOf(blockSet, kind)} block cannot hold other blocks`);
 }
 
 /** Throw an `OpError` unless a block of this kind can be hidden (the eye) */
@@ -117,11 +125,11 @@ function checkCanDisable(def: CommandDef, label: string): void {
  */
 function makeBlock(requested: NewBlock, ctx: OpContext, label: string): Block {
   const { mode } = ctx;
-  const def = commandById(requested.kind);
+  const def = ctx.blockSet.command(requested.kind);
   if (!def) throw new OpError(`${label}: there is no block called "${requested.kind}"`);
   // a mode limits what may be added to the blocks the person is offered
   if (!offers(mode, requested.kind)) throw new OpError(`${label}: the ${def.word} block is not available now (the blocks you may use are ${offeredKinds(mode).join(", ")})`);
-  const block = blankBlock(requested.kind, ctx.nextId());
+  const block = ctx.blockSet.blank(requested.kind, ctx.nextId());
   ctx.madeSoFar.push(block); // remembered, so the next block (or one inside this one) gets a different id and name
   for (const [key, value] of Object.entries(requested.args ?? {})) {
     const param = fieldOf(def, key, label);
@@ -136,7 +144,7 @@ function makeBlock(requested: NewBlock, ctx: OpContext, label: string): Block {
     block.disabled = true;
   }
   if (requested.inner?.length) {
-    checkCanHold(requested.kind, label);
+    checkCanHold(ctx.blockSet, requested.kind, label);
     block.inner = requested.inner.map((child, i) => makeBlock(child, ctx, `${label}, inside #${i + 1}`));
   }
   return block;
@@ -169,14 +177,15 @@ function toFlag(value: string | boolean, label: string): boolean {
  * Read block text into the blocks it describes. Nothing is read from a missing
  * value; anything that is not text is refused.
  *
+ * @param blockSet The block kinds.
  * @param given What the model wrote, if anything.
  * @param label How to refer to the op, for the message.
  */
-function toBlocks(given: string | undefined, label: string): NewBlock[] {
+function toBlocks(blockSet: BlockSet, given: string | undefined, label: string): NewBlock[] {
   if (given === undefined) return [];
   if (typeof given !== "string") throw new OpError(`${label}: "blocks" must be block text, like "box w=10"`);
   try {
-    return parseBlocks(given);
+    return parseBlocks(blockSet, given);
   } catch (e) {
     if (e instanceof BlockTextError) throw new OpError(`${label}: ${e.message}`);
     throw e;
@@ -191,7 +200,7 @@ function toBlocks(given: string | undefined, label: string): NewBlock[] {
  * @param part What to call each block in a message: `block` gives "block #1".
  */
 function makeBlocks(ctx: OpContext, given: string | undefined, part = "block"): Block[] {
-  return toBlocks(given, ctx.label).map((requested, k) => makeBlock(requested, ctx, `${ctx.label}, ${part} #${k + 1}`));
+  return toBlocks(ctx.blockSet, given, ctx.label).map((requested, k) => makeBlock(requested, ctx, `${ctx.label}, ${part} #${k + 1}`));
 }
 
 /**
@@ -202,7 +211,7 @@ function makeBlocks(ctx: OpContext, given: string | undefined, part = "block"): 
  * @param suffix Where they went, if it is worth saying: ` inside box "plate"`.
  */
 function logAdded(ctx: OpContext, blocks: Block[], suffix = ""): void {
-  for (const b of blocks) ctx.changeLog.push(`added ${describeBlock(b)}${suffix}`);
+  for (const b of blocks) ctx.changeLog.push(`added ${describeBlock(ctx.blockSet, b)}${suffix}`);
 }
 
 /** The location of the block with this id, or an `OpError` that names the ids there are. */
@@ -263,10 +272,10 @@ function doInsertAfter(ctx: OpContext, op: Extract<Op, { op: "insert_after" }>):
 /** Add blocks at the end of the inside of an existing block. */
 function doInsertInto(ctx: OpContext, op: Extract<Op, { op: "insert_into" }>): void {
   const found = mustFind(ctx, op.block);
-  checkCanHold(found.block.kind, ctx.label);
+  checkCanHold(ctx.blockSet, found.block.kind, ctx.label);
   const blocks = makeBlocks(ctx, op.blocks);
   ctx.program = insertBlocks(ctx.program, { parentId: found.block.id, index: found.block.inner?.length ?? 0 }, blocks);
-  logAdded(ctx, blocks, ` inside ${describeBlock(found.block)}`);
+  logAdded(ctx, blocks, ` inside ${describeBlock(ctx.blockSet, found.block)}`);
 }
 
 /**
@@ -276,12 +285,12 @@ function doInsertInto(ctx: OpContext, op: Extract<Op, { op: "insert_into" }>): v
 function doSet(ctx: OpContext, op: Extract<Op, { op: "set" }>): void {
   const { label } = ctx;
   const found = mustFind(ctx, op.block);
-  const def = commandById(found.block.kind)!;
+  const def = ctx.blockSet.command(found.block.kind)!;
   if (op.field === "hidden") {
     // every shape block has this flag: true leaves it out of the picture and the export, false shows it again
     checkCanHide(def, label);
     const on = toFlag(op.value, `${label}, hidden`);
-    ctx.changeLog.push(`${on ? "hid" : "showed"} ${describeBlock(found.block)}`);
+    ctx.changeLog.push(`${on ? "hid" : "showed"} ${describeBlock(ctx.blockSet, found.block)}`);
     ctx.program = setFlag(ctx.program, op.block, BlockFlag.Hidden, on);
     return;
   }
@@ -289,7 +298,7 @@ function doSet(ctx: OpContext, op: Extract<Op, { op: "set" }>): void {
     // blocks that change what is inside them (transform, round, fillet, ...) can be switched off: the shapes inside pass through
     checkCanDisable(def, label);
     const off = toFlag(op.value, `${label}, disabled`);
-    ctx.changeLog.push(`${off ? "switched off" : "switched on"} ${describeBlock(found.block)}`);
+    ctx.changeLog.push(`${off ? "switched off" : "switched on"} ${describeBlock(ctx.blockSet, found.block)}`);
     ctx.program = setFlag(ctx.program, op.block, BlockFlag.Disabled, off);
     return;
   }
@@ -302,7 +311,7 @@ function doSet(ctx: OpContext, op: Extract<Op, { op: "set" }>): void {
       throw new OpError(`${label}: "${op.field}" must be one of ${param.type.options.map((o) => o.value).join(", ")}`);
     }
   }
-  ctx.changeLog.push(`changed ${op.field} of ${describeBlock(found.block)} to ${value}`);
+  ctx.changeLog.push(`changed ${op.field} of ${describeBlock(ctx.blockSet, found.block)} to ${value}`);
   ctx.program = setArg(ctx.program, op.block, op.field, value);
 }
 
@@ -311,42 +320,42 @@ function doWrap(ctx: OpContext, op: Extract<Op, { op: "wrap" }>): void {
   const { label } = ctx;
   if (!Array.isArray(op.blocks) || !op.blocks.length) throw new OpError(`${label}: "blocks" must list the ids of the blocks to wrap, like ["b1"]`);
   if (typeof op.holder !== "string") throw new OpError(`${label}: say which block to wrap them in, like "holder":"transform z=20"`);
-  const lines = toBlocks(op.holder, label);
+  const lines = toBlocks(ctx.blockSet, op.holder, label);
   if (!lines[0]?.kind) throw new OpError(`${label}: say which block to wrap them in, like "holder":"transform z=20"`);
   if (lines.length !== 1) throw new OpError(`${label}: the holder is one line, like "transform z=20"`);
   if (new Set(op.blocks).size !== op.blocks.length) throw new OpError(`${label}: a block is listed twice`);
   const wrapped = op.blocks.map((id) => mustFind(ctx, id).block);
   for (const w of wrapped) {
-    if (commandById(w.kind)?.automatic) throw new OpError(`${label}: the ${wordOf(w.kind)} block is a part of the block it is in and cannot be wrapped (wrap the whole block, or the blocks inside it)`);
+    if (ctx.blockSet.command(w.kind)?.automatic) throw new OpError(`${label}: the ${wordOf(ctx.blockSet, w.kind)} block is a part of the block it is in and cannot be wrapped (wrap the whole block, or the blocks inside it)`);
   }
   for (const outer of wrapped) {
     const inside = wrapped.find((other) => other !== outer && blocksWithin(outer.inner ?? []).some((b) => b.id === other.id));
     if (inside) throw new OpError(`${label}: ${inside.id} is already inside ${outer.id}, so they cannot both be wrapped`);
   }
   const holder = makeBlock({ kind: lines[0].kind, args: lines[0].args }, ctx, `${label}, holder`);
-  checkCanHold(holder.kind, label);
+  checkCanHold(ctx.blockSet, holder.kind, label);
   const added = makeBlocks(ctx, op.with, "with");
   ctx.program = moveIntoNewHolder(ctx.program, op.blocks, holder, added);
-  ctx.changeLog.push(wrapped.length === 1 ? `put ${describeBlock(wrapped[0])} inside ${describeBlock(holder)}` : `put ${wrapped.length} blocks inside ${describeBlock(holder)}`);
+  ctx.changeLog.push(wrapped.length === 1 ? `put ${describeBlock(ctx.blockSet, wrapped[0])} inside ${describeBlock(ctx.blockSet, holder)}` : `put ${wrapped.length} blocks inside ${describeBlock(ctx.blockSet, holder)}`);
 }
 
 /** Take what is inside a block out, and remove the block. */
 function doUnwrap(ctx: OpContext, op: Extract<Op, { op: "unwrap" }>): void {
   const found = mustFind(ctx, op.block);
-  if (commandById(found.block.kind)?.automatic) throw new OpError(`${ctx.label}: the ${wordOf(found.block.kind)} block is a part of its ${wordOf(found.parent!.kind)} and cannot be taken out of it`);
-  if (!found.block.inner?.length) throw new OpError(`${ctx.label}: ${describeBlock(found.block)} has nothing inside to take out`);
-  ctx.changeLog.push(`took what was inside ${describeBlock(found.block)} out of it`);
+  if (ctx.blockSet.command(found.block.kind)?.automatic) throw new OpError(`${ctx.label}: the ${wordOf(ctx.blockSet, found.block.kind)} block is a part of its ${wordOf(ctx.blockSet, found.parent!.kind)} and cannot be taken out of it`);
+  if (!found.block.inner?.length) throw new OpError(`${ctx.label}: ${describeBlock(ctx.blockSet, found.block)} has nothing inside to take out`);
+  ctx.changeLog.push(`took what was inside ${describeBlock(ctx.blockSet, found.block)} out of it`);
   ctx.program = takeOutOfHolder(ctx.program, op.block);
 }
 
 /** Remove one block and what is inside it. */
 function doDelete(ctx: OpContext, op: Extract<Op, { op: "delete" }>): void {
   const found = mustFind(ctx, op.block);
-  if (commandById(found.block.kind)?.automatic) {
-    const parent = wordOf(found.parent!.kind);
-    throw new OpError(`${ctx.label}: the ${wordOf(found.block.kind)} block is a part of its ${parent} and cannot be removed (delete the whole ${parent}, or the blocks inside it)`);
+  if (ctx.blockSet.command(found.block.kind)?.automatic) {
+    const parent = wordOf(ctx.blockSet, found.parent!.kind);
+    throw new OpError(`${ctx.label}: the ${wordOf(ctx.blockSet, found.block.kind)} block is a part of its ${parent} and cannot be removed (delete the whole ${parent}, or the blocks inside it)`);
   }
-  ctx.changeLog.push(`removed ${describeBlock(found.block)}`);
+  ctx.changeLog.push(`removed ${describeBlock(ctx.blockSet, found.block)}`);
   ctx.program = takeBlock(ctx.program, op.block).program;
 }
 
@@ -373,12 +382,17 @@ const HANDLERS: { [K in Op["op"]]: (ctx: OpContext, op: Extract<Op, { op: K }>) 
  * Apply the ops, in order, to a copy of the program. Either all of them work or
  * none do (an OpError says which one failed). Returns the new program and a
  * plain list of what changed, for showing to the person.
+ *
+ * @param blockSet The block kinds.
+ * @param program The program to change (not changed).
+ * @param ops What to do, in order.
+ * @param options The mode in use, if any.
  */
-export function applyOps(program: Program, ops: Op[], options: { mode?: ModeSpec } = {}): { program: Program; changeLog: string[] } {
+export function applyOps(blockSet: BlockSet, program: Program, ops: Op[], options: { mode?: ModeSpec } = {}): { program: Program; changeLog: string[] } {
   const next: Program = structuredClone(program);
   // a program without `build` (such as the old empty one, `[]`) gets an empty one, since every program has one
   if (findBuildIndex(next) < 0) next.push({ id: freshScriptId(next), name: BUILD, blocks: [] });
-  const ctx: OpContext = { program: next, changeLog: [], madeSoFar: [], mode: options.mode, label: "", nextId: () => "" };
+  const ctx: OpContext = { blockSet, program: next, changeLog: [], madeSoFar: [], mode: options.mode, label: "", nextId: () => "" };
 
   ops.forEach((op, i) => {
     ctx.label = `op ${i + 1} (${op.op})`;
@@ -389,7 +403,7 @@ export function applyOps(program: Program, ops: Op[], options: { mode?: ModeSpec
   });
 
   try {
-    validateProgram(BLOCKS, ctx.program);
+    validateProgram(blockSet, ctx.program);
   } catch (e) {
     throw new OpError(`the result is not a valid program: ${(e as Error).message}`);
   }

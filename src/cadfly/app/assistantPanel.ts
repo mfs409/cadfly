@@ -1,3 +1,4 @@
+import { BLOCKS } from "../language/commands";
 import type { Program } from "../language/types";
 import type { Checker } from "../assistant/assistant";
 import { RunPurpose, RunStopped, type BuildingEngine, stoppedProblem } from "../engine";
@@ -73,6 +74,7 @@ export class AssistantPanel {
         get model() {
           return panel.localModel;
         },
+        blockSet: BLOCKS,
         program: () => project.program(),
         problem: () => runner.problem(),
         files: () => project.files(),

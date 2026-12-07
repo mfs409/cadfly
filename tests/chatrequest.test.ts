@@ -10,6 +10,7 @@ import { type RequestParts, sendMessage, stopRequest } from "../src/cadfly/ui/ch
 import { type ChatState, RequestKind, isWorking, newChatState } from "../src/cadfly/ui/chat/state";
 import { Mood } from "../src/cadfly/ui/wordlook";
 import { ScriptedBackend } from "./helpers/scripted";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * Asking the model and showing what comes back: the messages that are added,
@@ -58,6 +59,7 @@ let previews: (Program | undefined)[];
 function setup(replies: (string | (() => string))[], opts: { ready?: boolean } = {}) {
   const backend = new ScriptedBackend(replies);
   const host: ChatHost = {
+    blockSet: BLOCKS,
     model: {} as never, // cast: the request never touches the local model
     program: () => program,
     problem: () => undefined,

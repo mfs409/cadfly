@@ -10,7 +10,7 @@ import { BLOCKS } from "../src/cadfly/language/commands";
 
 const k = await sharedKernel();
 
-const run = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
+const run = (text: string) => runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program);
 const vol = (text: string) => run(text).combined!.volume();
 
 const bounds = (text: string) => {

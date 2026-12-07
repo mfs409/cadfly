@@ -3,6 +3,7 @@ import { applyOps } from "../src/cadfly/assistant/ops";
 import { shapeToContour } from "../src/cadfly/geometry/sketch";
 import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/language/run";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** Rounded corners, and twisted and tapered extrusions. */
 
@@ -10,7 +11,7 @@ const k = await sharedKernel();
 
 /** Build a program from block text and run it */
 const run = (text: string) => {
-  const { program } = applyOps([], [{ op: "append", blocks: text }]);
+  const { program } = applyOps(BLOCKS, [], [{ op: "append", blocks: text }]);
   return runProgram(k, program);
 };
 

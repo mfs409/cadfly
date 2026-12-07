@@ -3,11 +3,12 @@ import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/language/run";
 import { buffersOf, combinedMesh, snapshotOf } from "../src/cadfly/snapshot";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** A run as plain data for the page, and the same triangles not being sent twice. */
 
 const k = await sharedKernel();
-const snap = (text: string) => snapshotOf(runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program));
+const snap = (text: string) => snapshotOf(runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program));
 
 describe("a run as plain data, for the page (the engine is in a Web Worker)", () => {
   test("it carries the meshes, the size and the volume, and can be copied (it holds nothing but data)", () => {
@@ -80,7 +81,7 @@ describe("flat shapes and sketches are marked so the view draws their boundary",
 
 describe("a script can be a sketch", () => {
   const ring: Op = { op: "script", name: "ring", inputs: "r", blocks: "subtract\n  circle r=r\n  circle r=r-2 hole" };
-  const snapWith = (text: string) => snapshotOf(runProgram(k, applyOps([], [ring, { op: "append", blocks: text }]).program));
+  const snapWith = (text: string) => snapshotOf(runProgram(k, applyOps(BLOCKS, [], [ring, { op: "append", blocks: text }]).program));
   test("used by itself it is a flat shape with an outline", () => {
     const s = snapWith("use name=ring values=\"10\"");
     expect(s.problem).toBeUndefined();

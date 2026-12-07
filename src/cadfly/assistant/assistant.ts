@@ -205,7 +205,7 @@ export async function ask(backend: ChatBackend, check: Checker, state: Assistant
     let problem: Try["problem"];
     try {
       const { ops, reply } = parseAnswer(raw);
-      const { program, changeLog } = applyOps(state.program, ops, { mode: state.mode });
+      const { program, changeLog } = applyOps(state.blockSet, state.program, ops, { mode: state.mode });
       const run = await check(program, files);
       candidate = { program, changeLog, ops, reply, problem: run.problem, tryIndex: tries.length };
       if (run.problem) {

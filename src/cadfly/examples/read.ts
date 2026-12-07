@@ -1,5 +1,5 @@
 import { type NewBlock, parseBlocks } from "../assistant/blocktext";
-import { commandById } from "../language/commands";
+import { BLOCKS } from "../language/commands";
 import { BUILD, type Block, type Program } from "../language/types";
 import type { Example, ExampleSpec, ScriptText } from "./types";
 
@@ -19,7 +19,7 @@ import type { Example, ExampleSpec, ScriptText } from "./types";
 function blocksOf(requested: NewBlock[], nextId: () => string): Block[] {
   return requested.map((want) => {
     const id = nextId();
-    const params = commandById(want.kind)?.params ?? [];
+    const params = BLOCKS.command(want.kind)?.params ?? [];
     const args: Record<string, string | boolean> = {};
     for (const [key, value] of Object.entries(want.args ?? {})) {
       // a field that is a tick is true or false, whether the text wrote it bare or as `show=false`
@@ -49,7 +49,7 @@ export function programFromText(scripts: ScriptText[]): Program {
     id: `s${i + 1}`,
     ...(s.name !== undefined ? { name: s.name } : {}),
     ...(s.inputs !== undefined ? { inputs: s.inputs } : {}),
-    blocks: blocksOf(parseBlocks(s.text), nextId),
+    blocks: blocksOf(parseBlocks(BLOCKS, s.text), nextId),
   }));
 }
 

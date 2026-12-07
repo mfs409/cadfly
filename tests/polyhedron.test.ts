@@ -109,7 +109,7 @@ describe("hull", () => {
 });
 
 describe("the solid block: a hull of its vertices, or a polyhedron when it has faces", () => {
-  const build = (ops: Op[]) => applyOps([], ops).program;
+  const build = (ops: Op[]) => applyOps(BLOCKS, [], ops).program;
   /** A vertex as block text */
   const vertex = ([x, y, z]: (string | number)[]) => `vertex x=${x} y=${y} z=${z}`;
   /** A solid block as block text: the vertices section, and a faces section (empty for a hull) */
@@ -195,16 +195,16 @@ describe("the solid block: a hull of its vertices, or a polyhedron when it has f
 });
 
 describe("the sections of a solid, and the ends of a loft, are fixed parts", () => {
-  const solid = () => applyOps([], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex x=10\n    vertex y=10\n    vertex z=10\n  faces" }]).program;
+  const solid = () => applyOps(BLOCKS, [], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex x=10\n    vertex y=10\n    vertex z=10\n  faces" }]).program;
   test("the assistant cannot remove, wrap or unwrap one, but can change what is inside", () => {
     const p = solid();
     const vertices = p[0].blocks[0].inner![0].id;
     const faces = p[0].blocks[0].inner![1].id;
-    expect(() => applyOps(p, [{ op: "delete", block: faces }])).toThrow(/faces block is a part of its solid and cannot be removed/);
-    expect(() => applyOps(p, [{ op: "wrap", blocks: [vertices], holder: "transform" }])).toThrow(/cannot be wrapped/);
-    expect(() => applyOps(p, [{ op: "unwrap", block: vertices }])).toThrow(/cannot be taken out/);
-    expect(applyOps(p, [{ op: "delete", block: p[0].blocks[0].inner![0].inner![3].id }]).program[0].blocks[0].inner![0].inner).toHaveLength(3); // a vertex can go
-    expect(applyOps(p, [{ op: "insert_into", block: faces, blocks: "face corners=\"1 2 3\"" }]).program[0].blocks[0].inner![1].inner).toHaveLength(1);
+    expect(() => applyOps(BLOCKS, p, [{ op: "delete", block: faces }])).toThrow(/faces block is a part of its solid and cannot be removed/);
+    expect(() => applyOps(BLOCKS, p, [{ op: "wrap", blocks: [vertices], holder: "transform" }])).toThrow(/cannot be wrapped/);
+    expect(() => applyOps(BLOCKS, p, [{ op: "unwrap", block: vertices }])).toThrow(/cannot be taken out/);
+    expect(applyOps(BLOCKS, p, [{ op: "delete", block: p[0].blocks[0].inner![0].inner![3].id }]).program[0].blocks[0].inner![0].inner).toHaveLength(3); // a vertex can go
+    expect(applyOps(BLOCKS, p, [{ op: "insert_into", block: faces, blocks: "face corners=\"1 2 3\"" }]).program[0].blocks[0].inner![1].inner).toHaveLength(1);
   });
   test("they are marked automatic: not in the palette, and the ends of a loft too", () => {
     for (const kind of ["vertices", "faces", "bottom", "top"]) expect(commandById(kind)!.automatic, kind).toBe(true);
@@ -214,7 +214,7 @@ describe("the sections of a solid, and the ends of a loft, are fixed parts", () 
 });
 
 describe("faces are taken in the order given, and a mistake points at the face", () => {
-  const solidOf = (faces: string[]) => applyOps([], [{ op: "append", blocks: `solid\n  vertices\n${PYRAMID.map(([x, y, z]) => `    vertex x=${x} y=${y} z=${z}`).join("\n")}\n  faces\n${faces.map((f) => `    face "${f}"`).join("\n")}` }]).program;
+  const solidOf = (faces: string[]) => applyOps(BLOCKS, [], [{ op: "append", blocks: `solid\n  vertices\n${PYRAMID.map(([x, y, z]) => `    vertex x=${x} y=${y} z=${z}`).join("\n")}\n  faces\n${faces.map((f) => `    face "${f}"`).join("\n")}` }]).program;
   const run = (p: ReturnType<typeof solidOf>) => runProgram(k, p);
 
   test("a square face listed round its edge is fine in either direction; listed across (a bow tie) it is refused, at that face", () => {
@@ -229,7 +229,7 @@ describe("faces are taken in the order given, and a mistake points at the face",
     const pts = [...L.map(([x, y]) => [x, y, 0]), ...L.map(([x, y]) => [x, y, 5])];
     const faces = ["1 2 3 4 5 6", "7 8 9 10 11 12", ...L.map((_, i) => `${i + 1} ${((i + 1) % 6) + 1} ${((i + 1) % 6) + 7} ${i + 7}`)];
     const text = `solid\n  vertices\n${pts.map(([x, y, z]) => `    vertex x=${x} y=${y} z=${z}`).join("\n")}\n  faces\n${faces.map((f) => `    face "${f}"`).join("\n")}`;
-    expect(runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program).combined!.volume()).toBeCloseTo(300 * 5, 3);
+    expect(runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program).combined!.volume()).toBeCloseTo(300 * 5, 3);
   });
 
   test("a problem with a face is pointed at that face, not at the whole solid", () => {
@@ -245,7 +245,7 @@ describe("faces are taken in the order given, and a mistake points at the face",
 
 describe("labels on the blocks", () => {
   test("vertices are numbered 1, 2, 3 and faces f1, f2, f3, in their blocks, and the toggle on each section says show labels", () => {
-    const p = applyOps([], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex\n    vertex\n    vertex\n  faces\n    face \"1 2 3\"\n    face \"1 2 4\"\n    face \"2 3 4\"\n    face \"1 3 4\"" }]).program;
+    const p = applyOps(BLOCKS, [], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex\n    vertex\n    vertex\n  faces\n    face \"1 2 3\"\n    face \"1 2 4\"\n    face \"2 3 4\"\n    face \"1 3 4\"" }]).program;
     const l = layoutProgram(BLOCKS, p, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
     const badges = (kind: string) => l.blocks.filter((b) => b.block.kind === kind).map((b) => b.parts.find((x) => x.kind === PartKind.Number)!.text);
     expect(badges("vertex")).toEqual(["1", "2", "3", "4"]);

@@ -155,7 +155,7 @@ describe("after the assistant's operations", () => {
     let program = structuredClone(exampleById("table-with-legs")!.program) as Program;
     /** Apply the operations, and check the program they leave. */
     const apply = (ops: Op[]) => {
-      program = applyOps(program, ops).program;
+      program = applyOps(BLOCKS, program, ops).program;
       expectOpenable(program, true);
     };
     apply([{ op: "append", blocks: "box name=extra w=10 d=10 h=5" }]);
@@ -175,9 +175,9 @@ describe("after the assistant's operations", () => {
   test("operations on an outline with a repeat of points leave a program that can be saved and opened", () => {
     let program = structuredClone(exampleById("gear")!.program) as Program;
     const polygon = firstOf(program, "polygon");
-    program = applyOps(program, [{ op: "insert_into", block: polygon.id, blocks: "point u=1 v=1" }]).program;
+    program = applyOps(BLOCKS, program, [{ op: "insert_into", block: polygon.id, blocks: "point u=1 v=1" }]).program;
     expectOpenable(program, true);
-    program = applyOps(program, [{ op: "delete", block: firstOf(program, "repeat").id }]).program;
+    program = applyOps(BLOCKS, program, [{ op: "delete", block: firstOf(program, "repeat").id }]).program;
     expectOpenable(program, true);
   });
 });

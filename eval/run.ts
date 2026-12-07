@@ -19,6 +19,7 @@ import { installFonts } from "../src/cadfly/geometry/fonts";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import { runProgram } from "../src/cadfly/language/run";
 import { CASES, type Outcome } from "./cases";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** The command line, without the program name. */
 const args = process.argv.slice(2);
@@ -152,13 +153,13 @@ async function main(): Promise<void> {
   for (const c of CASES) {
     if (only && !only.includes(c.id)) continue;
     const backend = hosted ? new Gemini(model.slice(7)) : new Ollama();
-    let state: AssistantState = { program: c.start, history: [], files: c.files };
+    let state: AssistantState = { blockSet: BLOCKS, program: c.start, history: [], files: c.files };
     let outcome: Outcome;
     let error: string | undefined;
     try {
       for (const earlier of c.before ?? []) {
         const r = await ask(backend, checker, state, earlier, { budget });
-        state = { program: r.program, history: r.history, files: c.files };
+        state = { blockSet: BLOCKS, program: r.program, history: r.history, files: c.files };
       }
       backend.seconds = backend.prompt = backend.generated = 0;
       backend.raws = [];

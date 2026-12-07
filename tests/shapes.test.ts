@@ -52,7 +52,7 @@ const fn = (name: string, inputs: string, blocks: Block[]): Script => ({ id: "s1
 const runWith = (blocks: Block[], ...others: Script[]) => runProgram(k, [{ id: "s1", name: "build", blocks }, ...others]);
 
 /** Run block text as a program. */
-const runText = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
+const runText = (text: string) => runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program);
 /** The volume of what block text builds. */
 const volOfText = (text: string) => runText(text).combined!.volume();
 
@@ -242,9 +242,9 @@ describe("combining shapes", () => {
       expect(layout(kind).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(true);
       expect(layout(kind, named("First steps")).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(false);
       expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind, args: {}, inner: [], disabled: true }] }]), kind).not.toThrow();
-      const made = applyOps([], [{ op: "append", blocks: `${kind} disabled\n  box\n  box` }]).program;
+      const made = applyOps(BLOCKS, [], [{ op: "append", blocks: `${kind} disabled\n  box\n  box` }]).program;
       expect(made[0].blocks[0].disabled, kind).toBe(true);
-      expect(programView(made), kind).toContain(`b1 ${kind} disabled`);
+      expect(programView(BLOCKS, made), kind).toContain(`b1 ${kind} disabled`);
     }
   });
 
@@ -408,8 +408,8 @@ describe("measure: a ? that shows what it found, and no switches", () => {
 
   test("a measure block cannot be hidden (the shape inside has the eye), in the file or from the assistant", () => {
     expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "measure", args: {}, inner: [], hidden: true }] }])).toThrow(/makes no shape of its own/);
-    expect(() => applyOps([], [{ op: "append", blocks: "measure\n  box hidden" }])).not.toThrow(); // the box inside may be
-    expect(() => applyOps([], [{ op: "append", blocks: "measure hidden\n  box" }])).toThrow();
+    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "measure\n  box hidden" }])).not.toThrow(); // the box inside may be
+    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "measure hidden\n  box" }])).toThrow();
   });
 
   test("the run keeps what each measure block found, by block id: the size and the edges, under the names the blocks below use", () => {
@@ -426,7 +426,7 @@ describe("measure: a ? that shows what it found, and no switches", () => {
 });
 
 describe("transform: one block that scales, turns and moves a group", () => {
-  const sel = (text: string) => applyOps([], [{ op: "append", blocks: text }]).program;
+  const sel = (text: string) => applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program;
   const bounds = (text: string) => {
     const b = runProgram(k, sel(text)).combined!.bounds();
     return [...b.min, ...b.max];
@@ -448,7 +448,7 @@ describe("transform: one block that scales, turns and moves a group", () => {
   });
 
   test("every field of it is left out of what the model reads while it is at its neutral value", () => {
-    expect(programView(oneScript([blk("b1", "transform", { x: "5" }, [blk("b2", "box", { name: "a" })])])).split("\n")[0]).toBe("b1 transform x=5");
+    expect(programView(BLOCKS, oneScript([blk("b1", "transform", { x: "5" }, [blk("b2", "box", { name: "a" })])])).split("\n")[0]).toBe("b1 transform x=5");
   });
 
   test("the power switch is part of its header, and tapping it is a hit; disabled it leaves the shapes as they were", () => {
@@ -477,13 +477,13 @@ describe("transform: one block that scales, turns and moves a group", () => {
 
   test("the assistant can set hidden and disabled, and write them in block text", () => {
     const p = oneScript([blk("b1", "transform", { x: "5" }, [blk("b2", "box")])]);
-    expect(applyOps(p, [{ op: "set", block: "b2", field: "hidden", value: "true" }]).program[0].blocks[0].inner![0].hidden).toBe(true);
-    expect(applyOps(p, [{ op: "set", block: "b1", field: "disabled", value: "true" }]).program[0].blocks[0].disabled).toBe(true);
-    expect(() => applyOps(p, [{ op: "set", block: "b2", field: "disabled", value: "true" }])).toThrow(/does not change what is inside it/);
-    const made = applyOps([], [{ op: "append", blocks: "transform x=5 disabled\n  box hidden" }]).program;
+    expect(applyOps(BLOCKS, p, [{ op: "set", block: "b2", field: "hidden", value: "true" }]).program[0].blocks[0].inner![0].hidden).toBe(true);
+    expect(applyOps(BLOCKS, p, [{ op: "set", block: "b1", field: "disabled", value: "true" }]).program[0].blocks[0].disabled).toBe(true);
+    expect(() => applyOps(BLOCKS, p, [{ op: "set", block: "b2", field: "disabled", value: "true" }])).toThrow(/does not change what is inside it/);
+    const made = applyOps(BLOCKS, [], [{ op: "append", blocks: "transform x=5 disabled\n  box hidden" }]).program;
     expect(made[0].blocks[0].disabled).toBe(true);
     expect(made[0].blocks[0].inner![0].hidden).toBe(true);
-    expect(programView(made)).toContain("b1 transform x=5 disabled");
-    expect(programView(made)).toMatch(/b2 box .*hidden/);
+    expect(programView(BLOCKS, made)).toContain("b1 transform x=5 disabled");
+    expect(programView(BLOCKS, made)).toMatch(/b2 box .*hidden/);
   });
 });

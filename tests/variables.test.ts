@@ -5,6 +5,7 @@ import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { programView } from "../src/cadfly/assistant/prompt";
 import { box, set, three } from "./helpers/blocks";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** Variables, globals, scripts and `use` when a program runs. */
 
@@ -351,9 +352,9 @@ describe("scripts", () => {
   });
 
   test("what the model reads says which script is which, and a program of just build has no headers", () => {
-    expect(programView(three()).split("\n").map((l) => l.split(" ")[0])).toEqual(["#", "b1", "#", "c1", "c2", "#", "a1", "a2"]);
-    expect(programView(three()).split("\n").filter((l) => l.startsWith("#"))).toEqual(["# script b", "# script c (inputs: w)", "# script build"]);
-    expect(programView(oneScript([box("a1")])).split("\n")).toEqual(["a1 box w=10 d=10 h=10"]);
-    expect(programView([{ id: "s1", blocks: [set("g")] }, ...oneScript([box("a1")])]).split("\n")[0]).toBe("# globals");
+    expect(programView(BLOCKS, three()).split("\n").map((l) => l.split(" ")[0])).toEqual(["#", "b1", "#", "c1", "c2", "#", "a1", "a2"]);
+    expect(programView(BLOCKS, three()).split("\n").filter((l) => l.startsWith("#"))).toEqual(["# script b", "# script c (inputs: w)", "# script build"]);
+    expect(programView(BLOCKS, oneScript([box("a1")])).split("\n")).toEqual(["a1 box w=10 d=10 h=10"]);
+    expect(programView(BLOCKS, [{ id: "s1", blocks: [set("g")] }, ...oneScript([box("a1")])]).split("\n")[0]).toBe("# globals");
   });
 });

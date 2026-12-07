@@ -4,11 +4,12 @@ import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/language/run";
 import { snapshotOf } from "../src/cadfly/snapshot";
 import { readoutText } from "../src/cadfly/ui/view/show";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** The readout over the 3D view. */
 
 const k = await sharedKernel();
-const snap = (text: string) => snapshotOf(runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program));
+const snap = (text: string) => snapshotOf(runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program));
 
 // What the readout over the 3D view says, for the app
 describe("the readout", () => {

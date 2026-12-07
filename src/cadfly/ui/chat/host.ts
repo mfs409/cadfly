@@ -1,4 +1,5 @@
 import type { Checker } from "../../assistant/assistant";
+import type { BlockSet } from "../../language/commands";
 import type { StlFiles } from "../../language/files";
 import type { Problem, Program } from "../../language/types";
 import type { LocalModel } from "../../llm";
@@ -11,6 +12,8 @@ import type { ModeSpec } from "../../language/modes";
 
 /** What the chat needs to know from its host, and what it may do to it */
 export interface ChatHost {
+  /** The block kinds the assistant is told about and may use */
+  readonly blockSet: BlockSet;
   /** The model that runs on this computer, used when the person chooses it */
   model: LocalModel;
   /** The blocks as they are now */

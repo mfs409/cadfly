@@ -1,3 +1,4 @@
+import { BLOCKS } from "../language/commands";
 import type { Program } from "../language/types";
 import { type Op, applyOps } from "./ops";
 
@@ -42,7 +43,7 @@ const makePlate: Op[] = [
 ];
 
 /** The program that these ops make from nothing. */
-const build = (ops: Op[]): Program => applyOps([], ops).program;
+const build = (ops: Op[]): Program => applyOps(BLOCKS, [], ops).program;
 /** The plate: block b1, with its pieces b2 (the rectangle) and b3 to b6 (the holes) */
 const plate = (): Program => build(makePlate);
 /** A program with one 20 mm cube. */

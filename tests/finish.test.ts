@@ -16,7 +16,7 @@ const k = await sharedKernel();
 
 /** Build a program from block text and run it */
 const run = (text: string) => {
-  const { program } = applyOps([], [{ op: "append", blocks: text }]);
+  const { program } = applyOps(BLOCKS, [], [{ op: "append", blocks: text }]);
   return runProgram(k, program);
 };
 
@@ -149,14 +149,14 @@ describe("the finishing blocks fit inside the blocks that hold shapes", () => {
   });
 
   test("they read from block text with their fields", () => {
-    const { program } = applyOps([], [{ op: "append", blocks: "shell thickness=2 open=top\n  round radius=1\n    box" }]);
+    const { program } = applyOps(BLOCKS, [], [{ op: "append", blocks: "shell thickness=2 open=top\n  round radius=1\n    box" }]);
     const shell = program[0].blocks[0];
     expect(shell.args).toMatchObject({ thickness: "2", open: "top" });
     expect(shell.inner![0].args).toMatchObject({ radius: "1" });
   });
 
   test("a shell open on a side that is not offered is an error from the edit, not a crash", () => {
-    expect(() => applyOps([], [{ op: "append", blocks: "shell open=left\n  box" }])).toThrow(/open.*one of none, top, bottom/);
+    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "shell open=left\n  box" }])).toThrow(/open.*one of none, top, bottom/);
   });
 
   test("an open side is found by the name a drop-down holds, and text that names none finds nothing", () => {
@@ -214,7 +214,7 @@ describe("fillet: filling the corners where shapes join", () => {
   });
 
   test("round has no inside tick: that is what fillet is for", () => {
-    expect(() => applyOps([], [{ op: "append", blocks: "round radius=2 inside\n  box" }])).toThrow(/no field "inside"|do not understand "inside"/);
+    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "round radius=2 inside\n  box" }])).toThrow(/no field "inside"|do not understand "inside"/);
     expect(vol("round radius=2\n  box w=20 d=20 h=20")).toBeLessThan(8000);
   });
 

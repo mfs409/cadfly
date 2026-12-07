@@ -1,4 +1,4 @@
-import { COMMANDS, type CommandDef, FLAT_SHAPES, POINT_HOLDERS, SHAPES, commandById } from "../language/commands";
+import { type BlockSet, type CommandDef, FLAT_SHAPES, POINT_HOLDERS, SHAPES } from "../language/commands";
 import { type ModeSpec, allowsScripts, offers } from "../language/modes";
 import { allBlocks, findBuildIndex, isBlank } from "../language/program";
 import type { StlFileInfo } from "../language/files";
@@ -31,6 +31,8 @@ export interface Turn {
  * with it, the conversation, and what the person is offered.
  */
 export interface PromptState {
+  /** The block kinds the model is told about and may use. */
+  blockSet: BlockSet;
   /** The program as it stands. */
   program: Program;
   /** What is wrong with the program, if anything. */
@@ -124,9 +126,14 @@ function describeCommand(c: CommandDef, options: { compact?: boolean }): string 
   return `- ${c.id}${partOf}: ${c.params.map(fieldText).join(", ")}.${hint}${holdsText(c)}`;
 }
 
-/** The instructions, and a line for every block, made from the command list */
-export function systemPrompt(options: { compact?: boolean; mode?: ModeSpec } = {}): string {
-  const offered = COMMANDS.filter((c) => offers(options.mode, c.id));
+/**
+ * The instructions, and a line for every block, made from the command list
+ *
+ * @param blockSet The block kinds.
+ * @param options How short to be, and the mode in use.
+ */
+export function systemPrompt(blockSet: BlockSet, options: { compact?: boolean; mode?: ModeSpec } = {}): string {
+  const offered = blockSet.commands.filter((c) => offers(options.mode, c.id));
   // a plain block with no fields (bottom, top) says nothing a small window needs
   const catalog = offered.filter((c) => !(options.compact && c.plain && !c.params.length)).map((c) => describeCommand(c, options)).join("\n");
   const q = JSON.stringify;
@@ -174,9 +181,13 @@ export function systemPrompt(options: { compact?: boolean; mode?: ModeSpec } = {
 /**
  * A block on one line, every field shown (but neutral ones like no twist):
  * `b5 circle u=20 v=20 r=5 hole`
+ *
+ * @param blockSet The block kinds.
+ * @param b The block.
+ * @param depth How many blocks it is inside.
  */
-function fullLine(b: Block, depth: number): string {
-  const def = commandById(b.kind)!;
+function fullLine(blockSet: BlockSet, b: Block, depth: number): string {
+  const def = blockSet.command(b.kind)!;
   const fields = def.params
     .map((p) => {
       const v = b.args[p.id] ?? p.default;
@@ -189,9 +200,15 @@ function fullLine(b: Block, depth: number): string {
   return `${"  ".repeat(depth)}${b.id} ${b.kind} ${[...fields, ...(b.hidden ? ["hidden"] : []), ...(b.disabled ? ["disabled"] : [])].join(" ")}`.trimEnd();
 }
 
-/** A block in as few words as will still say which it is: `b5 box plate` */
-function terseLine(b: Block, depth: number): string {
-  const def = commandById(b.kind)!;
+/**
+ * A block in as few words as will still say which it is: `b5 box plate`
+ *
+ * @param blockSet The block kinds.
+ * @param b The block.
+ * @param depth How many blocks it is inside.
+ */
+function terseLine(blockSet: BlockSet, b: Block, depth: number): string {
+  const def = blockSet.command(b.kind)!;
   const named = def.params.find((p) => p.type.kind === "caption" || p.type.kind === "var");
   const name = named ? quote(String(b.args[named.id] ?? named.default)) : "";
   return `${"  ".repeat(depth)}${b.id} ${b.kind} ${name}`.trimEnd();
@@ -207,8 +224,13 @@ function terseLine(b: Block, depth: number): string {
  * start with #): the global scripts, then the named scripts, then build. Those
  * lines are written even for a script with no blocks, so the model knows it
  * is there.
+ *
+ * @param blockSet The block kinds.
+ * @param program The program.
+ * @param terseBlocks How many of the first blocks get the short form.
+ * @param maxLines The most lines to show, if limited.
  */
-export function programView(program: Program, terseBlocks = 0, maxLines = Infinity): string {
+export function programView(blockSet: BlockSet, program: Program, terseBlocks = 0, maxLines = Infinity): string {
   if (!program.length || isBlank(program)) return "(empty)";
   const lines: string[] = [];
   let blocksSoFar = 0;
@@ -218,7 +240,7 @@ export function programView(program: Program, terseBlocks = 0, maxLines = Infini
    */
   const walk = (blocks: Block[], depth: number) => {
     for (const b of blocks) {
-      lines.push(blocksSoFar++ < terseBlocks ? terseLine(b, depth) : fullLine(b, depth));
+      lines.push(blocksSoFar++ < terseBlocks ? terseLine(blockSet, b, depth) : fullLine(blockSet, b, depth));
       walk(b.inner ?? [], depth + 1);
     }
   };
@@ -255,6 +277,8 @@ function filesLine(files: StlFileInfo[]): string {
  * goes with them
  */
 interface StateMessageOptions {
+  /** The block kinds. */
+  blockSet: BlockSet;
   /** The program as it stands. */
   program: Program;
   /** What is wrong with the program, if anything. */
@@ -273,8 +297,8 @@ interface StateMessageOptions {
  * The last message: the program as it stands, the files that can be imported,
  * the problem if there is one, and the request.
  */
-function stateMessage({ program, problem, request, terseBlocks, maxLines = Infinity, files = [] }: StateMessageOptions): string {
-  const lines = [`Current program:\n${programView(program, terseBlocks, maxLines)}`];
+function stateMessage({ blockSet, program, problem, request, terseBlocks, maxLines = Infinity, files = [] }: StateMessageOptions): string {
+  const lines = [`Current program:\n${programView(blockSet, program, terseBlocks, maxLines)}`];
   if (files.length) lines.push(filesLine(files));
   if (problem) lines.push(`Problem in ${problem.blockId}: ${problem.message}`);
   lines.push(`Request: ${request}`);
@@ -306,11 +330,14 @@ export interface BuiltPrompt {
 /**
  * The worked examples that use only blocks that a mode offers: the model is not
  * shown what it may not do
+ *
+ * @param blockSet The block kinds the examples are written for.
+ * @param mode The mode in use, if any.
  */
-export function examplesFor(mode: ModeSpec | undefined): typeof WORKED_EXAMPLES {
+export function examplesFor(blockSet: BlockSet, mode: ModeSpec | undefined): typeof WORKED_EXAMPLES {
   if (!mode) return WORKED_EXAMPLES;
   return WORKED_EXAMPLES.filter((ex) => {
-    const made = applyOps(ex.program, ex.ops).program;
+    const made = applyOps(blockSet, ex.program, ex.ops).program;
     return allBlocks(made).every((b) => offers(mode, b.kind));
   });
 }
@@ -330,7 +357,7 @@ function fitProgram(state: PromptState, request: string, allowance: number): { m
   let terseBlocks = 0;
   let maxLines = Infinity;
   /** The request message for the current amount of shortening. */
-  const make = (): ChatMessage => ({ role: "user", content: stateMessage({ program: state.program, problem: state.problem, request, terseBlocks, maxLines, files: state.files }) });
+  const make = (): ChatMessage => ({ role: "user", content: stateMessage({ blockSet: state.blockSet, program: state.program, problem: state.problem, request, terseBlocks, maxLines, files: state.files }) });
   let message = make();
   while (cost(message) > allowance && terseBlocks < blocks) {
     terseBlocks = Math.min(blocks, terseBlocks + Math.max(1, Math.ceil(blocks / 8)));
@@ -372,17 +399,18 @@ function fitTurns(history: Turn[], used: number, room: number): { messages: Chat
 /**
  * The worked examples that fit in what room remains, the most useful first.
  *
+ * @param blockSet The block kinds.
  * @param examples The examples to choose from, in order.
  * @param used Tokens already used by what must go in.
  * @param room All the tokens there is room for.
  * @returns The messages, and how many examples were kept.
  */
-function fitExamples(examples: typeof WORKED_EXAMPLES, used: number, room: number): { messages: ChatMessage[]; kept: number } {
+function fitExamples(blockSet: BlockSet, examples: typeof WORKED_EXAMPLES, used: number, room: number): { messages: ChatMessage[]; kept: number } {
   const messages: ChatMessage[] = [];
   let kept = 0;
   for (const ex of examples) {
     const pair: ChatMessage[] = [
-      { role: "user", content: stateMessage({ program: ex.program, request: ex.user, terseBlocks: 0 }) },
+      { role: "user", content: stateMessage({ blockSet, program: ex.program, request: ex.user, terseBlocks: 0 }) },
       { role: "assistant", content: JSON.stringify({ ops: ex.ops, reply: ex.reply }) },
     ];
     if (used + total(pair) > room) break;
@@ -400,15 +428,15 @@ function fitExamples(examples: typeof WORKED_EXAMPLES, used: number, room: numbe
  * kept (newest first); worked examples fill what room is left.
  */
 export function buildMessages(state: PromptState, request: string, budget: PromptBudget = DEFAULT_BUDGET): BuiltPrompt {
-  const system: ChatMessage = { role: "system", content: systemPrompt({ compact: budget.context <= SMALL_WINDOW, mode: state.mode }) };
-  const examples = examplesFor(state.mode);
+  const system: ChatMessage = { role: "system", content: systemPrompt(state.blockSet, { compact: budget.context <= SMALL_WINDOW, mode: state.mode }) };
+  const examples = examplesFor(state.blockSet, state.mode);
   const room = budget.context - budget.reply;
 
   // The program may use up to about half of what is left after the instructions and the request.
   const allowance = Math.max(150, Math.floor((room - cost(system) - estimateTokens(request)) * 0.5));
   const { message: last, terseBlocks } = fitProgram(state, request, allowance);
   const turns = fitTurns(state.history, cost(system) + cost(last), room);
-  const shots = fitExamples(examples, turns.used, room);
+  const shots = fitExamples(state.blockSet, examples, turns.used, room);
 
   const messages = [system, ...shots.messages, ...turns.messages, last];
   return {
