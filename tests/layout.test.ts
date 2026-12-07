@@ -684,7 +684,7 @@ describe("the flow of scripts: folded ones share a row while they fit", () => {
   });
 
   test("the first script's blocks start at the workspace corner, folded or not", () => {
-    expect(lay(named(2, [0, 1])).scripts[0].blocksAt).toEqual({ x: 0, y: 0 });
+    expect(lay(named(2, [0, 1])).scripts[0].header.x).toBe(1);
     expect(lay(named(2, [])).blocks[0].bounds).toMatchObject({ x: 1, y: 2 });
   });
 });
@@ -699,6 +699,24 @@ describe("the frame around a script", () => {
   };
   const right = (r: Rect) => r.x + r.w;
   const bottom = (r: Rect) => r.y + r.h;
+
+  test("the band is the frame's width, holds the header, and ends just under it", () => {
+    const l = lay(three());
+    for (const s of l.scripts) {
+      expect([s.band.x, s.band.w]).toEqual([s.frame.x, s.frame.w]);
+      expect(s.band.y).toBe(s.frame.y);
+      expect(bottom(s.band)).toBeGreaterThan(bottom(s.header));
+      expect(bottom(s.band)).toBeLessThan(s.frame.y + s.frame.h);
+    }
+  });
+
+  test("anywhere on the band that is not a button or a chip takes hold of the script", () => {
+    const l = lay(three());
+    const s = l.scripts[0];
+    const farRight = { x: right(s.band) - 0.1, y: s.band.y + s.band.h / 2 };
+    expect(right(s.header)).toBeLessThan(farRight.x); // beyond the header's own words
+    expect(hit(l, farRight.x, farRight.y)).toEqual({ kind: HitKind.ScriptHeader, scriptId: s.scriptId });
+  });
 
   test("the frame goes around the header and all the blocks, with the same room on every side", () => {
     const program = three();
@@ -766,9 +784,9 @@ describe("the frame around a script", () => {
   test("a frame is only a background: the places blocks drop, and what is under a pointer, are what they were", () => {
     const l = lay(three());
     const a = l.scripts[1]; // a one-block script, framed
-    // a point on the frame but outside the header and every block is over nothing
+    // a point on the frame but outside the band and every block is over nothing
     const x = a.frame.x + 0.02;
-    const y = a.frame.y + 0.02;
+    const y = a.band.y + a.band.h + 0.02;
     expect(hit(l, x, y)).toBeUndefined();
     // the drop points are where the blocks are (not moved out by the frame)
     expect(l.dropPoints.find((d) => "scriptId" in d && d.scriptId === "s2" && d.index === 0)).toMatchObject({ x: 1 });
@@ -844,13 +862,6 @@ describe("the header of a named script, in a mode that has scripts", () => {
     ]);
   });
 
-  test("a script reports where its blocks are drawn", () => {
-    const l = lay([{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [box("b")] }, { id: "s3", name: "g", blocks: [box("c")] }], builder);
-    expect(l.scripts[0].blocksAt).toEqual({ x: 0, y: 0 });
-    expect(l.scripts[1].blocksAt.x).toBe(0);
-    expect(l.scripts[1].blocksAt.y).toBeGreaterThan(0.5);
-    expect(l.scripts[2].blocksAt.y).toBeGreaterThan(l.scripts[1].blocksAt.y);
-  });
 });
 
 describe("picking up one block", () => {

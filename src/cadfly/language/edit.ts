@@ -264,20 +264,25 @@ export function setScriptFold(program: Program, scriptId: string, on: boolean): 
 }
 
 /**
- * Move a script to a new place (where its header and blocks
- * float). The place is rounded to 2 decimals and not less than 0, as for a
- * script made by a drop.
+ * Move a script to another place in the order of the scripts. The order is
+ * the order they are shown in, and it decides which script owns a variable
+ * that several global scripts set, and which of several scripts with one name
+ * a `use` block finds.
  *
  * @param program The program (not changed).
  * @param scriptId The id of the script.
- * @param at The new place of the script's top left, in meters from the
- *           workspace's top left.
+ * @param index The place to put it, as a place among the scripts as they are
+ *              now: 0 is before the first, and the number of scripts is after
+ *              the last. Putting a script just before or just after itself
+ *              leaves it where it is.
  * @returns A new program (a copy of the one given, if there is no such script).
  */
-export function moveScript(program: Program, scriptId: string, at: Point): Program {
+export function moveScriptTo(program: Program, scriptId: string, index: number): Program {
   const next = structuredClone(program);
-  const script = next.find((s) => s.id === scriptId);
-  if (script) script.at = roundedPlace(at);
+  const from = next.findIndex((s) => s.id === scriptId);
+  if (from < 0 || index === from || index === from + 1) return next;
+  const [script] = next.splice(from, 1);
+  next.splice(index > from ? index - 1 : index, 0, script);
   return next;
 }
 

@@ -107,6 +107,16 @@ function drawLayout(pool: PiecePool, shapes: ShapePool | undefined, l: ProgramLa
   }
 }
 
+/**
+ * The color of the band and edge of a script's frame.
+ *
+ * @param role What kind of script it is.
+ * @param c The colors to draw with.
+ */
+function bandOf(role: ScriptRole, c: BlockColors): string {
+  return role === ScriptRole.Build ? c.scriptBuild : role === ScriptRole.Named ? c.scriptNamed : c.scriptGlobal;
+}
+
 /** How round the corners of a script's frame are (meters) */
 const SCRIPT_FRAME_RADIUS = 0.14;
 
@@ -125,16 +135,13 @@ const SCRIPT_EDGE_W = 0.06;
  * @param c The colors to draw with.
  */
 function drawScriptFrames(pool: PiecePool, l: ProgramLayout, c: BlockColors) {
-  const bands: Record<ScriptRole, string> = { [ScriptRole.Build]: c.scriptBuild, [ScriptRole.Named]: c.scriptNamed, [ScriptRole.Global]: c.scriptGlobal };
   for (const s of l.scripts) {
-    const { frame, header } = s;
-    const band = bands[s.role];
+    const { frame, band: bandRect } = s;
+    const band = bandOf(s.role, c);
     pool.draw({ ...frame, fill: c.scriptPanelFill, line: c.scriptPanelLine, lineWidth: 0.02, radius: SCRIPT_FRAME_RADIUS, boxZ: zIndex(-4) });
-    // the band holds the header; it ends just under the header's line
-    const bandH = header.y + header.h + 0.03 - frame.y;
-    pool.draw({ x: frame.x, y: frame.y, w: frame.w, h: bandH, fill: band, radius: SCRIPT_FRAME_RADIUS, boxZ: zIndex(-3) });
+    pool.draw({ ...bandRect, fill: band, radius: SCRIPT_FRAME_RADIUS, boxZ: zIndex(-3) });
     // the edge down the left joins the band to the bottom of the frame
-    const edgeY = frame.y + bandH - SCRIPT_FRAME_RADIUS;
+    const edgeY = frame.y + bandRect.h - SCRIPT_FRAME_RADIUS;
     pool.draw({ x: frame.x, y: edgeY, w: SCRIPT_EDGE_W, h: frame.y + frame.h - edgeY - SCRIPT_FRAME_RADIUS, fill: band, radius: 0, boxZ: zIndex(-3) });
   }
 }
@@ -276,6 +283,17 @@ export function draw(ctx: EditorContext) {
       const w = Math.max(...carried.blocks.map((b) => b.bounds.w), 1);
       const h = carried.bottom - (g.drag.pointer.y + g.drag.grabOffset.dy);
       world.draw({ x: workArea(frame).x + g.drag.newScriptAt.x, y: workArea(frame).y + g.drag.newScriptAt.y, w, h, fill: c.newScriptFill, line: c.newScriptLine, lineWidth: 0.03, boxZ: zIndex(3) });
+    }
+  }
+
+  // the script that is being moved: a bar where it would be put, and its header at the pointer
+  if (g.kind === GestureKind.MovingScript) {
+    const moving = st.layout.scripts.find((s) => s.scriptId === g.move.scriptId);
+    if (g.move.slot) world.draw({ ...g.move.slot.marker, fill: c.snapFill, line: c.snapLine, lineWidth: QUIET_LINE, boxZ: zIndex(3) });
+    if (moving) {
+      const { w, h } = moving.header;
+      const name = moving.kind === ScriptHeaderKind.Editable ? moving.nameChip.text : moving.text.text;
+      hud.draw({ x: g.move.pointer.x - w / 2, y: g.move.pointer.y - h / 2, w, h, fill: bandOf(moving.role, c), line: c.scriptPanelLine, lineWidth: QUIET_LINE, radius: SCRIPT_FRAME_RADIUS, boxZ: zIndex(2), text: name, textColor: c.scriptWords, textSize: TEXT_SIZE - 3, textZ: zIndex(3) });
     }
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { History, type ProjectState, copyForHistory, sameFileNames, replacingFileData } from "../src/cadfly/history";
-import { BlockFlag, carryViewState, insertBlocks, moveScript, removeScript, setFlag, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
+import { BlockFlag, carryViewState, insertBlocks, removeScript, setFlag, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
 import { findBlock } from "../src/cadfly/language/program";
 import type { Program } from "../src/cadfly/language/types";
 import { blk, box } from "./helpers/blocks";
@@ -185,16 +185,6 @@ describe("undo and redo leave what is folded, opened and moved as it is", () => 
     s.view(setScriptFold(s.program, "s2", true));
     s.redo();
     expect(s.program[1].collapsed).toBe(true);
-  });
-
-  test("a script that was moved after a step stays where it was put", () => {
-    const s = session(start());
-    s.change(insertBlocks(s.program, { scriptId: "s1", index: 2 }, [box("b5")]));
-    s.view(moveScript(s.program, "s2", { x: 7, y: 3 }));
-    s.undo();
-    expect(s.program[1].at).toEqual({ x: 7, y: 3 });
-    s.redo();
-    expect(s.program[1].at).toEqual({ x: 7, y: 3 });
   });
 
   test("a block or script that undo brings back keeps the state it had", () => {

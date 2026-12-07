@@ -40,3 +40,4 @@ export {
   type ScriptLayout,
   ScriptRole,
 } from "./types";
+export { type ScriptSlot, nearestSlot, scriptSlots } from "./slots";

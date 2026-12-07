@@ -153,22 +153,6 @@ export function scrollNeedsDrawing(what: ScrollDependents): boolean {
 }
 
 /**
- * A place to two decimals, and not less than 0: how a script's place is kept
- */
-const placeStep = (v: number) => Math.max(0, Math.round(v * 100) / 100);
-
-/**
- * Has a script that was moved ended up somewhere else? A move shorter than the
- * step a place is kept to (two decimals) changes nothing.
- *
- * @param from Where the script was.
- * @param to Where it was left.
- */
-export function movedEnough(from: Point, to: Point): boolean {
-  return placeStep(from.x) !== placeStep(to.x) || placeStep(from.y) !== placeStep(to.y);
-}
-
-/**
  * Is a field typed into, with a caret (text, a formula, a font with its
  * suggestions), and not chosen from a list (a choice, a file)?
  *

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Program } from "../src/cadfly/language/types";
 import { layoutProgram } from "../src/cadfly/ui/layout";
 import { modeByName } from "../src/cadfly/language/modes";
-import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, movedEnough, sameValue, scrollNeedsDrawing, valueToKeep } from "../src/cadfly/ui/rules";
+import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, sameValue, scrollNeedsDrawing, valueToKeep } from "../src/cadfly/ui/rules";
 import { box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 
@@ -65,18 +65,6 @@ describe("where carried blocks would land", () => {
     const l = layout(p);
     const target = l.dropPoints[0];
     expect(dropPlan(l, p, [box("c")], { x: target.x, y: target.y }, false, origin, builder, 0.9)).toEqual({});
-  });
-});
-
-describe("whether a script moved", () => {
-  test("a move shorter than the step a place is kept to is no move", () => {
-    expect(movedEnough({ x: 1, y: 1 }, { x: 1.004, y: 1.003 })).toBe(false);
-    expect(movedEnough({ x: 1, y: 1 }, { x: 1.01, y: 1 })).toBe(true);
-    expect(movedEnough({ x: 1, y: 1 }, { x: 1, y: 1.02 })).toBe(true);
-  });
-
-  test("places are kept at 0 or more, so a move that ends left of 0 from 0 is no move", () => {
-    expect(movedEnough({ x: 0, y: 0 }, { x: -3, y: -3 })).toBe(false);
   });
 });
 

@@ -3,6 +3,7 @@ import { CanvasTextMetrics, Container } from "pixi.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Program } from "../src/cadfly/language/types";
 import { Editor, type EditorHost } from "../src/cadfly/ui/editor";
+import { scriptSlots } from "../src/cadfly/ui/layout";
 import { PiecePool } from "../src/cadfly/ui/pool";
 import type { Surface } from "../src/cadfly/ui/surface";
 import { box } from "./helpers/blocks";
@@ -260,5 +261,91 @@ describe("pressing on the canvas while a field is open", () => {
     expect(press()).toBe(false);
     openA(editor);
     expect(press()).toBe(true);
+  });
+});
+
+describe("moving a script by its header", () => {
+  /** Three scripts, each of one block. */
+  const threeScripts = (): Program => [
+    { id: "s1", name: "build", blocks: [box("a")] },
+    { id: "s2", name: "f", blocks: [box("b")] },
+    { id: "s3", name: "g", blocks: [box("c")] },
+  ];
+  /** Start an editor over a program, in place of the one every test starts with. */
+  const startOver = (program: Program) => {
+    started.editor.dispose();
+    started = setup(program);
+    started.editor.update();
+  };
+  /** Where the right end of a script's header is, in screen meters: not on a button or a chip. */
+  const headerOf = (editor: Editor, scriptId: string) => {
+    const { st } = inside(editor);
+    const h = st.layout.scripts.find((s) => s.scriptId === scriptId)!.header;
+    return { x: h.x + h.w - 0.05, y: h.y + h.h / 2 - st.scrollY };
+  };
+  /** Press on a header, drag in steps to a point, and let go there (or give the press up). */
+  const drag = (editor: Editor, from: { x: number; y: number }, to: { x: number; y: number }, end = "pointerup") => {
+    pointer(editor, "pointerdown", from);
+    for (let i = 1; i <= 8; i++) pointer(editor, "pointermove", { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
+    pointer(editor, end, to);
+  };
+  /** The middle of the bar of a place, in screen meters. */
+  const placeOf = (editor: Editor, scriptId: string, index: number) => {
+    const { st } = inside(editor);
+    const m = scriptSlots(st.layout, scriptId).find((s) => s.index === index)!.marker;
+    return { x: m.x + m.w / 2, y: m.y + m.h / 2 - st.scrollY };
+  };
+
+  test("dropped at the place after the last script, it becomes the last", () => {
+    startOver(threeScripts());
+    const { editor, program } = started;
+    drag(editor, headerOf(editor, "s1"), placeOf(editor, "s1", 3));
+    expect(program().map((x) => x.id)).toEqual(["s2", "s3", "s1"]);
+  });
+
+  test("dropped at the place before the first script, it becomes the first", () => {
+    startOver(threeScripts());
+    const { editor, program } = started;
+    drag(editor, headerOf(editor, "s3"), placeOf(editor, "s3", 0));
+    expect(program().map((x) => x.id)).toEqual(["s3", "s1", "s2"]);
+  });
+
+  test("a move that is given up changes nothing", () => {
+    startOver(threeScripts());
+    const { editor, program } = started;
+    drag(editor, headerOf(editor, "s1"), placeOf(editor, "s1", 3), "pointercancel");
+    expect(program().map((x) => x.id)).toEqual(["s1", "s2", "s3"]);
+  });
+
+  test("an expanded script is picked up by the band beyond its header, not only by the header's own words", () => {
+    startOver(threeScripts());
+    const { editor, program } = started;
+    const { st } = inside(editor);
+    const { band, header } = st.layout.scripts[0];
+    expect(band.x + band.w).toBeGreaterThan(header.x + header.w + 0.5); // the case is real: there is band to the right of the header
+    const grab = { x: band.x + band.w - 0.2, y: band.y + band.h / 2 - st.scrollY };
+    drag(editor, grab, placeOf(editor, "s1", 3));
+    expect(program().map((x) => x.id)).toEqual(["s2", "s3", "s1"]);
+  });
+
+  test("a script is not moved when the program changed while it was held", () => {
+    startOver(threeScripts());
+    const { editor, program, setProgram } = started;
+    const from = headerOf(editor, "s1");
+    const to = placeOf(editor, "s1", 3);
+    pointer(editor, "pointerdown", from);
+    for (let i = 1; i <= 8; i++) pointer(editor, "pointermove", { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
+    const changed = threeScripts().filter((x) => x.id !== "s2");
+    setProgram(changed);
+    pointer(editor, "pointerup", to);
+    expect(program()).toBe(changed);
+  });
+
+  test("a program with one script has nowhere to move it, and dragging its header changes nothing", () => {
+    startOver(oneScript([box("a"), box("b")])); // two blocks give it a header
+    const { editor, program } = started;
+    const before = program();
+    drag(editor, headerOf(editor, "s1"), { x: 6, y: 6 });
+    expect(program()).toBe(before);
   });
 });

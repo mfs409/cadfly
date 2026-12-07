@@ -18,13 +18,13 @@ import {
   carryingPointer,
   panScrollTarget,
   release,
-  scriptMoveTarget,
   scrollsWorkspace,
   startPress,
   startedFrom,
   type Gesture,
 } from "../src/cadfly/ui/editor/gesture";
-import { HitKind } from "../src/cadfly/ui/layout";
+import { HitKind, layoutProgram, scriptSlots } from "../src/cadfly/ui/layout";
+import type { Program } from "../src/cadfly/language/types";
 import { box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 
@@ -41,8 +41,11 @@ const taken = oneScript([]);
 const onBlock: Touched = { kind: TouchKind.Work, hit: { kind: HitKind.Block, blockId: "a" } };
 /** A drag carrying a box, as it is just after being picked up. */
 const drag = (): Drag => ({ blocks: [box("b")], startedFrom: program, programWithout: taken, grabOffset: { dx: -0.6, dy: -0.28 }, pointer: { x: 4, y: 3 } });
+/** Three scripts of a block each, and their layout. */
+const three = (): Program => ["s1", "s2", "s3"].map((id, i) => ({ id, name: i === 0 ? "build" : id, blocks: [box(`${id}b`)] }));
+const threeLayout = () => layoutProgram(three(), { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
 /** A move of the first script, as it is just after it was grabbed. */
-const move = (): Move => ({ scriptId: "s1", startedFrom: program, from: { x: 0, y: 1 }, to: { x: 0, y: 1 }, pointer: { x: 5, y: 4 }, programWithPlaces: program });
+const move = (): Move => ({ scriptId: "s1", startedFrom: program, pointer: { x: 5, y: 4 } });
 /** A new press on the block. */
 const pressing = () => startPress(onBlock, { x: 5, y: 4 }, 0.5);
 /** A press that has moved far enough to carry blocks. */
@@ -99,18 +102,21 @@ describe("while it goes on", () => {
     }
   });
 
-  test("a script that is moving is moved to where the pointer takes it", () => {
-    const g = movedTo(moving(), { x: 2, y: 3 }, { x: 6, y: 7 });
-    expect(g.kind === GestureKind.MovingScript && g.move.to).toEqual({ x: 2, y: 3 });
-    expect(g.kind === GestureKind.MovingScript && g.move.pointer).toEqual({ x: 6, y: 7 });
-    expect(movedTo(pressing(), { x: 2, y: 3 }, { x: 6, y: 7 }).kind).toBe(GestureKind.Pressing);
+  test("a script that is moving would be put at the place nearest the pointer, with the scrolling counted", () => {
+    const layout = threeLayout();
+    const end = scriptSlots(layout, "s1").find((s) => s.index === 3)!.marker;
+    // the pointer is on screen, and the workspace is scrolled a meter, so it is a meter lower in the workspace
+    const g = movedTo(moving(), layout, { x: end.x, y: end.y - 1 }, 1);
+    expect(g.kind === GestureKind.MovingScript && g.move.slot?.index).toBe(3);
+    expect(g.kind === GestureKind.MovingScript && g.move.pointer).toEqual({ x: end.x, y: end.y - 1 });
+    expect(movedTo(pressing(), layout, { x: 6, y: 7 }, 0).kind).toBe(GestureKind.Pressing);
   });
 
   test("the pointer of a gesture that carries something is known, for the view to scroll under it", () => {
     expect(carryingPointer(carrying())).toEqual({ x: 4, y: 3 });
     expect(carryingPointer(carriedTo(carrying(), { x: 1, y: 8 }))).toEqual({ x: 1, y: 8 });
     expect(carryingPointer(moving())).toEqual({ x: 5, y: 4 });
-    expect(carryingPointer(movedTo(moving(), { x: 2, y: 3 }, { x: 6, y: 7 }))).toEqual({ x: 6, y: 7 });
+    expect(carryingPointer(movedTo(moving(), threeLayout(), { x: 6, y: 7 }, 0))).toEqual({ x: 6, y: 7 });
     // nothing carried, no pointer to scroll under
     expect(carryingPointer(NO_GESTURE)).toBeUndefined();
     expect(carryingPointer(pressing())).toBeUndefined();
@@ -118,14 +124,6 @@ describe("while it goes on", () => {
 });
 
 describe("where things are put", () => {
-  test("a moved script keeps the offset the pointer had, and the workspace scrolling since counts", () => {
-    const m = move();
-    const press = { at: { x: 5, y: 4 }, touched: onBlock, moved: true, scrollStart: 0.5 };
-    expect(scriptMoveTarget(m, press, { x: 5, y: 4 }, 0.5)).toEqual({ x: 0, y: 1 }); // not moved: where it was
-    expect(scriptMoveTarget(m, press, { x: 6.5, y: 5 }, 0.5)).toEqual({ x: 1.5, y: 2 });
-    expect(scriptMoveTarget(m, press, { x: 5, y: 4 }, 1.5)).toEqual({ x: 0, y: 2 }); // scrolled a meter: it is a meter lower in the workspace
-  });
-
   test("a drag that carries nothing drags the workspace along with the pointer, and only from empty space or the workspace", () => {
     const press = { at: { x: 5, y: 4 }, touched: onBlock, moved: true, scrollStart: 2 };
     expect(panScrollTarget(press, { x: 5, y: 3 })).toBe(3);
@@ -162,7 +160,7 @@ describe("how a gesture ends", () => {
 });
 
 describe("the program a gesture started from", () => {
-  test("only a gesture that took something out of the program has one: blocks, or a script's places", () => {
+  test("only a gesture that took something out of the program has one: blocks, or a script", () => {
     expect(startedFrom(carrying())).toBe(program);
     expect(startedFrom(moving())).toBe(program);
     expect(startedFrom(pressing())).toBeUndefined();

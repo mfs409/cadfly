@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { sharedKernel } from "./helpers/kernel";
 import { COMMANDS } from "../src/cadfly/language/commands";
-import { BlockFlag, createBlock, fillFaces, insertBlocks, setArg, setFlag, setScriptFold, takeBlock, addScript, dropBlocks, moveScript, removeScript, setScriptInputs, setScriptName, takeOutOfHolder, moveIntoNewHolder, unfoldTo } from "../src/cadfly/language/edit";
+import { BlockFlag, createBlock, fillFaces, insertBlocks, setArg, setFlag, setScriptFold, takeBlock, addScript, dropBlocks, moveScriptTo, removeScript, setScriptInputs, setScriptName, takeOutOfHolder, moveIntoNewHolder, unfoldTo } from "../src/cadfly/language/edit";
 import { allBlocks, blocksWithin, findBlock, findScript, blocksToWrap, createEmptyProgram, freshScriptName } from "../src/cadfly/language/program";
 import { validateProgram } from "../src/cadfly/language/format";
 import { runProgram } from "../src/cadfly/language/run";
@@ -442,31 +442,37 @@ describe("wrapping and unwrapping blocks in the program", () => {
 });
 
 describe("moving a script", () => {
-  test("it goes to the new place, and nothing else changes", () => {
+  const order = (p: Program) => p.map((s) => s.id);
+
+  test("it goes before the script at that place, and nothing else changes", () => {
     const p = three();
-    const next = moveScript(p, "s2", { x: 3, y: 4 });
-    expect(next[1].at).toEqual({ x: 3, y: 4 });
-    expect(next[1].blocks).toEqual(p[1].blocks);
-    expect([next[0], next[2]]).toEqual([p[0], p[2]]);
+    const next = moveScriptTo(p, "s3", 1);
+    expect(order(next)).toEqual(["s1", "s3", "s2"]);
+    expect(next[1]).toEqual(p[2]);
     expect(next).not.toBe(p);
-    expect(p[1].at).toEqual({ x: 0, y: 5 }); // the program given is not changed
+    expect(order(p)).toEqual(["s1", "s2", "s3"]); // the program given is not changed
   });
 
-  test("the place is rounded to 2 decimals and not less than 0", () => {
-    expect(moveScript(three(), "s1", { x: 1.23456, y: 2.005 })[0].at).toEqual({ x: 1.23, y: 2.01 });
-    expect(moveScript(three(), "s1", { x: -3, y: -0.4 })[0].at).toEqual({ x: 0, y: 0 });
+  test("a place is among the scripts as they are now: 0 is first, and the number of scripts is last", () => {
+    expect(order(moveScriptTo(three(), "s3", 0))).toEqual(["s3", "s1", "s2"]);
+    expect(order(moveScriptTo(three(), "s1", 3))).toEqual(["s2", "s3", "s1"]);
+    expect(order(moveScriptTo(three(), "s1", 2))).toEqual(["s2", "s1", "s3"]);
+    expect(order(moveScriptTo(three(), "s2", 0))).toEqual(["s2", "s1", "s3"]);
   });
 
-  test("a script with no place of its own gets one; a script that is not there leaves a copy", () => {
-    expect(moveScript(createEmptyProgram(), "s1", { x: 2, y: 2 })[0].at).toEqual({ x: 2, y: 2 });
+  test("a place just before or just after the script itself leaves it where it is", () => {
+    for (const index of [1, 2]) expect(order(moveScriptTo(three(), "s2", index))).toEqual(["s1", "s2", "s3"]);
+  });
+
+  test("a script that is not there leaves a copy", () => {
     const p = three();
-    const same = moveScript(p, "s10", { x: 1, y: 1 });
+    const same = moveScriptTo(p, "s10", 1);
     expect(same).toEqual(p);
     expect(same).not.toBe(p);
   });
 
   test("the result is a valid program, and it builds the same shapes", () => {
-    const moved = moveScript(three(), "s3", { x: 40, y: 0.5 });
+    const moved = moveScriptTo(three(), "s3", 0);
     expect(() => validateProgram(moved)).not.toThrow();
     expect(runProgram(k, moved).shapes.map((s) => s.id)).toEqual(runProgram(k, three()).shapes.map((s) => s.id));
   });
@@ -516,7 +522,7 @@ describe("making, renaming and removing scripts the way the editor does", () => 
     expect(setScriptName(without, "s3", "leg")[1].name).toBe("leg");
     expect(setScriptInputs(without, "s3", "x")[1].inputs).toBe("x");
     expect(setScriptFold(without, "s3", true)[1].collapsed).toBe(true);
-    expect(moveScript(without, "s3", { x: 2, y: 3 })[1].at).toEqual({ x: 2, y: 3 });
+    expect(moveScriptTo(without, "s3", 0).map((s) => s.id)).toEqual(["s3", "s1"]);
     expect(columns(insertBlocks(without, { scriptId: "s3", index: 0 }, [box("n")]))).toEqual([["a1", "a2"], ["n", "c1", "c2"]]);
     expect(columns(removeScript(without, "s3"))).toEqual([["a1", "a2"]]);
     // an id that was removed is not a script any more, and is not given to another one that is still there

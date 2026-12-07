@@ -226,9 +226,8 @@ export function programToSvg(program: Program, o: SvgOptions): string {
   const bands = { [ScriptRole.Build]: c.scriptBuild, [ScriptRole.Named]: c.scriptNamed, [ScriptRole.Global]: c.scriptGlobal };
   for (const s of layout.scripts) {
     // the frame behind the script: a panel, a band under the header and an edge down the left
-    const bandH = s.header.y + s.header.h + 0.03 - s.frame.y;
-    body.push(rect(s.frame, { fill: c.scriptPanelFill, line: c.scriptPanelLine, lineWidth: 0.02, radius: 0.14 }), rect({ ...s.frame, h: bandH }, { fill: bands[s.role], radius: 0.14 }));
-    body.push(rect({ x: s.frame.x, y: s.frame.y + bandH - 0.14, w: 0.06, h: s.frame.h - bandH + 0.14 - 0.14 }, { fill: bands[s.role], radius: 0 }));
+    body.push(rect(s.frame, { fill: c.scriptPanelFill, line: c.scriptPanelLine, lineWidth: 0.02, radius: 0.14 }), rect(s.band, { fill: bands[s.role], radius: 0.14 }));
+    body.push(rect({ x: s.frame.x, y: s.band.y + s.band.h - 0.14, w: 0.06, h: s.frame.h - s.band.h + 0.14 - 0.14 }, { fill: bands[s.role], radius: 0 }));
   }
   for (const s of layout.scripts) {
     if (s.button) body.push(rect(s.button, { fill: s.canFold ? c.quietFill : c.quietDimFill, line: s.canFold ? c.quietLine : c.quietDimLine, lineWidth: 0.015 }), text(s.button, s.collapsed ? "+" : "−", s.canFold ? c.words : c.wordsFaded));

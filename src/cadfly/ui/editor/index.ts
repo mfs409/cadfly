@@ -1,4 +1,3 @@
-import { moveScript } from "../../language/edit";
 import type { Program } from "../../language/types";
 import { HitKind, type Measure, type Rect, hit, layoutProgram, metricsForTouch } from "../layout";
 import type { ModeSpec } from "../../language/modes";
@@ -17,7 +16,7 @@ import { InfoPanel } from "./info";
 import { toWorld } from "./world";
 import { TextInput, editingBox, placeAtPoint, suggestionAt, suggestionList } from "./text";
 import { EDGE_SPEED, EDGE_ZONE, MIN_TARGET_PX, PROBLEM_REVEAL, ROOM_BELOW, TEXT_SIZE, type Frame, type RevealHow, fullFrame, inWorkspace, overTrash, workArea } from "./geometry";
-import { GestureKind, NO_GESTURE, TouchKind, type Touched, carryingPointer, giveUp, movedTo, scriptMoveTarget, startedFrom } from "./gesture";
+import { GestureKind, NO_GESTURE, TouchKind, type Touched, carryingPointer, giveUp, movedTo, startedFrom } from "./gesture";
 import { PointerHandlers, retarget } from "./pointer";
 import type { EditorContext, EditorHost, EditorState } from "./types";
 
@@ -639,12 +638,12 @@ export class Editor {
 
   /**
    * Lay out the workspace: the program, or the program without what is being
-   * carried, or with the script that is being moved where it has been put.
+   * carried.
    */
   private relayout() {
     const { st, host } = this;
     const g = st.gesture;
-    const shown = g.kind === GestureKind.Carrying ? g.drag.programWithout : g.kind === GestureKind.MovingScript ? moveScript(g.move.programWithPlaces, g.move.scriptId, g.move.to) : this.text.preview(host.program());
+    const shown = g.kind === GestureKind.Carrying ? g.drag.programWithout : this.text.preview(host.program());
     const work = workArea(this.frame());
     const key = { shown, x: work.x, y: work.y, width: work.width, mode: host.mode?.(), target: this.minTarget() };
     // a drag moves what is carried and not the blocks under it, so the layout of those is made again only when something it is made from changed
@@ -716,7 +715,7 @@ export class Editor {
     const scrolled = edgeScrolled(st.scrollY, edgeScrollSpeed(pointer.y, this.edgeZone()), seconds, this.minScroll(), this.maxScroll());
     if (scrolled === st.scrollY) return;
     this.setScroll(scrolled);
-    if (g.kind === GestureKind.MovingScript) st.gesture = movedTo(g, scriptMoveTarget(g.move, g.press, pointer, st.scrollY), pointer);
+    if (g.kind === GestureKind.MovingScript) st.gesture = movedTo(g, st.layout, pointer, st.scrollY);
     this.render();
   }
 

@@ -1,6 +1,6 @@
 import type { ListPoint } from "../../language/program";
 import type { CommandDef } from "../../language/commands";
-import type { Block, Param, Point } from "../../language/types";
+import type { Block, Param } from "../../language/types";
 import type { ModeSpec } from "../../language/modes";
 
 /**
@@ -197,14 +197,14 @@ interface ScriptLayoutBase {
    * It is only a background: nothing is hit-tested against it.
    */
   frame: Rect;
+  /**
+   * The colored band along the top of the frame, which holds the header and
+   * reaches the frame's full width. Anywhere on it that is not a button or a
+   * chip takes hold of the whole script.
+   */
+  band: Rect;
   /** The first block of the script. None for a script with no blocks. */
   firstId?: string;
-  /**
-   * Where the script's first block is, in meters from the program's top left
-   * (the header is above it): what the script's `at` would be to leave it where
-   * it is, since a script with no `at` is placed below the one before it
-   */
-  blocksAt: Point;
   /** The whole line above the script */
   header: Rect;
   /**

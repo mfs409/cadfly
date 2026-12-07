@@ -54,8 +54,7 @@ export function hasHeader(script: Script, several: boolean): boolean {
  *              strip of a folded script), so that the frame can go around it.
  * @param opts The layout options: how text is measured and which mode is in use.
  * @param m The sizes to lay out with.
- * @returns The header, with the position the first block is at relative to the
- *          program's top left filled in from `x` and `y`.
+ * @returns The header and the frame round it.
  */
 export function layoutScriptHeader(script: Script, several: boolean, folded: boolean, x: number, y: number, reach: { right: number; bottom: number }, opts: LayoutOptions, m: Metrics): ScriptLayout {
   const { label, count } = headerLabel(script, several, folded);
@@ -70,11 +69,12 @@ export function layoutScriptHeader(script: Script, several: boolean, folded: boo
   const role = script.name === undefined ? ScriptRole.Global : script.name === BUILD ? ScriptRole.Build : ScriptRole.Named;
   /** The frame around the header and everything the header's script shows. */
   const frameAround = (header: Rect): Rect => ({ x: x - m.framePad, y: header.y - m.framePad, w: Math.max(reach.right, header.x + header.w) - x + 2 * m.framePad, h: reach.bottom - header.y + 2 * m.framePad });
+  /** The band along the top of a frame, as wide as the frame and as tall as the header with a little under it. */
+  const bandOf = (frame: Rect, header: Rect): Rect => ({ x: frame.x, y: frame.y, w: frame.w, h: header.y + header.h + HEADER_GAP - frame.y });
   const common = {
     scriptId: script.id,
     role,
     ...(script.blocks.length ? { firstId: script.blocks[0].id } : {}),
-    blocksAt: { x: x - opts.x, y: y - opts.y },
   };
   const buttonRect: { button?: Rect } = button ? { button: { x: x, y: chipY, w: m.foldW, h: chipH } } : {};
   const tail = { collapsed: folded, count: script.blocks.length, canFold: script.blocks.length > 0 };
@@ -94,10 +94,12 @@ export function layoutScriptHeader(script: Script, several: boolean, folded: boo
     const remove = { x: cx, y: chipY, w: m.foldW, h: chipH };
     cx += m.foldW;
     const header = { x, y: top, w: cx - x + m.padX, h: m.scriptHeaderH };
-    return { kind: ScriptHeaderKind.Editable, ...common, frame: frameAround(header), header, ...buttonRect, text, nameChip, inputsChip, remove, ...tail };
+    const frame = frameAround(header);
+    return { kind: ScriptHeaderKind.Editable, ...common, frame, band: bandOf(frame, header), header, ...buttonRect, text, nameChip, inputsChip, remove, ...tail };
   }
   const header = { x, y: top, w: left + opts.measure(label) + 2 * m.padX, h: m.scriptHeaderH };
   const textLeft = button ? m.foldW + 0.08 : 0;
   const text = { rect: { x: x + textLeft, y: top, w: header.w - textLeft, h: m.scriptHeaderH }, text: label };
-  return { kind: ScriptHeaderKind.Plain, ...common, frame: frameAround(header), header, ...buttonRect, text, ...tail };
+  const frame = frameAround(header);
+  return { kind: ScriptHeaderKind.Plain, ...common, frame, band: bandOf(frame, header), header, ...buttonRect, text, ...tail };
 }

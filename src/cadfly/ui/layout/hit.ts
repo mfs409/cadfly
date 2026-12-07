@@ -251,7 +251,7 @@ export function hit(layout: ProgramLayout, x: number, y: number, min = 0): Hit |
     if (onFrame(b, x, y)) return { kind: HitKind.Block, blockId: b.block.id };
   }
   for (const s of layout.scripts) {
-    if (rectContains(s.header, x, y)) return { kind: HitKind.ScriptHeader, scriptId: s.scriptId };
+    if (rectContains(s.band, x, y)) return { kind: HitKind.ScriptHeader, scriptId: s.scriptId };
     if (s.strip && rectContains(s.strip, x, y)) return { kind: HitKind.ScriptFold, scriptId: s.scriptId };
   }
   return undefined;

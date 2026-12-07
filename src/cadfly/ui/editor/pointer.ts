@@ -1,10 +1,10 @@
 import { commandById } from "../../language/commands";
-import { createBlock, dropBlocks as dropIntoProgram, insertBlocks, moveScript, takeBlock } from "../../language/edit";
+import { createBlock, dropBlocks as dropIntoProgram, insertBlocks, moveScriptTo, takeBlock } from "../../language/edit";
 import { blocksWithin, findBlock } from "../../language/program";
 import type { Point, Program } from "../../language/types";
 import { HitKind, hit } from "../layout";
 import { allowsScripts } from "../../language/modes";
-import { deletedMessage, dropPlan, isStale, movedEnough, sameValue } from "../rules";
+import { deletedMessage, dropPlan, isStale, sameValue } from "../rules";
 import type { Actions } from "./actions";
 import { PALETTE_GRAB, SNAP, inWorkspace, overTrash, workArea } from "./geometry";
 import {
@@ -25,7 +25,6 @@ import {
   movedTo,
   panScrollTarget,
   release,
-  scriptMoveTarget,
   scrollsWorkspace,
   startPress,
 } from "./gesture";
@@ -147,29 +146,25 @@ export class PointerHandlers {
    */
   private startMovingScript(scriptId: string, p: Point) {
     if (!allowsScripts(this.host.mode?.())) return;
-    const places = new Map(this.st.layout.scripts.map((l) => [l.scriptId, l.blocksAt]));
-    const at = places.get(scriptId);
-    if (!at) return;
-    /** A place to two decimals. */
-    const round = (v: number) => Math.round(v * 100) / 100;
-    const program = this.host.program();
-    const programWithPlaces = program.map((s) => (s.at ? s : { ...s, at: { x: round(places.get(s.id)?.x ?? 0), y: round(places.get(s.id)?.y ?? 0) } }));
-    const move: Move = { scriptId, startedFrom: program, from: at, to: at, pointer: p, programWithPlaces };
+    // the scripts have a header to be picked up by only when there are several
+    if (this.st.layout.scripts.length < 2) return;
+    const move: Move = { scriptId, startedFrom: this.host.program(), pointer: p };
     this.st.selected = undefined;
     this.st.gesture = beginMoving(this.st.gesture, move);
   }
 
   /**
-   * Put down the script that was being carried: where it was left, if that is
-   * somewhere else. It is a change to how the program is shown, not to what it
-   * builds, so Undo does not take it back. A script left where it started, or
-   * moved less than the step a place is kept to, changes nothing.
+   * Put down the script that was being carried, at the place in the order that
+   * its bar showed. Undo takes it back, because the order can change what a
+   * program builds. A script left where it started changes nothing, and nothing
+   * is done if the program has changed since it was picked up.
    *
    * @param m The move that ended.
    */
   private dropScript(m: Move) {
-    if (isStale(m.startedFrom, this.host.program()) || !movedEnough(m.from, m.to)) this.ctx.render();
-    else this.host.change(moveScript(m.programWithPlaces, m.scriptId, m.to), { undoable: false });
+    const next = m.slot && !isStale(m.startedFrom, this.host.program()) ? moveScriptTo(m.startedFrom, m.scriptId, m.slot.index) : undefined;
+    if (next && !sameValue(next, this.host.program())) this.host.change(next);
+    else this.ctx.render();
   }
 
   /**
@@ -231,7 +226,7 @@ export class PointerHandlers {
   onPanMove(p: Point) {
     const g = this.st.gesture;
     if (g.kind === GestureKind.MovingScript) {
-      this.st.gesture = movedTo(g, scriptMoveTarget(g.move, g.press, p, this.st.scrollY), p);
+      this.st.gesture = movedTo(g, this.st.layout, p, this.st.scrollY);
       this.ctx.render();
     } else if (g.kind === GestureKind.Carrying) {
       this.st.gesture = carriedTo(g, p);

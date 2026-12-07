@@ -1,5 +1,5 @@
 import type { Block, Point, Program } from "../../language/types";
-import type { DropPoint, Hit } from "../layout";
+import { type DropPoint, type Hit, type ProgramLayout, type ScriptSlot, nearestSlot } from "../layout";
 import type { DropPlan } from "../rules";
 import type { ChipAction } from "./chip";
 
@@ -69,8 +69,8 @@ export interface Drag {
 }
 
 /**
- * A script being moved by its header: where it was, and where it is now
- * (meters, from the program's top left)
+ * A script being moved by its header: where in the order of the scripts it
+ * would be put if it were put down now
  */
 export interface Move {
   /** The id of the script */
@@ -81,21 +81,16 @@ export interface Move {
    * given up
    */
   startedFrom: Program;
-  /** Where the script was when the move started. */
-  from: Point;
-  /** Where the script is now. */
-  to: Point;
+  /**
+   * Where it would be put down now: none while it is nowhere near a place
+   * that would change anything.
+   */
+  slot?: ScriptSlot;
   /**
    * Where the pointer is: the workspace can scroll under a pointer that is held
-   * still, which moves the script
+   * still, which changes where the script would be put
    */
   pointer: Point;
-  /**
-   * The program with every script's place written down (a script with no place
-   * of its own is drawn below the one before it, so moving one would move the
-   * others)
-   */
-  programWithPlaces: Program;
 }
 
 /** What the finger or the mouse is doing */
@@ -216,15 +211,18 @@ export function aimedAt(g: Gesture, plan: DropPlan): Gesture {
 }
 
 /**
- * A script being moved is at a new place, with the pointer at a new place.
- * Other states are unchanged.
+ * A script being moved has the pointer at a new place, so it would be put down
+ * at another place in the order. Other states are unchanged.
  *
  * @param g The gesture now.
- * @param to Where the script is now.
+ * @param layout The layout of the program.
  * @param pointer Where the pointer is.
+ * @param scrollY How far the workspace is scrolled now.
  */
-export function movedTo(g: Gesture, to: Point, pointer: Point): Gesture {
-  return g.kind === GestureKind.MovingScript ? { ...g, move: { ...g.move, to, pointer } } : g;
+export function movedTo(g: Gesture, layout: ProgramLayout, pointer: Point, scrollY: number): Gesture {
+  if (g.kind !== GestureKind.MovingScript) return g;
+  const slot = nearestSlot(layout, g.move.scriptId, { x: pointer.x, y: pointer.y + scrollY });
+  return { ...g, move: { ...g.move, slot, pointer } };
 }
 
 /**
@@ -241,7 +239,7 @@ export function carryingPointer(g: Gesture): Point | undefined {
 
 /**
  * The program the gesture started from, if it took something out of it (blocks
- * or a script's places): what it must be dropped onto, unchanged.
+ * or a script): what it must be dropped onto, unchanged.
  *
  * @param g The gesture now.
  */
@@ -251,7 +249,7 @@ export function startedFrom(g: Gesture): Program | undefined {
 
 /**
  * The gesture is given up: what was carried goes back where it was, a script
- * that was being moved stays where it was, and nothing changes.
+ * that was being moved stays in its place in the order, and nothing changes.
  */
 export function giveUp(): Gesture {
   return NO_GESTURE;
@@ -270,20 +268,6 @@ export function release(g: Gesture, how: PressEnd): Release {
   if (g.kind === GestureKind.Carrying) return { then: ReleaseStep.DropBlocks };
   if (how === PressEnd.Up && g.kind === GestureKind.Pressing && !g.press.moved) return { then: ReleaseStep.Tap, touched: g.press.touched };
   return { then: ReleaseStep.Nothing };
-}
-
-/**
- * Where a script that is being moved is, given where the pointer is: the script
- * keeps the offset the pointer had from it when the move began, and the
- * workspace may have scrolled since.
- *
- * @param move The script being moved.
- * @param press The press the move began with.
- * @param p Where the pointer is.
- * @param scrollY How far the workspace is scrolled now.
- */
-export function scriptMoveTarget(move: Move, press: Press, p: Point, scrollY: number): Point {
-  return { x: move.from.x + (p.x - press.at.x), y: move.from.y + (p.y + scrollY - (press.at.y + press.scrollStart)) };
 }
 
 /**

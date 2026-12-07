@@ -1,5 +1,5 @@
 import { EXAMPLES } from "../../src/cadfly/examples";
-import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScript, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
+import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
 import { COMMANDS, commandById } from "../../src/cadfly/language/commands";
 import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "../../src/cadfly/language/program";
 import type { Block, Program } from "../../src/cadfly/language/types";
@@ -207,8 +207,8 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     make(program, random) {
       const script = pick(random, program);
       if (random() < 0.5) return { label: `fold script ${script.id}`, program: setScriptFold(program, script.id, random() < 0.5) };
-      const at = { x: random() * 40 - 5, y: random() * 40 - 5 };
-      return { label: `move script ${script.id} to ${JSON.stringify(at)}`, program: moveScript(program, script.id, at) };
+      const index = Math.floor(random() * (program.length + 1));
+      return { label: `move script ${script.id} to place ${index}`, program: moveScriptTo(program, script.id, index) };
     },
   },
   {
