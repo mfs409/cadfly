@@ -12,7 +12,8 @@ import { FontError } from "../../geometry/fonts";
 import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../../geometry/sketch";
 import { BlockArgs, Env, ProgramError } from "../env";
 import { type Block, type FlatPiece, type Param, type Shape, isFlat } from "../types";
-import { commandById, meaningOf } from "./lookup";
+import { meaningOf } from "../../cad/meaning";
+import { commandById } from "./lookup";
 import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "./types";
 
 /** A field that holds a number, or arithmetic using variables */

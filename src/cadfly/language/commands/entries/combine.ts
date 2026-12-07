@@ -9,7 +9,7 @@ import { ProgramError } from "../../env";
 import { Category, type FlatPiece, isFlat } from "../../types";
 import { caption, singlePiece, merged, baseAndRest, WhenBaseHidden } from "../helpers";
 import { SHAPES } from "../types";
-import type { CommandEntry } from "../meaning";
+import type { CommandEntry } from "../../../cad/meaning";
 import { commandById } from "../lookup";
 
 /**

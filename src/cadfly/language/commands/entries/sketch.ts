@@ -15,7 +15,7 @@ import { BlockArgs, Env, ProgramError } from "../../env";
 import { type Block, Category, type FlatPiece, type Shape, isFlat } from "../../types";
 import { expr, caption, text, flag, choice, makesPoints, piecesIn, verticesOf, merged } from "../helpers";
 import { FLAT_SHAPES } from "../types";
-import type { CommandEntry } from "../meaning";
+import type { CommandEntry } from "../../../cad/meaning";
 import { commandById, blankBlock, blockWith } from "../lookup";
 
 /** The planes a sketch can be drawn on, as the choices of a block's `plane` */

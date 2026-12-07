@@ -11,7 +11,7 @@ import { inputNames, splitValues } from "../../names";
 import { BUILD, Category, isFlat } from "../../types";
 import { chosenBranch, expr, text, merged, mergedSolid } from "../helpers";
 import { SHAPES } from "../types";
-import type { CommandEntry } from "../meaning";
+import type { CommandEntry } from "../../../cad/meaning";
 import { blankBlock } from "../lookup";
 
 /**

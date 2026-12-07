@@ -9,10 +9,10 @@
  * its fields.
  */
 
-import type { SketchShape } from "../../geometry/sketch";
-import { BlockArgs, Env, type Overlay } from "../env";
-import type { Shape } from "../types";
-import type { CommandDef } from "./types";
+import type { SketchShape } from "../geometry/sketch";
+import type { CommandDef } from "../language/commands/types";
+import { BlockArgs, Env, type Overlay } from "../language/env";
+import type { Shape } from "../language/types";
 
 /** What a command does when a program runs. */
 export interface CommandMeaning {
@@ -49,3 +49,25 @@ export interface CommandMeaning {
  * whether it can be built).
  */
 export type CommandEntry = Omit<CommandDef, "color" | "shape"> & CommandMeaning;
+
+/** What the commands of CADFly's block set do when a program runs, by id. */
+let meanings: ReadonlyMap<string, CommandMeaning> = new Map();
+
+/**
+ * Make these what the commands do (done once, when the commands have been
+ * built).
+ *
+ * @param table What each command does, by id.
+ */
+export function installMeanings(table: ReadonlyMap<string, CommandMeaning>): void {
+  meanings = table;
+}
+
+/**
+ * What the command with this id does when a program runs, if it does anything.
+ *
+ * @param id The id of the command.
+ */
+export function meaningOf(id: string): CommandMeaning | undefined {
+  return meanings.get(id);
+}

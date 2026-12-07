@@ -1,5 +1,4 @@
 import type { Block } from "../types";
-import type { CommandMeaning } from "./meaning";
 import type { CommandDef } from "./types";
 
 /**
@@ -63,28 +62,6 @@ export class BlockSet {
  * still being moved over to being given a set.
  */
 let installed = new BlockSet([]);
-
-/** What the commands of the installed set do when a program runs, by id. */
-let meanings: ReadonlyMap<string, CommandMeaning> = new Map();
-
-/**
- * Make these what the commands of the installed set do (done once, when the
- * commands have been built).
- *
- * @param table What each command does, by id.
- */
-export function installMeanings(table: ReadonlyMap<string, CommandMeaning>): void {
-  meanings = table;
-}
-
-/**
- * What the command with this id does when a program runs, if it does anything.
- *
- * @param id The id of the command.
- */
-export function meaningOf(id: string): CommandMeaning | undefined {
-  return meanings.get(id);
-}
 
 /**
  * Make this the set that `commandById`, `blankBlock` and `blockWith` use (done

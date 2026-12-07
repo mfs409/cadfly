@@ -5,8 +5,8 @@ import { sketchEntries } from "./entries/sketch";
 import { placeEntries } from "./entries/place";
 import { combineEntries } from "./entries/combine";
 import { drawFlat, merged } from "./helpers";
-import { BlockSet, blankBlock, blockWith, commandById, installBlockSet, installMeanings, meaningOf } from "./lookup";
-import type { CommandEntry, CommandMeaning } from "./meaning";
+import { BlockSet, blankBlock, blockWith, commandById, installBlockSet } from "./lookup";
+import { type CommandEntry, type CommandMeaning, installMeanings, meaningOf } from "../../cad/meaning";
 import { BlockColor, type CommandDef } from "./types";
 
 /**
@@ -176,5 +176,5 @@ installMeanings(new Map(FINISHED.map((f) => [f.def.id, f.meaning])));
 export { BlockSet, CATEGORY_COLORS, blankBlock, blockWith, commandById, meaningOf };
 export { FLAT_SHAPES, MAX_BUILT_BLOCKS, POINT_HOLDERS, POINT_LIST_FLOW, SHAPES, canDisable, canHide } from "./types";
 export { BlockColor } from "./types";
-export type { CommandEntry, CommandMeaning } from "./meaning";
+export type { CommandEntry, CommandMeaning } from "../../cad/meaning";
 export type { CommandDef } from "./types";

@@ -11,7 +11,7 @@ import { meshOfFile } from "../../../geometry/stl";
 import { BlockArgs, Env, ProgramError } from "../../env";
 import { type Block, Category, type Param } from "../../types";
 import { expr, caption, text, flag, verticesOf } from "../helpers";
-import type { CommandEntry } from "../meaning";
+import type { CommandEntry } from "../../../cad/meaning";
 import { commandById, blankBlock, blockWith } from "../lookup";
 
 /**
