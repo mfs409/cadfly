@@ -191,7 +191,7 @@ export class Project {
 
   /** Take the project as it is now to be the saved one. */
   markSaved() {
-    this.savedProgramText = contentText(this.blocks);
+    this.savedProgramText = contentText(BLOCKS, this.blocks);
     this.savedFiles = this.stlFiles;
   }
 
@@ -311,7 +311,7 @@ export class Project {
 
   /** True if there is something here that was not saved since it last changed */
   private unsaved(): boolean {
-    return unsavedChanges(this.blocks, this.stlFiles, this.savedProgramText, this.savedFiles);
+    return unsavedChanges(BLOCKS, this.blocks, this.stlFiles, this.savedProgramText, this.savedFiles);
   }
 
   /**

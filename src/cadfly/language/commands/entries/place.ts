@@ -13,7 +13,7 @@ import { BlockArgs, type Overlay, ProgramError } from "../../env";
 import { Category, isFlat } from "../../types";
 import { expr, flag, choice, singlePiece, merged, mergedSolid, solidOnly, baseAndRest, WhenBaseHidden } from "../helpers";
 import { SHAPES } from "../types";
-import type { CommandEntry } from "../types";
+import type { CommandEntry } from "../meaning";
 
 /** The position of each axis name in an (x, y, z) triple */
 const AXIS_INDEX: Record<string, Axis> = { x: 0, y: 1, z: 2 };

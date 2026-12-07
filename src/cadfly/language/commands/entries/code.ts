@@ -6,11 +6,12 @@
  */
 
 import { evaluateExpr, ExprError } from "../../../geometry/expr";
-import { ProgramError, inputNames, splitValues } from "../../env";
+import { ProgramError } from "../../env";
+import { inputNames, splitValues } from "../../names";
 import { BUILD, Category, isFlat } from "../../types";
 import { chosenBranch, expr, text, merged, mergedSolid } from "../helpers";
 import { SHAPES } from "../types";
-import type { CommandEntry } from "../types";
+import type { CommandEntry } from "../meaning";
 import { blankBlock } from "../lookup";
 
 /**

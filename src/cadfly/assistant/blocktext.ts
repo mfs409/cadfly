@@ -52,7 +52,7 @@ function flagsOf(blockSet: BlockSet, kind: string): Set<string> {
   const flags = new Set<string>();
   if (!def) return flags;
   for (const p of def.params) if (p.type.kind === "flag") flags.add(p.id);
-  if (def.make && !def.observer) flags.add("hidden");
+  if (def.shape && !def.observer) flags.add("hidden");
   if (def.modifier) flags.add("disabled");
   return flags;
 }

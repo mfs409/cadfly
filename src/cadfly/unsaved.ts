@@ -1,5 +1,5 @@
 import { type StlFiles, sameFiles } from "./language/files";
-import { commandById } from "./language/commands";
+import type { BlockSet } from "./language/commands";
 import { serializeProject } from "./language/format";
 import { isBlank } from "./language/program";
 import type { Block, Program } from "./language/types";
@@ -16,14 +16,15 @@ import type { Block, Program } from "./language/types";
  * folds, and none of the fields that are only for looking (the ones that
  * show the points or the faces).
  *
+ * @param blockSet The block kinds, which say which fields are only for looking.
  * @param program The program.
  */
-export function contentText(program: Program): string {
+export function contentText(blockSet: BlockSet, program: Program): string {
   /** A copy of these blocks without how they are shown. */
   const strip = (blocks: Block[]): Block[] =>
     blocks.map(({ collapsed: _c, ...rest }) => {
       const args = { ...rest.args };
-      for (const id of commandById(rest.kind)?.viewOnly ?? []) delete args[id];
+      for (const id of blockSet.command(rest.kind)?.viewOnly ?? []) delete args[id];
       return { ...rest, args, ...(rest.inner ? { inner: strip(rest.inner) } : {}) } as Block;
     });
   return serializeProject(program.map(({ collapsed: _folded, ...script }) => ({ ...script, blocks: strip(script.blocks) })));
@@ -33,12 +34,13 @@ export function contentText(program: Program): string {
  * Has the project changed since it was last saved (or loaded, or was an
  * unchanged example)? An empty program has nothing to lose, so it has not.
  *
+ * @param blockSet The block kinds.
  * @param program The blocks now.
  * @param files The files now.
  * @param savedText `contentText` of the blocks when they were last saved.
  * @param savedFiles The files when they were last saved. Files are never
  *                   changed in place, so they are compared by what they hold.
  */
-export function unsavedChanges(program: Program, files: StlFiles, savedText: string, savedFiles: StlFiles): boolean {
-  return !isBlank(program) && (contentText(program) !== savedText || !sameFiles(files, savedFiles));
+export function unsavedChanges(blockSet: BlockSet, program: Program, files: StlFiles, savedText: string, savedFiles: StlFiles): boolean {
+  return !isBlank(program) && (contentText(blockSet, program) !== savedText || !sameFiles(files, savedFiles));
 }

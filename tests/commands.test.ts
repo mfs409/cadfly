@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { COMMANDS, blankBlock, canDisable, canHide, commandById, BLOCKS } from "../src/cadfly/language/commands";
+import { COMMANDS, blankBlock, canDisable, canHide, commandById, meaningOf, BLOCKS } from "../src/cadfly/language/commands";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
@@ -34,8 +34,8 @@ describe("the command list itself", () => {
       }
       for (const kind of c.inner ?? []) expect(commandById(kind), `${c.id} holds unknown ${kind}`).toBeDefined();
       // a block either does something, or makes a shape, or is a piece of a bigger block
-      expect([c.run, c.make, c.piece].filter(Boolean).length, `${c.id} should have exactly one of run, make or piece`).toBe(1);
-      if (c.buildsInner) expect(c.make && c.inner, `${c.id} builds its inner blocks, so it needs make and inner`).toBeTruthy();
+      expect([meaningOf(c.id)?.run, meaningOf(c.id)?.make, c.piece].filter(Boolean).length, `${c.id} should have exactly one of run, make or piece`).toBe(1);
+      if (c.buildsInner) expect(meaningOf(c.id)?.make && c.inner, `${c.id} builds its inner blocks, so it needs make and inner`).toBeTruthy();
     }
   });
 
@@ -55,10 +55,14 @@ describe("the command list itself", () => {
 });
 
 describe("which blocks may be hidden or switched off", () => {
+  test("a command is marked as making a shape exactly when its meaning can build one", () => {
+    for (const c of COMMANDS) expect(c.shape === true, c.id).toBe(meaningOf(c.id)?.make !== undefined);
+  });
+
   test("only a block that makes a shape of its own may be hidden", () => {
     for (const c of COMMANDS) {
       // a piece of a bigger block never makes a shape (the check above says a command is only one of run, make, piece)
-      expect(canHide(c), c.id).toBe(c.make !== undefined && !c.observer);
+      expect(canHide(c), c.id).toBe(meaningOf(c.id)?.make !== undefined && !c.observer);
     }
     expect(COMMANDS.filter(canHide).map((c) => c.id)).toContain("box");
     for (const id of ["set", "measure", "vertex", "face", "point"]) expect(canHide(commandById(id)!), id).toBe(false);

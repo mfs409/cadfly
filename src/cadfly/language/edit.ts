@@ -1,6 +1,6 @@
 import { RESERVED } from "../geometry/expr";
 import type { BlockSet } from "./commands";
-import { VARIABLE_NAME, inputNames, splitValues } from "./env";
+import { VARIABLE_NAME, inputNames, splitValues } from "./names";
 import { allBlocks, blocksToWrap, blocksWithin, canHold, canHoldInScript, canStartScript, findBlock, findBuildIndex, findScript, freshScriptId, freshScriptName, idCounter, isGlobalScript, pointLists, type BlockLocation, type InsertPoint } from "./program";
 import { BUILD, type Block, type Program, type Script } from "./types";
 
@@ -580,7 +580,7 @@ export function inlineUse(blockSet: BlockSet, program: Program, useId: string): 
   };
   renumber(body);
   const cluster = [...inputs.map((name, i) => blockSet.with("set", nextId(), { name: newName(name), value: values[i] })), ...body];
-  if (use.hidden === true) for (const b of body) if (blockSet.command(b.kind)?.make) b.hidden = true;
+  if (use.hidden === true) for (const b of body) if (blockSet.command(b.kind)?.shape) b.hidden = true;
 
   const fits = found.parent ? canHold(blockSet, cluster, found.parent.kind, pointLists(next).get(found.parent.id) ?? null) : canHoldInScript(blockSet, cluster, holder);
   if (!fits) return { refused: `the blocks of the script ${scriptName} cannot go where this use is: the block around it does not take some of them` };

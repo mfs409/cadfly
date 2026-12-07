@@ -76,13 +76,14 @@ const KNOWN_CORE_LEAKS: string[] = [
   "language/commands/helpers.ts -> geometry/fonts.ts",
   "language/commands/helpers.ts -> geometry/kernel.ts",
   "language/commands/helpers.ts -> geometry/sketch.ts",
-  "language/commands/types.ts -> geometry/sketch.ts",
+  "language/commands/meaning.ts -> geometry/sketch.ts",
   "language/edit.ts -> geometry/expr.ts",
   "language/env.ts -> geometry/expr.ts",
   "language/env.ts -> geometry/kernel.ts",
   "language/files.ts -> geometry/kernel.ts",
   "language/files.ts -> geometry/stl.ts",
   "language/format.ts -> geometry/expr.ts",
+  "language/names.ts -> geometry/expr.ts",
   "language/run.ts -> geometry/clearance.ts",
   "language/run.ts -> geometry/expr.ts",
   "language/run.ts -> geometry/kernel.ts",
@@ -107,7 +108,6 @@ const KNOWN_INSTALLED_SET_USERS = [
   "language/commands/entries/sketch.ts",
   "language/commands/helpers.ts",
   "language/run.ts",
-  "unsaved.ts",
 ];
 
 /**

@@ -2,7 +2,7 @@ import type { Flat, Kernel, Solid } from "../geometry/kernel";
 import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";
 import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
 import { RESERVED } from "../geometry/expr";
-import { MAX_BUILT_BLOCKS, commandById } from "./commands";
+import { MAX_BUILT_BLOCKS, commandById, meaningOf } from "./commands";
 import { allBlocks } from "./program";
 import type { StlFiles } from "./files";
 import { BUILD, type Block, type Problem, type Program, type Shape, isFlat } from "./types";
@@ -128,15 +128,16 @@ function makeShape(env: Env, block: Block): Shape | null {
   if (++env.blocksBuilt > MAX_BUILT_BLOCKS) throw new ProgramError(block.id, `the program has built more than ${MAX_BUILT_BLOCKS} blocks: check how many times it repeats`);
   try {
     const args = new BlockArgs(env, block, def);
-    if (def.run) {
-      def.run(env, args);
+    const meaning = meaningOf(def.id);
+    if (meaning?.run) {
+      meaning.run(env, args);
       return null;
     }
-    if (!def.make) throw new ProgramError(block.id, `a ${def.word} block cannot be run`);
+    if (!meaning?.make) throw new ProgramError(block.id, `a ${def.word} block cannot be run`);
     const overlaysFrom = env.overlays.length;
     let kids: Shape[] = [];
     if (def.buildsInner) {
-      const loop = def.loop?.(env, args);
+      const loop = meaning.loop?.(env, args);
       if (!loop) kids = buildAll(env, block.inner ?? []);
       else {
         // the counter is its own variable for each pass, and gone afterwards
@@ -150,8 +151,8 @@ function makeShape(env: Env, block: Block): Shape | null {
     }
     // everything inside has its eye shut: nothing to work on, which is not a
     // mistake (what the shapes inside drew is still moved, below)
-    const nothing = def.buildsInner && !kids.length && (block.inner ?? []).some((k) => k.hidden === true && commandById(k.kind)?.make);
-    const made = nothing ? null : def.make(env, args, kids);
+    const nothing = def.buildsInner && !kids.length && (block.inner ?? []).some((k) => k.hidden === true && commandById(k.kind)?.shape);
+    const made = nothing ? null : meaning.make(env, args, kids);
     // the points and faces that were drawn for the shapes inside: a block that
     // moves its contents moves them too, and a hidden block has none
     if (block.hidden === true) {
@@ -160,9 +161,9 @@ function makeShape(env: Env, block: Block): Shape | null {
       const own = env.overlays.splice(overlaysFrom).filter((o) => o.kind === "sketch" && o.blockId === block.id);
       env.overlays.push(...own);
     }
-    else if (def.moveOverlays && block.disabled !== true) {
+    else if (meaning.moveOverlays && block.disabled !== true) {
       const added: Overlay[] = [];
-      def.moveOverlays(args, env.overlays.slice(overlaysFrom), (o) => added.push(o));
+      meaning.moveOverlays(args, env.overlays.slice(overlaysFrom), (o) => added.push(o));
       env.overlays.push(...added);
     }
     return made;
@@ -230,7 +231,7 @@ function labelOf(block: Block): string {
   const own = String(block.args[named?.id ?? ""] ?? "").trim();
   if (own) return own;
   // the pieces drawn inside an extrude are not what it is called
-  const inside = (block.inner ?? []).filter((b) => commandById(b.kind)?.make && !commandById(b.kind)?.sketch);
+  const inside = (block.inner ?? []).filter((b) => commandById(b.kind)?.shape && !meaningOf(b.kind)?.sketch);
   return inside.length === 1 ? labelOf(inside[0]) : block.kind;
 }
 

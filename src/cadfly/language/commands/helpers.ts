@@ -12,7 +12,7 @@ import { FontError } from "../../geometry/fonts";
 import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../../geometry/sketch";
 import { BlockArgs, Env, ProgramError } from "../env";
 import { type Block, type FlatPiece, type Param, type Shape, isFlat } from "../types";
-import { commandById } from "./lookup";
+import { commandById, meaningOf } from "./lookup";
 import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "./types";
 
 /** A field that holds a number, or arithmetic using variables */
@@ -62,7 +62,7 @@ function sketchShapes(env: Env, block: Block): SketchShape[] {
   const def = commandById(block.kind)!;
   let made: SketchShape | SketchShape[];
   try {
-    made = def.sketch!(env, new BlockArgs(env, block, def));
+    made = meaningOf(def.id)!.sketch!(env, new BlockArgs(env, block, def));
   } catch (e) {
     if (e instanceof FontError) throw new ProgramError(block.id, e.message);
     throw e;
@@ -155,9 +155,9 @@ export function piecesIn<T>(env: Env, holder: Block, blocks: Block[], kind: stri
     for (const b of list) {
       if (++env.blocksBuilt > MAX_BUILT_BLOCKS) throw new ProgramError(holder.id, `the program has built more than ${MAX_BUILT_BLOCKS} blocks: check how many times it repeats`);
       if (b.kind === kind) found.push(read(b));
-      else if (b.kind === "set") setDef.run!(env, new BlockArgs(env, b, setDef));
+      else if (b.kind === "set") meaningOf(setDef.id)!.run!(env, new BlockArgs(env, b, setDef));
       else if (b.kind === "repeat") {
-        const { counter, times } = repeatDef.loop!(env, new BlockArgs(env, b, repeatDef));
+        const { counter, times } = meaningOf(repeatDef.id)!.loop!(env, new BlockArgs(env, b, repeatDef));
         // the counter is its own variable for each pass, and gone afterwards
         for (let pass = 0; pass < times; pass++) {
           env.inNewScope(() => {
@@ -272,7 +272,7 @@ export function baseAndRest(env: Env, a: BlockArgs, kids: Shape[], what: string,
   // with the eye shut on a shape inside, carry on with what is left rather than
   // complain: that is what the eye is for. A hidden base leaves nothing to
   // cut, or nothing to line the others up with.
-  const makers = (a.block.inner ?? []).filter((k) => commandById(k.kind)?.make);
+  const makers = (a.block.inner ?? []).filter((k) => commandById(k.kind)?.shape);
   const gone = makers.filter((k) => k.hidden === true);
   if (gone.length) {
     if (gone.includes(makers[0])) return { done: whenBaseHidden === WhenBaseHidden.Merged && kids.length ? merged(env, a, kids) : null };

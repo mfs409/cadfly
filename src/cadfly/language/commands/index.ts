@@ -5,8 +5,9 @@ import { sketchEntries } from "./entries/sketch";
 import { placeEntries } from "./entries/place";
 import { combineEntries } from "./entries/combine";
 import { drawFlat, merged } from "./helpers";
-import { BlockSet, blankBlock, blockWith, commandById, installBlockSet } from "./lookup";
-import { BlockColor, type CommandEntry, type CommandDef } from "./types";
+import { BlockSet, blankBlock, blockWith, commandById, installBlockSet, installMeanings, meaningOf } from "./lookup";
+import type { CommandEntry, CommandMeaning } from "./meaning";
+import { BlockColor, type CommandDef } from "./types";
 
 /**
  * Commands: the kinds of block a program can be made of.
@@ -75,29 +76,31 @@ function isQuiet(c: CommandEntry, p: Param): boolean {
 const MODIFIERS = ["transform", "mirror", "round", "fillet", "chamfer", "shell", "lineUp", "placeAgainst", "subtract", "intersect"];
 
 /**
- * A table entry made into a command: its color filled in (the category's,
- * unless `COLOR_OVERRIDES` names the entry), its quiet fields marked, its
- * `make` wrapped if it is a modifier or made from its `sketch`. The entry is
- * not changed.
+ * A table entry made into a command and what it does: its color filled in (the
+ * category's, unless `COLOR_OVERRIDES` names the entry), its quiet fields
+ * marked, its `make` wrapped if it is a modifier or made from its `sketch`. The
+ * entry is not changed.
  */
-function finished(c: CommandEntry): CommandDef {
-  let make = c.make;
+function finished(c: CommandEntry): { def: CommandDef; meaning: CommandMeaning } {
+  const { loop, moveOverlays, run, sketch, make: written, ...structure } = c;
+  let make = written;
   // a block that draws a flat shape: its `sketch` says what outlines, and the
   // shape it builds is those, joined
-  if (c.sketch) make = (env, a) => drawFlat(env, a.block, a);
+  if (sketch) make = (env, a) => drawFlat(env, a.block, a);
   const modifier = MODIFIERS.includes(c.id);
   if (modifier) {
     // disabled, it does nothing and the shapes inside pass through
     const change = make!;
     make = (env, a, kids) => (a.block.disabled === true ? merged(env, a, kids) : change(env, a, kids));
   }
-  return {
-    ...c,
+  const def: CommandDef = {
+    ...structure,
     color: COLOR_OVERRIDES[c.id] ?? CATEGORY_COLORS[c.category],
     params: c.params.map((p) => (isQuiet(c, p) ? { ...p, quiet: true } : p)),
     ...(modifier ? { modifier } : {}),
-    ...(make ? { make } : {}),
+    ...(make ? { shape: true } : {}),
   };
+  return { def, meaning: { ...(loop ? { loop } : {}), ...(moveOverlays ? { moveOverlays } : {}), ...(run ? { run } : {}), ...(sketch ? { sketch } : {}), ...(make ? { make } : {}) } };
 }
 
 /**
@@ -163,12 +166,15 @@ function inOrder(entries: readonly CommandEntry[]): CommandEntry[] {
  * Every command: the entries of the five tabs, in order, each made
  * into a command
  */
-export const COMMANDS: readonly CommandDef[] = inOrder([...codeEntries, ...shapesEntries, ...sketchEntries, ...placeEntries, ...combineEntries]).map(finished);
+const FINISHED = inOrder([...codeEntries, ...shapesEntries, ...sketchEntries, ...placeEntries, ...combineEntries]).map(finished);
+export const COMMANDS: readonly CommandDef[] = FINISHED.map((f) => f.def);
 /** The block set of CADFly: every command above. */
 export const BLOCKS = new BlockSet(COMMANDS);
 installBlockSet(BLOCKS);
+installMeanings(new Map(FINISHED.map((f) => [f.def.id, f.meaning])));
 
-export { BlockSet, CATEGORY_COLORS, blankBlock, blockWith, commandById };
+export { BlockSet, CATEGORY_COLORS, blankBlock, blockWith, commandById, meaningOf };
 export { FLAT_SHAPES, MAX_BUILT_BLOCKS, POINT_HOLDERS, POINT_LIST_FLOW, SHAPES, canDisable, canHide } from "./types";
 export { BlockColor } from "./types";
-export type { CommandDef, CommandEntry } from "./types";
+export type { CommandEntry, CommandMeaning } from "./meaning";
+export type { CommandDef } from "./types";

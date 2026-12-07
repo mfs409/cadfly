@@ -100,7 +100,7 @@ function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y:
     // be dropped in
   } else if (def.inner) {
     const kids = block.inner ?? [];
-    const baseAt = def.baseFirst ? kids.findIndex((k) => ctx.blockSet.command(k.kind)?.make) : -1;
+    const baseAt = def.baseFirst ? kids.findIndex((k) => ctx.blockSet.command(k.kind)?.shape) : -1;
     const inner = layoutList(ctx, kids, block.id, scriptId, x + m.indent, headerBottom, width - m.indent, baseAt, !POINT_LIST_FLOW.includes(block.kind));
     const innerEnd = kids.length ? inner.bottom : headerBottom + m.emptyH;
     // as wide as the header, or as the widest thing inside, or as an empty

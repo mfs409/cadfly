@@ -2,19 +2,13 @@
  * What a command is: the `CommandDef` that every kind of block is described by,
  * and the limits and lists that the commands are written against.
  *
- * A command is one kind of block: its word, its fields (`params`), and what it
- * builds. What a command builds: a program is a tree. A block with `make`
- * builds one shape, either a solid or a flat shape in its own u, v plane. If it
- * builds its inner blocks (`buildsInner`), the shapes inside are built first
- * and handed to `make` as `kids`, and `make` merges or changes them into the
- * one shape the block stands for. A block with `run` builds nothing, and only
- * sets something up (a variable). A block with `sketch` is a flat shape drawn
- * from its fields.
+ * A command is one kind of block: its word, its fields (`params`), what may
+ * sit inside it, and how it is drawn. What it builds is a different matter,
+ * kept apart in `CommandMeaning`: the editor and the layout need only what is
+ * here.
  */
 
-import type { SketchShape } from "../../geometry/sketch";
-import { BlockArgs, Env, type Overlay } from "../env";
-import type { Block, Category, Param, Shape } from "../types";
+import type { Block, Category, Param } from "../types";
 
 /**
  * The colors a block can have, each named by what it is for. The color itself
@@ -38,7 +32,7 @@ export enum BlockColor {
 /**
  * One command, as the rest of the program sees it. Only `id`, `word`,
  * `category`, `color` and `params` are always present; the others describe what
- * kind of block it is and how it behaves.
+ * kind of block it is and how it is drawn and edited.
  */
 export interface CommandDef {
   /** The block's `kind`: unique, and what programs and block text call it */
@@ -71,16 +65,17 @@ export interface CommandDef {
    */
   starter?: (nextId: () => string) => Block[];
   /**
-   * The blocks inside are built before this block is, and `make` is handed the
-   * shapes they made (`kids`). A block that has `inner` but not this (if,
-   * solid, polygon, ...) reads or builds its inner blocks itself.
+   * The block makes a shape of its own, a solid or a flat one, so that it can
+   * have an eye. A block that sets a variable, one that only reports on what is
+   * inside it, and a piece of a bigger block still may not (see `canHide`).
+   */
+  shape?: boolean;
+  /**
+   * The shapes inside are combined or changed by this block into the one shape
+   * it stands for. A block that has `inner` but not this (if, solid, polygon,
+   * ...) reads or builds its inner blocks itself.
    */
   buildsInner?: boolean;
-  /**
-   * For a block that runs what is inside it again and again: the name of the
-   * counter, and how many passes
-   */
-  loop?: (env: Env, a: BlockArgs) => { counter: string; times: number };
   /**
    * The first shape inside is the base (the others are cut from it, or moved to
    * it): it is labeled as the base
@@ -100,13 +95,6 @@ export interface CommandDef {
    * the hint
    */
   plain?: boolean;
-  /**
-   * For a block that moves what is inside it (transform, mirror): move the
-   * points and faces drawn for the shapes inside the same way (change them in
-   * place, or `add` new ones). They are only for looking at, so they are only
-   * as exact as the move is simple.
-   */
-  moveOverlays?: (a: BlockArgs, overlays: Overlay[], add: (o: Overlay) => void) => void;
   /**
    * A button at the end of the block's header, shown while `when` is true:
    * pressing it asks for `id` to be done for this block
@@ -148,26 +136,7 @@ export interface CommandDef {
    * block with neither is told nothing)
    */
   short?: string;
-  /** For a block that does something but makes no shape (`set`) */
-  run?: (env: Env, a: BlockArgs) => void;
-  /**
-   * For a block that is a shape: build it. `kids` are the shapes inside. Null
-   * means "nothing to show" (hide).
-   */
-  make?: (env: Env, a: BlockArgs, kids: Shape[]) => Shape | null;
-  /**
-   * For a block that makes a flat shape (rectangle, circle, polygon, text): the
-   * outlines it stands for
-   */
-  sketch?: (env: Env, a: BlockArgs) => SketchShape | SketchShape[];
 }
-
-/**
- * A command as it is written in the table: everything but its
- * color, which `finished` fills in from its category, or from
- * `COLOR_OVERRIDES`.
- */
-export type CommandEntry = Omit<CommandDef, "color">;
 
 /**
  * May a block of this kind be hidden (the eye)? Only a block that makes a shape
@@ -177,7 +146,7 @@ export type CommandEntry = Omit<CommandDef, "color">;
  * @param def The command the block is of.
  */
 export function canHide(def: CommandDef): boolean {
-  return !!def.make && !def.observer && !def.piece;
+  return def.shape === true && !def.observer && !def.piece;
 }
 
 /**
