@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import type { ChatMessage } from "../src/cadfly/assistant/backend";
 import Ajv from "ajv";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { GeminiBackend, schemaForGoogle, GeminiError, GeminiErrorKind } from "../src/cadfly/assistant/gemini";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { answerSchema } from "../src/cadfly/assistant/schema";

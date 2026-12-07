@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { checkerFor } from "../src/cadfly/assistant/assistant";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
 import type { Program } from "../src/cadfly/language/types";
 import { ReplyKind, Speaker, Undone } from "../src/cadfly/ui/chat/names";
@@ -60,11 +60,12 @@ function setup(replies: (string | (() => string))[], opts: { ready?: boolean } =
   const backend = new ScriptedBackend(replies);
   const host: ChatHost = {
     blockSet: BLOCKS,
+    domain: CAD_ASSISTANT,
     model: {} as never, // cast: the request never touches the local model
     program: () => program,
     problem: () => undefined,
     checker: () => (opts.ready === false ? undefined : checkerFor(k)),
-    files: () => ({}),
+    notes: () => [],
     uiMode: () => undefined,
     apply: (next) => {
       applied.push(next);

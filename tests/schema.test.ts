@@ -1,6 +1,6 @@
 import Ajv from "ajv";
 import { describe, expect, test } from "vitest";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { answerSchema } from "../src/cadfly/assistant/schema";
 import { COMMANDS } from "../src/cadfly/cad/blocks";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

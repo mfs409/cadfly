@@ -1,8 +1,9 @@
 import Ajv from "ajv";
+import { CAD_ASSISTANT } from "../src/cadfly/cad/assistant";
 import { describe, expect, test } from "vitest";
 import { ScriptedBackend } from "./helpers/scripted";
 import { GEMINI_BUDGET } from "../src/cadfly/assistant/gemini";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { DEFAULT_BUDGET, buildMessages, estimateTokens, programView, systemPrompt } from "../src/cadfly/assistant/prompt";
 import { answerSchema } from "../src/cadfly/assistant/schema";
@@ -24,7 +25,7 @@ const k = await sharedKernel();
 
 
 describe("the instructions", () => {
-  const text = systemPrompt(BLOCKS);
+  const text = systemPrompt(BLOCKS, CAD_ASSISTANT);
 
   test("every block and every field is described, from the command list", () => {
     for (const c of COMMANDS) {
@@ -44,7 +45,7 @@ describe("the instructions", () => {
     expect(text).toContain("vague");
     expect(text).toMatch(/"ops":\[\] and ask/);
     expect(text).toMatch(/round, chamfer, fillet and shell can fail on a shape with holes or dents/);
-    expect(systemPrompt(BLOCKS, { compact: true })).toMatch(/"ops":\[\] and ask/); // a small window needs it as much
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT, { compact: true })).toMatch(/"ops":\[\] and ask/); // a small window needs it as much
   });
 
   test("a script used in several places is told to take the position as an input, since use cannot move anything", () => {
@@ -61,14 +62,14 @@ describe("the instructions", () => {
   test("what the instructions say about scripts is short, and costs less still in a small window", () => {
     const builder = modeByName("Builder")!;
     const without = { ...builder, scripts: false };
-    const extra = (compact: boolean) => systemPrompt(BLOCKS, { mode: builder, compact }).length - systemPrompt(BLOCKS, { mode: without, compact }).length;
+    const extra = (compact: boolean) => systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: builder, compact }).length - systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: without, compact }).length;
     expect(extra(true)).toBeGreaterThan(0);
     expect(extra(true)).toBeLessThan(extra(false));
-    expect(extra(false)).toBeLessThan(systemPrompt(BLOCKS, { mode: without }).length / 5); // a small part of the whole
+    expect(extra(false)).toBeLessThan(systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: without }).length / 5); // a small part of the whole
   });
 
   test("a mode with scripts uses the word script throughout (no define, part or function wording)", () => {
-    const full = systemPrompt(BLOCKS, { mode: modeByName("Builder") });
+    const full = systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: modeByName("Builder") });
     expect(full).toContain('"op":"script"');
     expect(full).toMatch(/Other scripts run only where a use block names them/);
     expect(full).not.toMatch(/\bdefine\b/i);
@@ -125,7 +126,7 @@ describe("fitting a request into the window", () => {
     oneScript(Array.from({ length: n }, (_, i) => blk(`b${i + 1}`, "box", { name: `shape number ${i + 1}`, w: "10", d: "20", h: "30" })));
 
   test("a short program gets the instructions, all the examples, and the request last", () => {
-    const built = buildMessages({ blockSet: BLOCKS, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller", GEMINI_BUDGET);
+    const built = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller", GEMINI_BUDGET);
     const m = built.messages;
     expect(m[0].role).toBe("system");
     expect(m.at(-1)!.role).toBe("user");
@@ -137,25 +138,25 @@ describe("fitting a request into the window", () => {
   });
 
   test("in a 4096-token window several of the examples still fit", () => {
-    const built = buildMessages({ blockSet: BLOCKS, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller");
+    const built = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller");
     expect(WORKED_EXAMPLES.length - built.trimmed.examples).toBeGreaterThanOrEqual(5);
     expect(built.tokens).toBeLessThanOrEqual(DEFAULT_BUDGET.context - DEFAULT_BUDGET.reply);
   });
 
   test("messages alternate user and assistant after the instructions", () => {
-    const built = buildMessages({ blockSet: BLOCKS, program: [], history: [{ user: "hi", assistant: '{"ops":[],"reply":"hello"}' }] }, "next");
+    const built = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: [], history: [{ user: "hi", assistant: '{"ops":[],"reply":"hello"}' }] }, "next");
     built.messages.slice(1).forEach((x, i) => expect(x.role).toBe(i % 2 === 0 ? "user" : "assistant"));
   });
 
   test("a long program is shortened, and it still fits", () => {
     for (const n of [20, 60, 200]) {
-      const built = buildMessages({ blockSet: BLOCKS, program: long(n), history: [] }, "delete the last one");
+      const built = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: long(n), history: [] }, "delete the last one");
       expect(built.tokens, `${n} blocks`).toBeLessThanOrEqual(DEFAULT_BUDGET.context - DEFAULT_BUDGET.reply);
       expect(built.messages.at(-1)!.content).toContain("Request: delete the last one");
       expect(built.messages.at(-1)!.content).toContain(`b${n} box`); // the newest block is always there
     }
-    expect(buildMessages({ blockSet: BLOCKS, program: long(30), history: [] }, "x").trimmed.terseBlocks).toBe(0); // 30 of these still fit in full
-    expect(buildMessages({ blockSet: BLOCKS, program: long(120), history: [] }, "x").trimmed.terseBlocks).toBeGreaterThan(0);
+    expect(buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: long(30), history: [] }, "x").trimmed.terseBlocks).toBe(0); // 30 of these still fit in full
+    expect(buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: long(120), history: [] }, "x").trimmed.terseBlocks).toBeGreaterThan(0);
   });
 
   test("the examples go first when there is no room, then the history, never the request or the program", () => {
@@ -164,10 +165,10 @@ describe("fitting a request into the window", () => {
       { user: "second thing", assistant: '{"ops":[],"reply":"two"}' },
       { user: "third thing", assistant: '{"ops":[],"reply":"three"}' },
     ];
-    const roomy = buildMessages({ blockSet: BLOCKS, program: long(10), history }, "now");
+    const roomy = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: long(10), history }, "now");
     expect(roomy.messages.some((m) => m.content === "second thing")).toBe(true);
     expect(roomy.messages.some((m) => m.content === "first thing")).toBe(false); // only the last two exchanges
-    const tight = buildMessages({ blockSet: BLOCKS, program: long(10), history }, "now", { context: 3000, reply: 300 });
+    const tight = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: long(10), history }, "now", { context: 3000, reply: 300 });
     expect(tight.trimmed.examples).toBeGreaterThan(0);
     expect(tight.messages.at(-1)!.content).toContain("Request: now");
     expect(tight.messages.at(-1)!.content).toContain("b10 box");
@@ -175,13 +176,13 @@ describe("fitting a request into the window", () => {
   });
 
   test("a problem in the program is told to the model", () => {
-    const built = buildMessages({ blockSet: BLOCKS, program: oneScript([blk("b1", "box", { w: "oops" })]), problem: { blockId: "b1", message: 'width: unknown variable "oops"' }, history: [] }, "fix it");
+    const built = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: oneScript([blk("b1", "box", { w: "oops" })]), problem: { blockId: "b1", message: 'width: unknown variable "oops"' }, history: [] }, "fix it");
     expect(built.messages.at(-1)!.content).toContain('Problem in b1: width: unknown variable "oops"');
   });
 
   test("a bigger window keeps more", () => {
-    const small = buildMessages({ blockSet: BLOCKS, program: long(120), history: [] }, "x", { context: 4096, reply: 700 });
-    const big = buildMessages({ blockSet: BLOCKS, program: long(120), history: [] }, "x", { context: 16384, reply: 700 });
+    const small = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: long(120), history: [] }, "x", { context: 4096, reply: 700 });
+    const big = buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: long(120), history: [] }, "x", { context: 16384, reply: 700 });
     expect(big.trimmed.terseBlocks).toBeLessThan(small.trimmed.terseBlocks);
     expect(big.trimmed.terseBlocks).toBe(0);
   });

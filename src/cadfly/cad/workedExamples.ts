@@ -1,6 +1,7 @@
-import { BLOCKS } from "../cad/blocks";
+import { BLOCKS } from "./blocks";
 import type { Program } from "../language/types";
-import { type Op, applyOps } from "./ops";
+import type { WorkedExample } from "../assistant/domain";
+import { type Op, applyOps } from "../assistant/ops";
 
 /**
  * The worked examples the model is shown. Each is a request, the program it was
@@ -9,18 +10,6 @@ import { type Op, applyOps } from "./ops";
  * The programs are built by applying ops, so an example can never teach
  * something that does not work.
  */
-
-/** One worked example. The tests apply every one. */
-export interface WorkedExample {
-  /** The program the request is made against */
-  program: Program;
-  /** The request */
-  user: string;
-  /** The ops a good model replies with */
-  ops: Op[];
-  /** What a good model says to the person */
-  reply: string;
-}
 
 /** An op that adds blocks at the end of `build`, given as block text. */
 const append = (blocks: string): Op => ({ op: "append", blocks });

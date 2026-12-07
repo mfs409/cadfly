@@ -16,7 +16,7 @@ CADFly's tests are designed to stress the following five areas:
   The lines that show how an assistant reply was made and where a pointer is on the canvas are tested too.
   These run against stand-in workers, engines, surfaces and clocks.
 - **The layers the block editor is being split into.**
-  `boundaries.test.ts` checks which files import which: the editor may import only itself and the block language, and the block language may import only itself.
+  `boundaries.test.ts` checks which files import which: the editor may import only itself and the block language, the block language may import only itself, and the assistant's mechanism may import only itself and the block language.
   What a block builds, and how a program runs, is in `cad/`, which the other two do not import.
 
 The tests don't really cover anything that needs a browser, a person or a real model.

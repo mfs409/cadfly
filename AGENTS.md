@@ -14,12 +14,13 @@ Everything the app is lives in `src/cadfly/`.
 - `language/`: the block language.
   The program types, what each kind of block is (`commands/`: its word, fields and nesting), the expression language, the names a program may use, the `.cadfly` file format, the editing operations, and the modes (which kinds of block are offered).
 - `cad/`: CADFly's side of the block language: what a block builds, and how a program runs.
-  Running a program (`run.ts`, `env.ts` with its variable scopes), what each kind of block builds (`entries/`, `helpers.ts`, `meaning.ts`), the table that puts the kinds in order (`blocks.ts`), and the STL files a project carries.
+  Running a program (`run.ts`, `env.ts` with its variable scopes), what each kind of block builds (`entries/`, `helpers.ts`, `meaning.ts`), the table that puts the kinds in order (`blocks.ts`), the STL files a project carries, and the assistant's words and worked examples for CADFly's blocks.
   `tests/boundaries.test.ts` says which layers may import which.
 - `geometry/`: shape-making that knows nothing about blocks.
   The wrapper around manifold-3d, sketches, sweeps and lofts, finishing (shell, round, fillet), polyhedra, text, STL reading and writing, and the zip writer.
 - `assistant/`: the AI assistant.
   Block text, the operations a reply may ask for, the prompt, retries, the reply schema, and the Google backend.
+  What the model is told about CADFly's blocks comes in as an `AssistantDomain` (`cad/assistant.ts`), so the rest imports nothing from `cad/`.
 - `ui/`: what the app shows.
   The block editor (drawn on a canvas) and its layout, the 3D view, the assistant's conversation and set-up and the joint test (each as plain data for the page to draw), and the pure rules the editor uses.
 - `app/`: the page's pieces and how they fit together.

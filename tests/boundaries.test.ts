@@ -46,6 +46,14 @@ const inCore = (file: string) => file.startsWith("language/");
 const EDITOR_HELPERS = ["canvaspoint", "dom", "gestures", "icons", "piecemath", "pool", "rules", "surface", "theme", "tokens", "wheel", "wrap"].map((name) => `ui/${name}.ts`);
 const inEditor = (file: string) => file.startsWith("ui/editor/") || file.startsWith("ui/layout/") || EDITOR_HELPERS.includes(file);
 
+/**
+ * The assistant's mechanism: block text, ops, the prompt, retries, the reply
+ * schema, the model backends and the domain it is given. What it says about
+ * CADFly's blocks comes in through that domain, from CADFly's side.
+ */
+const ASSISTANT_MECHANISM = ["assistant", "backend", "blocktext", "domain", "gemini", "ops", "prompt", "retry", "schema"].map((name) => `assistant/${name}.ts`);
+const inAssistant = (file: string) => ASSISTANT_MECHANISM.includes(file);
+
 /** Every import that leaves the layer of the file that has it, as "from -> to". */
 function leaks(layer: (file: string) => boolean, allowed: (file: string) => boolean): string[] {
   return [...FILES].filter(layer).flatMap((file) => importsOf(file).filter((t) => !allowed(t)).map((t) => `${file} -> ${t}`)).sort();
@@ -56,7 +64,7 @@ function leaks(layer: (file: string) => boolean, allowed: (file: string) => bool
  * the examples, which are written for it, and the menu that adds one. The editor,
  * the layout, the edit functions and the assistant are given a set instead.
  */
-const KNOWN_BLOCKS_USERS = ["assistant/workedExamples.ts", "examples/read.ts", "ui/menus.ts"];
+const KNOWN_BLOCKS_USERS = ["examples/read.ts", "ui/menus.ts"];
 
 describe("the layers of the block editor", () => {
   test("the core imports only the core", () => {
@@ -65,6 +73,10 @@ describe("the layers of the block editor", () => {
 
   test("the editor imports only the editor and the core", () => {
     expect(leaks(inEditor, (t) => inEditor(t) || inCore(t))).toEqual([]);
+  });
+
+  test("the assistant's mechanism imports only itself and the core", () => {
+    expect(leaks(inAssistant, (t) => inAssistant(t) || inCore(t))).toEqual([]);
   });
 
   test("the editor has no Vue components in it", () => {

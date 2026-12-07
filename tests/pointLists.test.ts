@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { CAD_ASSISTANT } from "../src/cadfly/cad/assistant";
 import { systemPrompt } from "../src/cadfly/assistant/prompt";
 import { sharedKernel } from "./helpers/kernel";
 import { dropBlocks, takeOutOfHolder } from "../src/cadfly/language/edit";
@@ -342,7 +343,7 @@ describe("how blocks in a list of points are shown and described", () => {
   });
 
   test("the instructions to the assistant say that a list of points can be made by repeat, if and set", () => {
-    const lines = systemPrompt(BLOCKS).split("\n");
+    const lines = systemPrompt(BLOCKS, CAD_ASSISTANT).split("\n");
     const lineFor = (id: string) => lines.find((l) => l.startsWith(`- ${id}`) || l.startsWith(`- ${id} `)) ?? "";
     expect(lineFor("polygon")).toMatch(/Holds point; repeat\/if\/set make them/);
     expect(lineFor("vertices")).toMatch(/Holds vertex; repeat\/if\/set make them/);

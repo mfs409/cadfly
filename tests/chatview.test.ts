@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { checkerFor } from "../src/cadfly/assistant/assistant";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
 import { LlmState, type LocalModel } from "../src/cadfly/llm";
 import { Chat } from "../src/cadfly/ui/chat";
@@ -46,11 +46,12 @@ function make(model: LocalModel) {
   return new Chat(
     {
       blockSet: BLOCKS,
+      domain: CAD_ASSISTANT,
       model,
       program: () => program,
       problem: () => undefined,
       checker: () => checkerFor(k),
-      files: () => ({}),
+      notes: () => [],
       uiMode: () => undefined,
       apply: (next) => void (program = next as never), // cast: the page only gives the program back
       undo: () => void undone++,

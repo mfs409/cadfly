@@ -1,10 +1,9 @@
 import { type BlockSet, type CommandDef, FLAT_SHAPES, POINT_HOLDERS, SHAPES } from "../language/commands";
 import { type ModeSpec, allowsScripts, offers } from "../language/modes";
 import { allBlocks, findBuildIndex, isBlank } from "../language/program";
-import type { StlFileInfo } from "../cad/files";
 import type { Block, Problem, Program } from "../language/types";
 import type { ChatMessage } from "./backend";
-import { WORKED_EXAMPLES } from "./workedExamples";
+import type { AssistantDomain, WorkedExample } from "./domain";
 import { quote } from "./blocktext";
 import { applyOps } from "./ops";
 
@@ -33,14 +32,16 @@ export interface Turn {
 export interface PromptState {
   /** The block kinds the model is told about and may use. */
   blockSet: BlockSet;
+  /** What the model is told about the kind of program it is changing. */
+  domain: AssistantDomain;
   /** The program as it stands. */
   program: Program;
   /** What is wrong with the program, if anything. */
   problem?: Problem;
   /** The earlier exchanges, oldest first. */
   history: Turn[];
-  /** The STL files the project has, which an import block may name */
-  files?: StlFileInfo[];
+  /** Lines about the project that go with the program, such as what files it has. */
+  notes?: string[];
   /**
    * Which blocks the person is offered: the model is held to the same blocks.
    * Default: all.
@@ -130,49 +131,34 @@ function describeCommand(c: CommandDef, options: { compact?: boolean }): string 
  * The instructions, and a line for every block, made from the command list
  *
  * @param blockSet The block kinds.
+ * @param domain What the instructions say about the kind of program.
  * @param options How short to be, and the mode in use.
  */
-export function systemPrompt(blockSet: BlockSet, options: { compact?: boolean; mode?: ModeSpec } = {}): string {
+export function systemPrompt(blockSet: BlockSet, domain: AssistantDomain, options: { compact?: boolean; mode?: ModeSpec } = {}): string {
   const offered = blockSet.commands.filter((c) => offers(options.mode, c.id));
   // a plain block with no fields (bottom, top) says nothing a small window needs
   const catalog = offered.filter((c) => !(options.compact && c.plain && !c.params.length)).map((c) => describeCommand(c, options)).join("\n");
   const q = JSON.stringify;
   const scripts = allowsScripts(options.mode);
+  const s = domain.samples;
   return [
-    `You change a program made of blocks that builds 3D shapes. Answer with JSON only: {"ops":[...],"reply":"..."}.`,
-    `"reply" is one short sentence saying what you did, in the language the user writes in. If nothing should change, use "ops":[].`,
-    `If a request is vague or means nothing for the shapes ("make it look nice"), change nothing: use "ops":[] and ask one short question in "reply". round, chamfer, fillet and shell can fail on a shape with holes or dents, so use them on one only when asked.`,
-    "",
-    "How programs work:",
-    `- Blocks run from top to bottom. Every value is text; a number may use variables, + - * / % ( ), comparisons (== != < <= > >=), and/or/not, and sqrt sin cos tan (degrees) abs floor ceil round min max, like "width/4". Sizes are in millimeters.`,
-    ...(scripts && !options.compact
-      ? [
-          `- build is the script that runs by itself. Other scripts run only where a use block names them, and see just their inputs, their own variables and the globals (set blocks kept in scripts of their own).`,
-          `- A use block cannot move anything: it only gives values to a script's inputs. A script used in several places needs an input for each thing that differs, its position included: inputs "h, x" and box h=h x=x, then use values="10, 0".`,
-        ]
-      : []),
-    `- A program is a tree. These blocks hold shapes and act on the ones inside them, which are merged: ${offered.filter((c) => c.buildsInner).map((c) => c.id).join(", ")}. The shapes at the top are shown together.`,
-    "- A new shape sits on the ground, centered on the origin (x right, y away, z up). box, cylinder, sphere and import take x y z: where the bottom center goes (z is how high). A flat shape (rectangle, circle, text) is centered at its u,v. transform (move x y z, turn rx ry rz in degrees, scale sx sy sz) HOLDS what it changes, indented under it.",
-    "- rectangle, circle, polygon and text make flat shapes; flat shapes can be combined, moved and turned like solids (a piece with hole on is cut out of the pieces beside it, or use subtract). extrude, revolve, loft and sweep hold flat shapes and make solids from them.",
-    "- A block's name is an optional label for people: leave it out unless asked. In subtract, place against and align the first shape inside is the base: it stays put, the others are cut from it or moved to it. To stand B on top of A, put both inside one place against block (A first), never next to it.",
-    "",
-    "Blocks are written as text, one block per line, like the program you are shown but without ids: the kind, then field=value for each field you set (a value with spaces goes in quotes: x=\"i * 12\"), then the name of each flag that is on (hole; hidden: a shape block that is built but left out of the picture and the export; disabled: a block that changes what is inside it, or a subtract or intersect, switched off, so the shapes inside still show as they were). A block inside another is indented two spaces under it.",
+    ...domain.opening({ offered, scripts, compact: options.compact === true }),
     "",
     "Blocks (field=meaning):",
     catalog,
     "",
     "Ops (new blocks are always block text in a string):",
-    `{"op":"append","blocks":${q("extrude name=plate height=5\n  rectangle w=40 h=30")}} add blocks at the end`,
-    ...(scripts ? [`{"op":"script","name":"leg","inputs":"x, y","blocks":${q("box w=5 x=x y=y")}} add a script; append can say "to":"leg" (or "globals", for set blocks)`] : []),
-    `{"op":"insert_after","block":"b3","blocks":${q("circle r=2")}} add after block b3`,
-    `{"op":"insert_into","block":"b2","blocks":${q("circle r=2 hole")}} add inside a block that holds others`,
-    `{"op":"wrap","blocks":["b3"],"holder":"transform z=20","with":${q("box w=10")}} put the listed blocks inside a new holder, where the first was; "with" is new blocks that go inside after them (leave it out if none)`,
+    `{"op":"append","blocks":${q(s.nested)}} add blocks at the end`,
+    ...(scripts ? [`{"op":"script","name":"leg","inputs":"x, y","blocks":${q(s.inScript)}} add a script; append can say "to":"leg" (or "globals", for set blocks)`] : []),
+    `{"op":"insert_after","block":"b3","blocks":${q(s.leaf)}} add after block b3`,
+    `{"op":"insert_into","block":"b2","blocks":${q(s.insideLeaf)}} add inside a block that holds others`,
+    `{"op":"wrap","blocks":["b3"],"holder":"${s.holder}","with":${q(s.within)}} put the listed blocks inside a new holder, where the first was; "with" is new blocks that go inside after them (leave it out if none)`,
     `{"op":"unwrap","block":"b4"} take what is inside b4 out of it and remove b4`,
     `{"op":"set","block":"b3","field":"w","value":"40"} change one field`,
     `{"op":"delete","block":"b3"} remove a block`,
     `{"op":"clear"} remove everything${scripts ? ", scripts too" : ""}`,
     "Block ids (b1, b2, ...) come from the current program; names are not ids. To change a value that is already there, use set. A block you add already has all its fields, so never follow an append with a set for it.",
-    "To make something new, append it (if the program is (empty) there is nothing to change: only append). set only changes a field the block has, as listed above; to move, turn, stretch or combine a shape that is already there, wrap it; to hide or show one, set its field hidden to true or false; to switch off or on a block that changes what is inside it, set disabled. extrude and revolve must hold at least one flat shape, or they fail.",
+    domain.closing,
   ].join("\n");
 }
 
@@ -263,16 +249,6 @@ export function programView(blockSet: BlockSet, program: Program, terseBlocks = 
 }
 
 /**
- * The files an import block may name, in a line:
- * `gear.stl (3,200 triangles, 40 x 40 x 10)`
- */
-function filesLine(files: StlFileInfo[]): string {
-  /** A size to one decimal place, with thousands separated. */
-  const n = (v: number) => (Math.round(v * 10) / 10).toLocaleString("en-US");
-  return `Files you can import: ${files.map((f) => `${f.name} (${f.triangles.toLocaleString("en-US")} triangles, ${[f.size.width, f.size.depth, f.size.height].map(n).join(" x ")} mm)`).join(", ")}`;
-}
-
-/**
  * What the last message says: the program as it stands, the request, and what
  * goes with them
  */
@@ -289,17 +265,17 @@ interface StateMessageOptions {
   terseBlocks: number;
   /** Show only this many of the last lines (default: all). */
   maxLines?: number;
-  /** The files that can be imported. */
-  files?: StlFileInfo[];
+  /** Lines about the project that go with the program. */
+  notes?: string[];
 }
 
 /**
- * The last message: the program as it stands, the files that can be imported,
- * the problem if there is one, and the request.
+ * The last message: the program as it stands, the notes about the project, the
+ * problem if there is one, and the request.
  */
-function stateMessage({ blockSet, program, problem, request, terseBlocks, maxLines = Infinity, files = [] }: StateMessageOptions): string {
+function stateMessage({ blockSet, program, problem, request, terseBlocks, maxLines = Infinity, notes = [] }: StateMessageOptions): string {
   const lines = [`Current program:\n${programView(blockSet, program, terseBlocks, maxLines)}`];
-  if (files.length) lines.push(filesLine(files));
+  lines.push(...notes);
   if (problem) lines.push(`Problem in ${problem.blockId}: ${problem.message}`);
   lines.push(`Request: ${request}`);
   return lines.join("\n");
@@ -332,11 +308,12 @@ export interface BuiltPrompt {
  * shown what it may not do
  *
  * @param blockSet The block kinds the examples are written for.
+ * @param domain Where the examples come from.
  * @param mode The mode in use, if any.
  */
-export function examplesFor(blockSet: BlockSet, mode: ModeSpec | undefined): typeof WORKED_EXAMPLES {
-  if (!mode) return WORKED_EXAMPLES;
-  return WORKED_EXAMPLES.filter((ex) => {
+export function examplesFor(blockSet: BlockSet, domain: AssistantDomain, mode: ModeSpec | undefined): WorkedExample[] {
+  if (!mode) return domain.examples;
+  return domain.examples.filter((ex) => {
     const made = applyOps(blockSet, ex.program, ex.ops).program;
     return allBlocks(made).every((b) => offers(mode, b.kind));
   });
@@ -357,7 +334,7 @@ function fitProgram(state: PromptState, request: string, allowance: number): { m
   let terseBlocks = 0;
   let maxLines = Infinity;
   /** The request message for the current amount of shortening. */
-  const make = (): ChatMessage => ({ role: "user", content: stateMessage({ blockSet: state.blockSet, program: state.program, problem: state.problem, request, terseBlocks, maxLines, files: state.files }) });
+  const make = (): ChatMessage => ({ role: "user", content: stateMessage({ blockSet: state.blockSet, program: state.program, problem: state.problem, request, terseBlocks, maxLines, notes: state.notes }) });
   let message = make();
   while (cost(message) > allowance && terseBlocks < blocks) {
     terseBlocks = Math.min(blocks, terseBlocks + Math.max(1, Math.ceil(blocks / 8)));
@@ -405,7 +382,7 @@ function fitTurns(history: Turn[], used: number, room: number): { messages: Chat
  * @param room All the tokens there is room for.
  * @returns The messages, and how many examples were kept.
  */
-function fitExamples(blockSet: BlockSet, examples: typeof WORKED_EXAMPLES, used: number, room: number): { messages: ChatMessage[]; kept: number } {
+function fitExamples(blockSet: BlockSet, examples: WorkedExample[], used: number, room: number): { messages: ChatMessage[]; kept: number } {
   const messages: ChatMessage[] = [];
   let kept = 0;
   for (const ex of examples) {
@@ -428,8 +405,8 @@ function fitExamples(blockSet: BlockSet, examples: typeof WORKED_EXAMPLES, used:
  * kept (newest first); worked examples fill what room is left.
  */
 export function buildMessages(state: PromptState, request: string, budget: PromptBudget = DEFAULT_BUDGET): BuiltPrompt {
-  const system: ChatMessage = { role: "system", content: systemPrompt(state.blockSet, { compact: budget.context <= SMALL_WINDOW, mode: state.mode }) };
-  const examples = examplesFor(state.blockSet, state.mode);
+  const system: ChatMessage = { role: "system", content: systemPrompt(state.blockSet, state.domain, { compact: budget.context <= SMALL_WINDOW, mode: state.mode }) };
+  const examples = examplesFor(state.blockSet, state.domain, state.mode);
   const room = budget.context - budget.reply;
 
   // The program may use up to about half of what is left after the instructions and the request.

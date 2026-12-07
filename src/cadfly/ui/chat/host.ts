@@ -1,6 +1,6 @@
 import type { Checker } from "../../assistant/assistant";
 import type { BlockSet } from "../../language/commands";
-import type { StlFiles } from "../../cad/files";
+import type { AssistantDomain } from "../../assistant/domain";
 import type { Problem, Program } from "../../language/types";
 import type { LocalModel } from "../../llm";
 import type { ModeSpec } from "../../language/modes";
@@ -14,6 +14,8 @@ import type { ModeSpec } from "../../language/modes";
 export interface ChatHost {
   /** The block kinds the assistant is told about and may use */
   readonly blockSet: BlockSet;
+  /** What the assistant is told about the kind of program it changes */
+  readonly domain: AssistantDomain;
   /** The model that runs on this computer, used when the person chooses it */
   model: LocalModel;
   /** The blocks as they are now */
@@ -22,8 +24,8 @@ export interface ChatHost {
   problem(): Problem | undefined;
   /** Builds a program to see whether it works, once the 3D engine has loaded */
   checker(): Checker | undefined;
-  /** The STL files the project has */
-  files(): StlFiles;
+  /** Lines about the project, such as the files it has, that the assistant is told with the program */
+  notes(): string[];
   /**
    * How much of each block the person is offered: the assistant may add only
    * those

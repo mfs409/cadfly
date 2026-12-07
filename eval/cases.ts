@@ -1,4 +1,4 @@
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import type { Vec3 } from "../src/cadfly/geometry/kernel";
 import type { RunResult } from "../src/cadfly/cad/run";

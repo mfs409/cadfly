@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { BlockTextError, parseBlocks } from "../src/cadfly/assistant/blocktext";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { programView } from "../src/cadfly/assistant/prompt";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

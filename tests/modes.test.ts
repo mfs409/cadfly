@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { buildMessages, examplesFor, systemPrompt } from "../src/cadfly/assistant/prompt";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
 
 import { COMMANDS, BLOCKS } from "../src/cadfly/cad/blocks";
@@ -11,7 +11,8 @@ import { allowsScripts, canDropFree, hiddenKindsUsed, offeredKinds, offers } fro
 import { EVERYTHING, UI_MODES, modeByName } from "../src/cadfly/cad/modes";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { runProgram } from "../src/cadfly/cad/run";
-import { ask, checkerFor } from "../src/cadfly/assistant/assistant";
+import { ask } from "../src/cadfly/assistant/assistant";
+import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";
 import { ScriptedBackend } from "./helpers/scripted";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { blk, box } from "./helpers/blocks";
@@ -111,15 +112,15 @@ describe("scripts in a mode", () => {
   });
 
   test("the instructions to the model mention scripts only in a mode that has them", () => {
-    expect(systemPrompt(BLOCKS, { mode: named("First steps") })).not.toContain('"op":"script"');
-    expect(systemPrompt(BLOCKS, { mode: named("Starter") })).not.toContain("globals");
-    expect(systemPrompt(BLOCKS, { mode: named("Builder") })).toContain('"op":"script"');
-    expect(systemPrompt(BLOCKS, { mode: named("Builder"), compact: false })).toContain("Other scripts run only where a use block names them");
-    expect(systemPrompt(BLOCKS)).toContain('"op":"script"');
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: named("First steps") })).not.toContain('"op":"script"');
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: named("Starter") })).not.toContain("globals");
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: named("Builder") })).toContain('"op":"script"');
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: named("Builder"), compact: false })).toContain("Other scripts run only where a use block names them");
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT)).toContain('"op":"script"');
   });
 
   test("the examples that use scripts are offered only where they can be used", () => {
-    const text = (mode: ReturnType<typeof named> | undefined) => JSON.stringify(examplesFor(BLOCKS, mode).map((e) => e.ops));
+    const text = (mode: ReturnType<typeof named> | undefined) => JSON.stringify(examplesFor(BLOCKS, CAD_ASSISTANT, mode).map((e) => e.ops));
     expect(text(named("Builder"))).toContain('"op":"script"');
     expect(text(named("First steps"))).not.toContain('"op":"script"');
     expect(text(named("Starter"))).not.toContain('"op":"script"');
@@ -183,26 +184,26 @@ describe("the assistant in a mode", () => {
   const first = named("First steps");
 
   test("the instructions list only the blocks the mode offers, with all their fields", () => {
-    const text = systemPrompt(BLOCKS, { mode: first });
+    const text = systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: first });
     expect(text).toContain("- box: ");
     expect(text).not.toContain("- extrude");
     expect(text).not.toContain("- repeat");
     expect(text).toMatch(/- box: [^\n]*w=width[^\n]*\./);
     expect(text).toMatch(/- box: [^\n]*\bx=/);
-    expect(systemPrompt(BLOCKS, { mode: first }).length).toBeLessThan(systemPrompt(BLOCKS).length);
-    expect(systemPrompt(BLOCKS)).toContain("- extrude");
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT, { mode: first }).length).toBeLessThan(systemPrompt(BLOCKS, CAD_ASSISTANT).length);
+    expect(systemPrompt(BLOCKS, CAD_ASSISTANT)).toContain("- extrude");
   });
 
   test("the worked examples are those that use only what the mode offers", () => {
-    const some = examplesFor(BLOCKS, first);
+    const some = examplesFor(BLOCKS, CAD_ASSISTANT, first);
     expect(some.length).toBeGreaterThan(0);
     expect(some.length).toBeLessThan(WORKED_EXAMPLES.length);
     for (const ex of some) {
       const made = applyOps(BLOCKS, ex.program, ex.ops).program;
       expect(hiddenKindsUsed(made, first), ex.user).toEqual([]);
     }
-    expect(examplesFor(BLOCKS, undefined)).toBe(WORKED_EXAMPLES);
-    expect(buildMessages({ blockSet: BLOCKS, program: [], history: [], mode: first }, "a box").examplesOffered).toBe(some.length);
+    expect(examplesFor(BLOCKS, CAD_ASSISTANT, undefined)).toBe(WORKED_EXAMPLES);
+    expect(buildMessages({ blockSet: BLOCKS, domain: CAD_ASSISTANT, program: [], history: [], mode: first }, "a box").examplesOffered).toBe(some.length);
   });
 
   test("a block the mode hides cannot be added, and the message says what can", () => {
@@ -225,7 +226,7 @@ describe("the assistant in a mode", () => {
       JSON.stringify({ ops: [{ op: "append", blocks: "extrude height=5\n  rectangle" }], reply: "Made a plate." }),
       JSON.stringify({ ops: [{ op: "append", blocks: "box w=40 d=30 h=5" }], reply: "Made a box." }),
     ]);
-    const out = await ask(backend, checkerFor(k), { blockSet: BLOCKS, program: [], history: [], mode: first }, "a plate");
+    const out = await ask(backend, checkerFor(k), { blockSet: BLOCKS, domain: CAD_ASSISTANT, program: [], history: [], mode: first }, "a plate");
     expect(out.ok).toBe(true);
     expect(out.attempts).toBe(2);
     expect(out.tries[0].problem?.message).toMatch(/the extrude block is not available now/);

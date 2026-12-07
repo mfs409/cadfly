@@ -167,7 +167,7 @@ export async function sendMessage(parts: RequestParts) {
   conversation.changed();
   try {
     const before = host.program();
-    const assistantState: AssistantState = { blockSet: host.blockSet, program: before, problem: host.problem(), history: state.history, files: host.files(), mode: host.uiMode() };
+    const assistantState: AssistantState = { blockSet: host.blockSet, domain: host.domain, program: before, problem: host.problem(), history: state.history, notes: host.notes(), mode: host.uiMode() };
     const { backend, google } = settings.backend();
     const out = await ask(backend, checker, assistantState, text, { signal: abort.signal, schema: answerSchema(host.blockSet), ...(google ? { budget: GEMINI_BUDGET } : {}) });
     state.history = out.history;
