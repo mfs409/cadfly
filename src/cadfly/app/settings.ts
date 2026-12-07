@@ -1,7 +1,8 @@
 import { lockedAssistant, lockedModeName } from "../address";
 import type { Program } from "../language/types";
 import { modeCards } from "../ui/menus";
-import { DEFAULT_MODE_NAME, type ModeSpec, UI_MODES, findModeName, hiddenKindsUsed, modeByName } from "../language/modes";
+import { type ModeSpec, hiddenKindsUsed } from "../language/modes";
+import { DEFAULT_MODE_NAME, UI_MODES, findModeName, modeByName } from "../cad/modes";
 import { readStored, writeStored } from "../ui/storage";
 
 /**

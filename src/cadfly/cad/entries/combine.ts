@@ -6,11 +6,11 @@
 
 import type { Solid } from "../../geometry/kernel";
 import { ProgramError } from "../env";
-import { Category, type FlatPiece, isFlat } from "../../language/types";
+import { Category } from "../../language/types";
+import { type FlatPiece, isFlat } from "../shape";
 import { caption, singlePiece, merged, baseAndRest, WhenBaseHidden } from "../helpers";
 import { SHAPES } from "../../language/commands/types";
 import type { CommandEntry } from "../meaning";
-import { commandById } from "../../language/commands/lookup";
 
 /**
  * The commands of the Combine tab, in the order of the palette within the
@@ -76,7 +76,7 @@ export const combineEntries: readonly CommandEntry[] = [
     make: (env, a, kids) => {
       if (kids.length < 2) {
         // an eye is shut on one of them
-        if ((a.block.inner ?? []).some((k) => k.hidden === true && commandById(k.kind)?.shape)) return kids[0] ?? null;
+        if ((a.block.inner ?? []).some((k) => k.hidden === true && env.blockSet.command(k.kind)?.shape)) return kids[0] ?? null;
         throw new ProgramError(a.block.id, "put at least two shapes inside");
       }
       if (kids.some(isFlat) !== kids.every(isFlat)) throw new ProgramError(a.block.id, "this block holds both flat shapes and 3D shapes: extrude the flat ones first");

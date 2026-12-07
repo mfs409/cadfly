@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { commandById } from "../src/cadfly/language/commands";
+
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
@@ -7,7 +7,7 @@ import type { Block, Program, Script } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
-import { modeByName } from "../src/cadfly/language/modes";
+import { modeByName } from "../src/cadfly/cad/modes";
 import { programView } from "../src/cadfly/assistant/prompt";
 import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
 import { blk, box } from "./helpers/blocks";
@@ -211,9 +211,9 @@ describe("combining shapes", () => {
     expect(filleted(false)).toBeGreaterThan(filleted(true));
     // the same for every block that changes what is inside it
     for (const kind of ["transform", "mirror", "round", "chamfer", "shell", "lineUp", "placeAgainst", "subtract", "intersect"]) {
-      expect(commandById(kind)!.modifier, kind).toBe(true);
+      expect(BLOCKS.command(kind)!.modifier, kind).toBe(true);
     }
-    for (const kind of ["union", "extrude", "repeat", "box", "measure"]) expect(commandById(kind)!.modifier, kind).toBeFalsy();
+    for (const kind of ["union", "extrude", "repeat", "box", "measure"]) expect(BLOCKS.command(kind)!.modifier, kind).toBeFalsy();
     // and it does not matter that what it changes would fail: it is off
     expect(run({ ...b("shell", { thickness: "50" }, [cube("10", "a")]), disabled: true }).problem).toBeUndefined();
   });
@@ -445,7 +445,7 @@ describe("transform: one block that scales, turns and moves a group", () => {
 
   test("a new transform does nothing, and has all nine of its fields", () => {
     expect(bounds("transform\n  box w=10 d=10 h=10")).toEqual([-5, -5, 0, 5, 5, 10]);
-    expect(commandById("transform")!.params.length).toBe(9);
+    expect(BLOCKS.command("transform")!.params.length).toBe(9);
   });
 
   test("every field of it is left out of what the model reads while it is at its neutral value", () => {

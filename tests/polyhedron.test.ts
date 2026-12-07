@@ -4,7 +4,7 @@ import { PolyhedronError, hullFaces, parseCorners, polyhedronMesh, polyhedronSol
 import { sharedKernel } from "./helpers/kernel";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { runProgram } from "../src/cadfly/cad/run";
-import { commandById } from "../src/cadfly/language/commands";
+
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { fillFaces, createBlock } from "../src/cadfly/language/edit";
 import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
@@ -190,8 +190,8 @@ describe("the solid block: a hull of its vertices, or a polyhedron when it has f
     const numbers = l.blocks.filter((b) => b.block.kind === "vertex").map((b) => b.parts.find((p) => p.kind === PartKind.Number)!.text);
     expect(numbers).toEqual(["1", "2", "3", "4", "5"]);
     // the sections are not offered in the palette: they come with the solid
-    expect(commandById("vertices")!.automatic).toBe(true);
-    expect(commandById("faces")!.automatic).toBe(true);
+    expect(BLOCKS.command("vertices")!.automatic).toBe(true);
+    expect(BLOCKS.command("faces")!.automatic).toBe(true);
   });
 });
 
@@ -208,9 +208,9 @@ describe("the sections of a solid, and the ends of a loft, are fixed parts", () 
     expect(applyOps(BLOCKS, p, [{ op: "insert_into", block: faces, blocks: "face corners=\"1 2 3\"" }]).program[0].blocks[0].inner![1].inner).toHaveLength(1);
   });
   test("they are marked automatic: not in the palette, and the ends of a loft too", () => {
-    for (const kind of ["vertices", "faces", "bottom", "top"]) expect(commandById(kind)!.automatic, kind).toBe(true);
-    expect(commandById("else")!.automatic).toBeFalsy(); // an else is optional: it can be taken out
-    expect(commandById("vertex")!.automatic).toBeFalsy();
+    for (const kind of ["vertices", "faces", "bottom", "top"]) expect(BLOCKS.command(kind)!.automatic, kind).toBe(true);
+    expect(BLOCKS.command("else")!.automatic).toBeFalsy(); // an else is optional: it can be taken out
+    expect(BLOCKS.command("vertex")!.automatic).toBeFalsy();
   });
 });
 
@@ -251,8 +251,8 @@ describe("labels on the blocks", () => {
     const badges = (kind: string) => l.blocks.filter((b) => b.block.kind === kind).map((b) => b.parts.find((x) => x.kind === PartKind.Number)!.text);
     expect(badges("vertex")).toEqual(["1", "2", "3", "4"]);
     expect(badges("face")).toEqual(["f1", "f2", "f3", "f4"]);
-    for (const kind of ["vertices", "faces"]) expect(commandById(kind)!.params[0].label).toBe("show labels");
-    for (const kind of ["vertices", "faces"]) expect(commandById(kind)!.params[0].default, kind).toBe(false); // both start off
+    for (const kind of ["vertices", "faces"]) expect(BLOCKS.command(kind)!.params[0].label).toBe("show labels");
+    for (const kind of ["vertices", "faces"]) expect(BLOCKS.command(kind)!.params[0].default, kind).toBe(false); // both start off
   });
 });
 

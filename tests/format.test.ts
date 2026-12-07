@@ -209,20 +209,29 @@ describe("the project file carries the files", () => {
     expect(parseProject(BLOCKS, old)).toEqual({ program, files: {} });
   });
 
-  test("files read from a project are checked", () => {
+  test("files read from a project are checked by the checker the reader gives", () => {
     const text = (files: unknown) => JSON.stringify({ blocks: 1, program: [{ id: "s1", name: "build", blocks: [] }], files });
-    expect(() => parseProject(BLOCKS, text([]))).toThrow(/files must be/);
-    expect(() => parseProject(BLOCKS, text({ "a.txt": "QQ==" }))).toThrow(/not an STL file name/);
-    expect(() => parseProject(BLOCKS, text({ "a.stl": "not base64!" }))).toThrow(/must be base64/);
-    expect(() => parseProject(BLOCKS, text({ "a.stl": 5 }))).toThrow(/must be base64/);
+    expect(() => parseProject(BLOCKS, text([]), validateStlFiles)).toThrow(/files must be/);
+    expect(() => parseProject(BLOCKS, text({ "a.txt": "QQ==" }), validateStlFiles)).toThrow(/not an STL file name/);
+    expect(() => parseProject(BLOCKS, text({ "a.stl": "not base64!" }), validateStlFiles)).toThrow(/must be base64/);
+    expect(() => parseProject(BLOCKS, text({ "a.stl": 5 }), validateStlFiles)).toThrow(/must be base64/);
     expect(() => validateStlFiles({ "a.stl": toBase64(boxStl(1, 1, 1)) })).not.toThrow();
+  });
+
+  test("with no checker given, a project's files only have to be text, whatever they are", () => {
+    const text = (files: unknown) => JSON.stringify({ blocks: 1, program: [{ id: "s1", name: "build", blocks: [] }], files });
+    expect(parseProject(BLOCKS, text({ "notes.txt": "anything at all" })).files).toEqual({ "notes.txt": "anything at all" });
+    expect(() => parseProject(BLOCKS, text([]))).toThrow(/files must be an object/);
+    expect(() => parseProject(BLOCKS, text({ "a.txt": 5 }))).toThrow(/file "a.txt": the data must be text/);
+    // a file that is not an STL passes here and is refused by the check that knows about STL files
+    expect(() => parseProject(BLOCKS, text({ "a.txt": "QQ==" }), validateStlFiles)).toThrow(/not an STL file name/);
   });
 
   test("every file must be an STL that has triangles, and the error names the file", () => {
     const text = (files: unknown) => JSON.stringify({ blocks: 1, program: [{ id: "s1", name: "build", blocks: [] }], files });
     // base64 that is well formed but is not an STL ("hello")
     expect(() => validateStlFiles({ "a.stl": "aGVsbG8=" })).toThrow(/file "a.stl" is not a valid STL file/);
-    expect(() => parseProject(BLOCKS, text({ "ok.stl": toBase64(boxStl(1, 1, 1)), "bad.stl": "QQ==" }))).toThrow(/file "bad.stl" is not a valid STL file/);
+    expect(() => parseProject(BLOCKS, text({ "ok.stl": toBase64(boxStl(1, 1, 1)), "bad.stl": "QQ==" }), validateStlFiles)).toThrow(/file "bad.stl" is not a valid STL file/);
     // a binary STL that says it has no triangles
     const empty = new Uint8Array(84).buffer;
     expect(() => validateStlFiles({ "e.stl": toBase64(empty) })).toThrow(/file "e.stl" has no triangles/);

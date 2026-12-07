@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { blankBlock, canDisable, canHide, commandById } from "../src/cadfly/language/commands";
+import { canDisable, canHide } from "../src/cadfly/language/commands";
 import { COMMANDS, meaningOf, BLOCKS } from "../src/cadfly/cad/blocks";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import type { Block } from "../src/cadfly/language/types";
@@ -33,7 +33,7 @@ describe("the command list itself", () => {
         else expect(typeof p.default).toBe("string");
         if (p.type.kind === "choice") expect(p.type.options.map((o) => o.value)).toContain(p.default);
       }
-      for (const kind of c.inner ?? []) expect(commandById(kind), `${c.id} holds unknown ${kind}`).toBeDefined();
+      for (const kind of c.inner ?? []) expect(BLOCKS.command(kind), `${c.id} holds unknown ${kind}`).toBeDefined();
       // a block either does something, or makes a shape, or is a piece of a bigger block
       expect([meaningOf(c.id)?.run, meaningOf(c.id)?.make, c.piece].filter(Boolean).length, `${c.id} should have exactly one of run, make or piece`).toBe(1);
       if (c.buildsInner) expect(meaningOf(c.id)?.make && c.inner, `${c.id} builds its inner blocks, so it needs make and inner`).toBeTruthy();
@@ -41,15 +41,15 @@ describe("the command list itself", () => {
   });
 
   test("a blank block has every field at its default", () => {
-    const blank = blankBlock("extrude", "x1");
-    const extrude = commandById("extrude")!;
+    const blank = BLOCKS.blank("extrude", "x1");
+    const extrude = BLOCKS.command("extrude")!;
     expect(blank).toEqual({ id: "x1", kind: "extrude", args: Object.fromEntries(extrude.params.map((p) => [p.id, p.default])), inner: [] });
     expect(Object.keys(blank.args).length).toBeGreaterThan(3);
-    expect(() => blankBlock("nope", "x2")).toThrow(/no such command/);
+    expect(() => BLOCKS.blank("nope", "x2")).toThrow(/no such command/);
   });
 
   test("a blank program built from blank blocks runs (except where something has to go inside)", () => {
-    const r = runProgram(k, oneScript([blankBlock("box", "1"), blankBlock("sphere", "2"), blankBlock("cylinder", "3")]));
+    const r = runProgram(k, oneScript([BLOCKS.blank("box", "1"), BLOCKS.blank("sphere", "2"), BLOCKS.blank("cylinder", "3")]));
     expect(r.problem).toBeUndefined();
     expect(names(r)).toEqual(["box", "sphere", "cylinder"]);
   });
@@ -66,7 +66,7 @@ describe("which blocks may be hidden or switched off", () => {
       expect(canHide(c), c.id).toBe(meaningOf(c.id)?.make !== undefined && !c.observer);
     }
     expect(COMMANDS.filter(canHide).map((c) => c.id)).toContain("box");
-    for (const id of ["set", "measure", "vertex", "face", "point"]) expect(canHide(commandById(id)!), id).toBe(false);
+    for (const id of ["set", "measure", "vertex", "face", "point"]) expect(canHide(BLOCKS.command(id)!), id).toBe(false);
   });
 
   test("only a block that changes what is inside it may be switched off", () => {

@@ -128,7 +128,7 @@ function makeBlock(requested: NewBlock, ctx: OpContext, label: string): Block {
   const def = ctx.blockSet.command(requested.kind);
   if (!def) throw new OpError(`${label}: there is no block called "${requested.kind}"`);
   // a mode limits what may be added to the blocks the person is offered
-  if (!offers(mode, requested.kind)) throw new OpError(`${label}: the ${def.word} block is not available now (the blocks you may use are ${offeredKinds(mode).join(", ")})`);
+  if (!offers(mode, requested.kind)) throw new OpError(`${label}: the ${def.word} block is not available now (the blocks you may use are ${offeredKinds(ctx.blockSet, mode).join(", ")})`);
   const block = ctx.blockSet.blank(requested.kind, ctx.nextId());
   ctx.madeSoFar.push(block); // remembered, so the next block (or one inside this one) gets a different id and name
   for (const [key, value] of Object.entries(requested.args ?? {})) {

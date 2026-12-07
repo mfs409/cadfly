@@ -13,9 +13,9 @@ Everything the app is lives in `src/cadfly/`.
 
 - `language/`: the block language.
   The program types, what each kind of block is (`commands/`: its word, fields and nesting), the expression language, the names a program may use, the `.cadfly` file format, the editing operations, and the modes (which kinds of block are offered).
-- `cad/`: CADFly's side of the block language, which is being moved out of `language/`.
+- `cad/`: CADFly's side of the block language: what a block builds, and how a program runs.
   Running a program (`run.ts`, `env.ts` with its variable scopes), what each kind of block builds (`entries/`, `helpers.ts`, `meaning.ts`), the table that puts the kinds in order (`blocks.ts`), and the STL files a project carries.
-  `tests/boundaries.test.ts` says which layers may import which, and lists what is still in the wrong place.
+  `tests/boundaries.test.ts` says which layers may import which.
 - `geometry/`: shape-making that knows nothing about blocks.
   The wrapper around manifold-3d, sketches, sweeps and lofts, finishing (shell, round, fillet), polyhedra, text, STL reading and writing, and the zip writer.
 - `assistant/`: the AI assistant.

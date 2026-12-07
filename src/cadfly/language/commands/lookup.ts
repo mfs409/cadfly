@@ -1,5 +1,5 @@
-import type { Block } from "../types";
-import type { CommandDef } from "./types";
+import { type Block, Category } from "../types";
+import { BlockColor, type CommandDef } from "./types";
 
 /**
  * A set of block kinds: the commands that say what each kind of block is, found
@@ -12,9 +12,23 @@ export class BlockSet {
 
   /**
    * @param commands Every command of the set, in the order a palette shows them.
+   * @param categoryColors The color of each category, which is also the color
+   *                       of its tab in the palette.
    */
-  constructor(readonly commands: readonly CommandDef[]) {
+  constructor(
+    readonly commands: readonly CommandDef[],
+    private readonly categoryColors: Readonly<Record<Category, BlockColor>>,
+  ) {
     this.byId = new Map(commands.map((c) => [c.id, c]));
+  }
+
+  /**
+   * The color of a category of blocks, which is also its tab's.
+   *
+   * @param category The category.
+   */
+  categoryColor(category: Category): BlockColor {
+    return this.categoryColors[category];
   }
 
   /**
@@ -55,52 +69,4 @@ export class BlockSet {
     Object.assign(block.args, args);
     return block;
   }
-}
-
-/**
- * The set that `commandById`, `blankBlock` and `blockWith` use, while code is
- * still being moved over to being given a set.
- */
-let installed = new BlockSet([]);
-
-/**
- * Make this the set that `commandById`, `blankBlock` and `blockWith` use (done
- * once, when the commands have been built).
- *
- * @param set The set.
- */
-export function installBlockSet(set: BlockSet): void {
-  installed = set;
-}
-
-/**
- * The command with this id (a block's `kind`), or undefined if there is none,
- * in the installed set.
- *
- * @param id The id of the command.
- */
-export function commandById(id: string): CommandDef | undefined {
-  return installed.command(id);
-}
-
-/**
- * A new block of this kind, with every field at its default, in the installed
- * set.
- *
- * @param kind The kind of the block (a command id).
- * @param id The block's id.
- */
-export function blankBlock(kind: string, id: string): Block {
-  return installed.blank(kind, id);
-}
-
-/**
- * A new block of this kind with some of its fields set, in the installed set.
- *
- * @param kind The kind of the block (a command id).
- * @param id The block's id.
- * @param args The fields to set, by parameter id.
- */
-export function blockWith(kind: string, id: string, args: Record<string, string>): Block {
-  return installed.with(kind, id, args);
 }

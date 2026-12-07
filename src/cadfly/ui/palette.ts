@@ -1,5 +1,4 @@
-import { CATEGORY_COLORS, COMMANDS } from "../cad/blocks";
-import type { BlockColor, CommandDef } from "../language/commands";
+import type { BlockColor, BlockSet, CommandDef } from "../language/commands";
 import { Category } from "../language/types";
 import { type ModeSpec, offers } from "../language/modes";
 
@@ -46,12 +45,13 @@ export interface Tab {
  * blocks it offers, and the category to show: the one chosen if it has a tab,
  * and otherwise the first tab.
  *
+ * @param blockSet The block kinds.
  * @param mode The mode in use, if any.
  * @param category The category that was showing.
  */
-export function visibleTabs(mode: ModeSpec | undefined, category: Category): { tabs: Tab[]; offered: CommandDef[]; category: Category } {
-  const offered = COMMANDS.filter((d) => offers(mode, d.id));
-  const tabs = CATEGORIES.filter((c) => offered.some((d) => d.category === c.id)).map((c) => ({ ...c, color: CATEGORY_COLORS[c.id] }));
+export function visibleTabs(blockSet: BlockSet, mode: ModeSpec | undefined, category: Category): { tabs: Tab[]; offered: CommandDef[]; category: Category } {
+  const offered = blockSet.commands.filter((d) => offers(mode, d.id));
+  const tabs = CATEGORIES.filter((c) => offered.some((d) => d.category === c.id)).map((c) => ({ ...c, color: blockSet.categoryColor(c.id) }));
   const shown = tabs.length && !tabs.some((c) => c.id === category) ? tabs[0].id : category;
   return { tabs, offered, category: shown };
 }

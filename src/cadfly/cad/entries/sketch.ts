@@ -12,11 +12,11 @@ import { PlaneName, onPlane, planeNamed } from "../../geometry/sketch";
 import { loft, sweep, SweepError } from "../../geometry/sweep";
 import { polygonArea } from "../../geometry/vec";
 import { BlockArgs, Env, ProgramError } from "../env";
-import { type Block, Category, type FlatPiece, type Shape, isFlat } from "../../language/types";
+import { type Block, Category } from "../../language/types";
+import { type FlatPiece, type Shape, isFlat } from "../shape";
 import { expr, caption, text, flag, choice, makesPoints, piecesIn, verticesOf, merged } from "../helpers";
 import { FLAT_SHAPES } from "../../language/commands/types";
 import type { CommandEntry } from "../meaning";
-import { commandById, blankBlock, blockWith } from "../../language/commands/lookup";
 
 /** The planes a sketch can be drawn on, as the choices of a block's `plane` */
 const PLANES: PlaneName[] = Object.values(PlaneName);
@@ -52,7 +52,7 @@ function extras(a: BlockArgs) {
 function profileOf(env: Env, block: Block, kids: Block[], what: string): { outers: Vec2[][]; holes: Vec2[][] } {
   const shapes = env.buildBlocks(kids);
   if (!shapes.length) throw new ProgramError(block.id, `put a rectangle, circle or polygon inside ${what}`);
-  const a = new BlockArgs(env, block, commandById(block.kind)!);
+  const a = new BlockArgs(env, block, env.blockSet.command(block.kind)!);
   const flat = flatOf(env, a, shapes, what);
   const rings = flat.flat.polygons();
   return { outers: rings.filter((r) => polygonArea(r) > 0), holes: rings.filter((r) => polygonArea(r) < 0) };
@@ -173,9 +173,9 @@ export const sketchEntries: readonly CommandEntry[] = [
     category: Category.Sketch,
     params: [expr("rotate", "rotate", "0"), flag("hole", "hole")],
     inner: ["point", "repeat", "if", "set"],
-    starter: (nextId) => [blockWith("point", nextId(), { u: "0", v: "0" }), blockWith("point", nextId(), { u: "10", v: "0" }), blockWith("point", nextId(), { u: "0", v: "10" })],
+    starter: (set, nextId) => [set.with("point", nextId(), { u: "0", v: "0" }), set.with("point", nextId(), { u: "10", v: "0" }), set.with("point", nextId(), { u: "0", v: "10" })],
     sketch: (env, a) => {
-      const pointDef = commandById("point")!;
+      const pointDef = env.blockSet.command("point")!;
       const points = piecesIn(env, a.block, a.block.inner ?? [], "point", (p) => {
         const pa = new BlockArgs(env, p, pointDef);
         return [pa.num("u"), pa.num("v")] as [number, number];
@@ -211,7 +211,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     category: Category.Sketch,
     params: [caption("name"), choice("plane", "on", PLANES), expr("offset", "offset", "0"), expr("height", "height", "5"), expr("twist", "twist", "0"), expr("taper", "taper", "1")],
     inner: FLAT_SHAPES,
-    starter: (nextId) => [blockWith("rectangle", nextId(), {})],
+    starter: (set, nextId) => [set.with("rectangle", nextId(), {})],
     buildsInner: true,
     make: (env, a, kids) => {
       const k = env.kernel;
@@ -250,7 +250,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     category: Category.Sketch,
     params: [caption("name"), choice("plane", "on", PLANES, PlaneName.XZ), expr("offset", "offset", "0"), expr("angle", "angle", "360")],
     inner: FLAT_SHAPES,
-    starter: (nextId) => [blockWith("rectangle", nextId(), { u: "2", v: "0", w: "3", h: "10" })],
+    starter: (set, nextId) => [set.with("rectangle", nextId(), { u: "2", v: "0", w: "3", h: "10" })],
     buildsInner: true,
     make: (env, a, kids) => {
       const k = env.kernel;
@@ -279,9 +279,9 @@ export const sketchEntries: readonly CommandEntry[] = [
     category: Category.Sketch,
     params: [caption("name"), choice("plane", "on", PLANES), expr("offset", "offset", "0"), expr("height", "height", "20")],
     inner: ["bottom", "top"],
-    starter: (nextId) => [
-      { ...blankBlock("bottom", nextId()), inner: [blockWith("rectangle", nextId(), { u: "-10", v: "-10", w: "20", h: "20" })] },
-      { ...blankBlock("top", nextId()), inner: [blockWith("circle", nextId(), { u: "0", v: "0", r: "5" })] },
+    starter: (set, nextId) => [
+      { ...set.blank("bottom", nextId()), inner: [set.with("rectangle", nextId(), { u: "-10", v: "-10", w: "20", h: "20" })] },
+      { ...set.blank("top", nextId()), inner: [set.with("circle", nextId(), { u: "0", v: "0", r: "5" })] },
     ],
     make: (env, a) => {
       const ends = (a.block.inner ?? []).filter((k) => k.kind === "bottom" || k.kind === "top");
@@ -349,11 +349,11 @@ export const sketchEntries: readonly CommandEntry[] = [
     category: Category.Sketch,
     params: [caption("name")],
     inner: [...FLAT_SHAPES, "vertex"],
-    starter: (nextId) => [
-      blockWith("circle", nextId(), { u: "0", v: "0", r: "3" }),
-      blockWith("vertex", nextId(), { x: "0", y: "0", z: "0" }),
-      blockWith("vertex", nextId(), { x: "0", y: "0", z: "30" }),
-      blockWith("vertex", nextId(), { x: "25", y: "0", z: "50" }),
+    starter: (set, nextId) => [
+      set.with("circle", nextId(), { u: "0", v: "0", r: "3" }),
+      set.with("vertex", nextId(), { x: "0", y: "0", z: "0" }),
+      set.with("vertex", nextId(), { x: "0", y: "0", z: "30" }),
+      set.with("vertex", nextId(), { x: "25", y: "0", z: "50" }),
     ],
     make: (env, a) => {
       const path = verticesOf(env, a, 2);

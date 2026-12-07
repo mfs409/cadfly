@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
-import { commandById } from "../src/cadfly/language/commands";
+
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { validateProgram } from "../src/cadfly/language/format";
@@ -13,7 +13,8 @@ import { PolyhedronError } from "../src/cadfly/geometry/polyhedron";
 import { hollow } from "../src/cadfly/geometry/finish";
 import type { MeshData } from "../src/cadfly/geometry/kernel";
 import { allBlocks } from "../src/cadfly/language/program";
-import { UI_MODES, hiddenKindsUsed, offers } from "../src/cadfly/language/modes";
+import { hiddenKindsUsed, offers } from "../src/cadfly/language/modes";
+import { UI_MODES } from "../src/cadfly/cad/modes";
 
 /**
  * The built-in examples: each builds without a problem, each mode offers the
@@ -746,8 +747,8 @@ describe("the star example needs its faces", () => {
     const shown = runProgram(k, on).overlays;
     expect(shown.filter((o) => o.kind === "point")).toHaveLength(14);
     expect(shown.filter((o) => o.kind === "face")).toHaveLength(24);
-    expect(commandById("vertices")!.viewOnly).toEqual(["show"]);
-    expect(commandById("faces")!.viewOnly).toEqual(["show"]);
+    expect(BLOCKS.command("vertices")!.viewOnly).toEqual(["show"]);
+    expect(BLOCKS.command("faces")!.viewOnly).toEqual(["show"]);
   });
   test("a transform moves the points and faces that were drawn, and a hidden block takes them away", () => {
     const p = star();

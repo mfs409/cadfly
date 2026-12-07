@@ -1,6 +1,6 @@
 import { BLOCKS } from "../cad/blocks";
 import { PROJECT_EXTENSION, isProjectFileName, parseProject } from "../language/format";
-import type { StlFiles } from "../cad/files";
+import { type StlFiles, validateStlFiles } from "../cad/files";
 import type { Program } from "../language/types";
 
 /**
@@ -61,7 +61,7 @@ export async function openProjectFile(file: File, host: OpenFileHost): Promise<b
     return false;
   }
   try {
-    const loaded = parseProject(BLOCKS, await file.text());
+    const loaded = parseProject(BLOCKS, await file.text(), validateStlFiles);
     if (!host.project.okToReplace(`Load ${file.name}?`)) return false;
     host.project.replace(loaded.program, loaded.files);
     host.settings.noteHiddenBlocks();

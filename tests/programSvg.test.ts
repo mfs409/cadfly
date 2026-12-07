@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { arimoMeasure, programToSvg, renderProgram, renderProject } from "./helpers/svg";
-import { BlockColor, commandById } from "../src/cadfly/language/commands";
+import { BlockColor } from "../src/cadfly/language/commands";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { serializeProject } from "../src/cadfly/language/format";
-import { modeByName } from "../src/cadfly/language/modes";
+import { modeByName } from "../src/cadfly/cad/modes";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { theme } from "./helpers/theme";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** Pictures of programs as SVG, drawn with the editor's layout and font. */
 
@@ -63,7 +64,7 @@ describe("the picture of a program", () => {
     const words = new Set<string>();
     const note = (blocks: Block[]) => blocks.forEach((x) => (words.add(x.kind === "use" ? "use" : x.kind), note(x.inner ?? [])));
     note(topBlocks(program));
-    for (const kind of words) if (kind !== "else" && kind !== "vertex" && kind !== "face") expect(svg, kind).toContain(`>${commandById(kind)?.word ?? kind}</text>`);
+    for (const kind of words) if (kind !== "else" && kind !== "vertex" && kind !== "face") expect(svg, kind).toContain(`>${BLOCKS.command(kind)?.word ?? kind}</text>`);
   });
 
   test("an empty program is a small picture that says so", () => {

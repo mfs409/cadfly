@@ -3,18 +3,19 @@ import { describe, expect, test } from "vitest";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { answerSchema } from "../src/cadfly/assistant/schema";
 import { COMMANDS } from "../src/cadfly/cad/blocks";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** The reply schema the model must follow. */
 
 const ajv = new Ajv({ strict: false });
-const check = ajv.compile(answerSchema());
+const check = ajv.compile(answerSchema(BLOCKS));
 // cast: replies are built here with ops of any shape, to test which ones the schema accepts
 const reply = (ops: unknown[], text = "ok") => ({ ops, reply: text });
 
 describe("the reply schema", () => {
   test("it is a valid JSON Schema, and a small one however many blocks there are", () => {
-    expect(ajv.validateSchema(answerSchema())).toBe(true);
-    expect(JSON.stringify(answerSchema()).length).toBeLessThan(3000);
+    expect(ajv.validateSchema(answerSchema(BLOCKS))).toBe(true);
+    expect(JSON.stringify(answerSchema(BLOCKS)).length).toBeLessThan(3000);
   });
 
   test("every kind of op is accepted, with new blocks as text", () => {
@@ -67,7 +68,7 @@ describe("the reply schema", () => {
   });
 
   test("a field name the model may set is one that some block has", () => {
-    const fields = (answerSchema() as { properties: { ops: { items: { anyOf: { properties: { field?: { enum: string[] } } }[] } } } }).properties.ops.items.anyOf.find((o) => o.properties.field)!.properties.field!.enum;
+    const fields = (answerSchema(BLOCKS) as { properties: { ops: { items: { anyOf: { properties: { field?: { enum: string[] } } }[] } } } }).properties.ops.items.anyOf.find((o) => o.properties.field)!.properties.field!.enum;
     expect(new Set(fields)).toEqual(new Set([...COMMANDS.flatMap((c) => c.params.map((p) => p.id)), "hidden", "disabled"])); // and the eye and the power switch
   });
 });

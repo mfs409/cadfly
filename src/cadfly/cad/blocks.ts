@@ -1,4 +1,4 @@
-import { BlockSet, installBlockSet } from "../language/commands/lookup";
+import { BlockSet } from "../language/commands/lookup";
 import { BlockColor, type CommandDef } from "../language/commands/types";
 import { Category, type Param } from "../language/types";
 import { codeEntries } from "./entries/code";
@@ -20,8 +20,7 @@ import { type CommandEntry, type CommandMeaning, installMeanings } from "./meani
  * entries for each palette tab, with one entry for each command. The entries
  * are put in order and each is turned into a command for `COMMANDS`
  * (`finished`: the color derived from the category, the fields that stay
- * quiet, the modifiers and the sketches). The lookups `commandById`, and
- * `blankBlock` and `blockWith` for making blocks, are here too.
+ * quiet, the modifiers and the sketches).
  */
 
 /**
@@ -169,8 +168,7 @@ function inOrder(entries: readonly CommandEntry[]): CommandEntry[] {
 const FINISHED = inOrder([...codeEntries, ...shapesEntries, ...sketchEntries, ...placeEntries, ...combineEntries]).map(finished);
 export const COMMANDS: readonly CommandDef[] = FINISHED.map((f) => f.def);
 /** The block set of CADFly: every command above. */
-export const BLOCKS = new BlockSet(COMMANDS);
-installBlockSet(BLOCKS);
+export const BLOCKS = new BlockSet(COMMANDS, CATEGORY_COLORS);
 installMeanings(new Map(FINISHED.map((f) => [f.def.id, f.meaning])));
 
 export { CATEGORY_COLORS };

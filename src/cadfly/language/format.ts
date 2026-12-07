@@ -2,7 +2,6 @@ import { RESERVED } from "./expr";
 import { type BlockSet, canDisable, canHide } from "./commands";
 import { VARIABLE_NAME, inputNames } from "./names";
 import { accepts, acceptsInScript, allBlocks, pointListOf } from "./program";
-import { type StlFiles, validateStlFiles } from "../cad/files";
 import { BUILD, type Block, type Program, type Script } from "./types";
 
 /**
@@ -166,12 +165,20 @@ export function isProjectFileName(name: string): boolean {
   return name.length > PROJECT_EXTENSION.length && name.toLowerCase().endsWith(PROJECT_EXTENSION);
 }
 
-/** A saved project: the program, and the STL files its import blocks use */
+/**
+ * The data files a project carries besides its program, by name, each as text
+ * (CADFly's are STL files, written in base64). The block language only carries
+ * them: what a file is, and which are sound, is for whoever reads the project
+ * to say.
+ */
+export type ProjectFiles = Record<string, string>;
+
+/** A saved project: the program, and the files that go with it */
 export interface Project {
   /** The scripts, each a column of blocks */
   program: Program;
-  /** The STL files the program's import blocks use, by name */
-  files: StlFiles;
+  /** The files the program uses, by name */
+  files: ProjectFiles;
 }
 
 /**
@@ -179,9 +186,9 @@ export interface Project {
  * none.
  *
  * @param program The scripts.
- * @param files The STL files the program uses (default: none).
+ * @param files The files the program uses (default: none).
  */
-export function serializeProject(program: Program, files: StlFiles = {}): string {
+export function serializeProject(program: Program, files: ProjectFiles = {}): string {
   return JSON.stringify({ blocks: VERSION, program, ...(Object.keys(files).length ? { files } : {}) }, null, 2);
 }
 
@@ -197,12 +204,26 @@ function isOldLayout(program: unknown): boolean {
 }
 
 /**
+ * Make sure that these are files that a project could carry: an object that
+ * gives each file's text. Throws an Error if not. This is all the block language
+ * can know about them, so a reader that knows more says so with its own check.
+ *
+ * @param files What was read from the file.
+ */
+export function checkProjectFiles(files: unknown): asserts files is ProjectFiles {
+  if (typeof files !== "object" || files === null || Array.isArray(files)) throw new Error("files must be an object of names and data");
+  for (const [name, data] of Object.entries(files)) if (typeof data !== "string") throw new Error(`file "${name}": the data must be text`);
+}
+
+/**
  * Parse and validate a saved project. Throws Error with a readable message.
  *
  * @param blockSet The block kinds.
  * @param text The text of the file.
+ * @param checkFiles Make sure the project's files are sound, or throw an Error
+ *                   that says what is wrong. Default: that they are text.
  */
-export function parseProject(blockSet: BlockSet, text: string): Project {
+export function parseProject(blockSet: BlockSet, text: string, checkFiles: (files: unknown) => asserts files is ProjectFiles = checkProjectFiles): Project {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -217,7 +238,7 @@ export function parseProject(blockSet: BlockSet, text: string): Project {
     throw new Error("this file was saved by an older version of CADFly, which kept its blocks in a different layout, so this version cannot open it");
   }
   validateProgram(blockSet, program);
-  validateStlFiles(files);
+  checkFiles(files);
   // `expanded` and `at` are no longer things a block has, and `at` is no longer a thing a script has (the editor places the scripts); a file that still carries them is loaded without them
   for (const block of allBlocks(program)) {
     delete (block as { expanded?: unknown }).expanded;

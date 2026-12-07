@@ -3,11 +3,12 @@ import { applyOps } from "../src/cadfly/assistant/ops";
 import { buildMessages, examplesFor, systemPrompt } from "../src/cadfly/assistant/prompt";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
-import { commandById } from "../src/cadfly/language/commands";
+
 import { COMMANDS, BLOCKS } from "../src/cadfly/cad/blocks";
 import { parseProject, serializeProject } from "../src/cadfly/language/format";
 import { PartKind, layoutProgram } from "../src/cadfly/ui/layout";
-import { EVERYTHING, UI_MODES, allowsScripts, canDropFree, hiddenKindsUsed, modeByName, offeredKinds, offers } from "../src/cadfly/language/modes";
+import { allowsScripts, canDropFree, hiddenKindsUsed, offeredKinds, offers } from "../src/cadfly/language/modes";
+import { EVERYTHING, UI_MODES, modeByName } from "../src/cadfly/cad/modes";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { runProgram } from "../src/cadfly/cad/run";
 import { ask, checkerFor } from "../src/cadfly/assistant/assistant";
@@ -31,13 +32,13 @@ describe("the list of modes", () => {
     expect(new Set(names).size).toBe(names.length);
     for (const { name, spec } of UI_MODES) {
       expect(new Set(spec.blocks).size, name).toBe(spec.blocks.length);
-      for (const kind of spec.blocks) expect(commandById(kind), `${name}: ${kind}`).toBeDefined();
+      for (const kind of spec.blocks) expect(BLOCKS.command(kind), `${name}: ${kind}`).toBeDefined();
     }
   });
 
   test("the modes grow: what an earlier mode offers, a later one offers too", () => {
     for (let i = 1; i < UI_MODES.length; i++) {
-      for (const kind of offeredKinds(UI_MODES[i - 1].spec)) expect(offers(UI_MODES[i].spec, kind), `${UI_MODES[i].name}: ${kind}`).toBe(true);
+      for (const kind of offeredKinds(BLOCKS, UI_MODES[i - 1].spec)) expect(offers(UI_MODES[i].spec, kind), `${UI_MODES[i].name}: ${kind}`).toBe(true);
     }
   });
 
@@ -50,7 +51,7 @@ describe("the list of modes", () => {
 
   test("the first mode is small, and a block it does not list is not offered", () => {
     const first = UI_MODES[0].spec;
-    expect(offeredKinds(first).length).toBeLessThan(offeredKinds(undefined).length);
+    expect(offeredKinds(BLOCKS, first).length).toBeLessThan(offeredKinds(BLOCKS, undefined).length);
     expect(offers(first, "extrude")).toBe(false);
     expect(offers(undefined, "extrude")).toBe(true); // no mode: everything
   });
@@ -87,7 +88,7 @@ describe("scripts in a mode", () => {
   });
 
   test("a later mode offers no define block: scripts take its place", () => {
-    expect(commandById("define")).toBeUndefined();
+    expect(BLOCKS.command("define")).toBeUndefined();
     for (const { spec } of UI_MODES) expect(Object.keys(spec.blocks)).not.toContain("define");
   });
 

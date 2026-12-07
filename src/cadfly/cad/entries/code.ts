@@ -8,11 +8,11 @@
 import { evaluateExpr, ExprError } from "../../language/expr";
 import { ProgramError } from "../env";
 import { inputNames, splitValues } from "../../language/names";
-import { BUILD, Category, isFlat } from "../../language/types";
+import { BUILD, Category } from "../../language/types";
+import { isFlat } from "../shape";
 import { chosenBranch, expr, text, merged, mergedSolid } from "../helpers";
 import { SHAPES } from "../../language/commands/types";
 import type { CommandEntry } from "../meaning";
-import { blankBlock } from "../../language/commands/lookup";
 
 /**
  * A script may be used inside another this many levels deep: it stops a script
@@ -87,7 +87,7 @@ export const codeEntries: readonly CommandEntry[] = [
     category: Category.Code,
     params: [expr("condition", "", "true")],
     inner: [...SHAPES, "else"],
-    starter: (nextId) => [blankBlock("else", nextId())], // an if starts with its else, empty
+    starter: (set, nextId) => [set.blank("else", nextId())], // an if starts with its else, empty
     make: (env, a) => {
       // only the branch that is taken is built: the other may be wrong (or
       // never end) without harm

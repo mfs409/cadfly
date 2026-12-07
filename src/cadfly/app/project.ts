@@ -4,7 +4,7 @@ import { keepOnlyMeshesNamed } from "../geometry/stl";
 import { History, type ProjectState, copyForHistory, replacingFileData, sameFileNames } from "../history";
 import { BLOCKS } from "../cad/blocks";
 import { carryViewState } from "../language/edit";
-import type { StlFiles } from "../cad/files";
+import { type StlFiles, validateStlFiles } from "../cad/files";
 import { parseProject, serializeProject } from "../language/format";
 import { createEmptyProgram, isBlank } from "../language/program";
 import type { Program } from "../language/types";
@@ -212,7 +212,7 @@ export class Project {
     const savedProgram = readStored(STORAGE_KEY);
     if (savedProgram) {
       try {
-        this.blocks = parseProject(BLOCKS, savedProgram).program;
+        this.blocks = parseProject(BLOCKS, savedProgram, validateStlFiles).program;
       } catch {
         // it cannot be read: start empty, but keep it, since the next change would write over it
         const kept = writeStored(UNREADABLE_KEY, savedProgram);
@@ -343,7 +343,7 @@ export class Project {
       const text = await fetchProjectText(target.url, { pageOrigin: location.origin });
       let loaded: ReturnType<typeof parseProject>;
       try {
-        loaded = parseProject(BLOCKS, text);
+        loaded = parseProject(BLOCKS, text, validateStlFiles);
       } catch (e) {
         throw new LoadError(`${label}: ${(e as Error).message}`);
       }

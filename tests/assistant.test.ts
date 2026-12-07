@@ -50,7 +50,7 @@ describe("a request that works the first time", () => {
     const backend = new ScriptedBackend([say([])]);
     await ask(backend, check(), { blockSet: BLOCKS, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller");
     const req = backend.calls[0];
-    expect(req.schema).toEqual(answerSchema());
+    expect(req.schema).toEqual(answerSchema(BLOCKS));
     expect(req.messages[0].role).toBe("system");
     expect(req.messages.at(-1)!.content).toContain("b1 box name=a");
     expect(req.messages.at(-1)!.content).toContain("Request: make it taller");

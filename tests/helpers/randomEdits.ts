@@ -1,6 +1,6 @@
 import { EXAMPLES } from "../../src/cadfly/examples";
 import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
-import { commandById } from "../../src/cadfly/language/commands";
+
 import { COMMANDS, BLOCKS } from "../../src/cadfly/cad/blocks";
 import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "../../src/cadfly/language/program";
 import type { Block, Program } from "../../src/cadfly/language/types";
@@ -66,7 +66,7 @@ export function legalPoints(program: Program, blocks: Block[]): InsertPoint[] {
     if (canHoldInScript(BLOCKS, blocks, script)) for (let index = 0; index <= script.blocks.length; index++) points.push({ scriptId: script.id, index });
   }
   for (const block of allBlocks(program)) {
-    if (!commandById(block.kind)?.inner) continue;
+    if (!BLOCKS.command(block.kind)?.inner) continue;
     if (canHold(BLOCKS, blocks, block.kind, lists.get(block.id) ?? null)) for (let index = 0; index <= (block.inner?.length ?? 0); index++) points.push({ parentId: block.id, index });
   }
   return points;
@@ -107,7 +107,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     name: "carry a block somewhere else",
     weight: 6,
     make(program, random) {
-      const movable = allBlocks(program).filter((b) => !commandById(b.kind)?.automatic);
+      const movable = allBlocks(program).filter((b) => !BLOCKS.command(b.kind)?.automatic);
       if (!movable.length) return undefined;
       const block = pick(random, movable);
       const taken = takeBlock(program, block.id);
@@ -119,7 +119,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     name: "throw a block away",
     weight: 2,
     make(program, random) {
-      const throwable = allBlocks(program).filter((b) => !commandById(b.kind)?.automatic);
+      const throwable = allBlocks(program).filter((b) => !BLOCKS.command(b.kind)?.automatic);
       if (!throwable.length) return undefined;
       const block = pick(random, throwable);
       return { label: `throw away ${block.kind} ${block.id}`, program: takeBlock(program, block.id).program };
@@ -130,7 +130,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     weight: 1,
     make(program, random) {
       const lists = pointLists(program);
-      const holders = allBlocks(program).filter((b) => b.inner?.length && !commandById(b.kind)?.automatic);
+      const holders = allBlocks(program).filter((b) => b.inner?.length && !BLOCKS.command(b.kind)?.automatic);
       if (!holders.length) return undefined;
       const holder = pick(random, holders);
       const where = findBlock(program, holder.id)!;
@@ -145,7 +145,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
       const blocks = allBlocks(program);
       if (!blocks.length) return undefined;
       const block = pick(random, blocks);
-      const params = (commandById(block.kind)?.params ?? []).filter((p) => p.type.kind !== "caption" && p.type.kind !== "file");
+      const params = (BLOCKS.command(block.kind)?.params ?? []).filter((p) => p.type.kind !== "caption" && p.type.kind !== "file");
       if (!params.length) return undefined;
       const param = pick(random, params);
       const type = param.type;
@@ -160,7 +160,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
       const blocks = allBlocks(program);
       if (!blocks.length) return undefined;
       const block = pick(random, blocks);
-      const def = commandById(block.kind)!;
+      const def = BLOCKS.command(block.kind)!;
       const flags: BlockFlag[] = [BlockFlag.Collapsed, ...(canHide(def) ? [BlockFlag.Hidden] : []), ...(canDisable(def) ? [BlockFlag.Disabled] : [])];
       const flag = pick(random, flags);
       const on = random() < 0.7;

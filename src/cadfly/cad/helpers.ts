@@ -10,10 +10,10 @@
 import type { Flat, Solid, Vec3 } from "../geometry/kernel";
 import { FontError } from "../geometry/fonts";
 import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../geometry/sketch";
-import { commandById } from "../language/commands/lookup";
 import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "../language/commands/types";
 import { BlockArgs, Env, ProgramError } from "./env";
-import { type Block, type FlatPiece, type Param, type Shape, isFlat } from "../language/types";
+import { type Block, type Param } from "../language/types";
+import { type FlatPiece, type Shape, isFlat } from "./shape";
 import { meaningOf } from "./meaning";
 
 /** A field that holds a number, or arithmetic using variables */
@@ -60,7 +60,7 @@ export function choice(id: string, label: string, options: string[], def = optio
  * drawn (`FontError`) or an outline that cannot be made (`SketchError`).
  */
 function sketchShapes(env: Env, block: Block): SketchShape[] {
-  const def = commandById(block.kind)!;
+  const def = env.blockSet.command(block.kind)!;
   let made: SketchShape | SketchShape[];
   try {
     made = meaningOf(def.id)!.sketch!(env, new BlockArgs(env, block, def));
@@ -148,9 +148,9 @@ export function makesPoints(block: Block, kind: string): boolean {
  */
 export function piecesIn<T>(env: Env, holder: Block, blocks: Block[], kind: string, read: (block: Block) => T): T[] {
   const found: T[] = [];
-  const repeatDef = commandById("repeat")!;
-  const ifDef = commandById("if")!;
-  const setDef = commandById("set")!;
+  const repeatDef = env.blockSet.command("repeat")!;
+  const ifDef = env.blockSet.command("if")!;
+  const setDef = env.blockSet.command("set")!;
   /** Read one list of blocks, in the scope that is in force. */
   const walk = (list: Block[]) => {
     for (const b of list) {
@@ -167,7 +167,7 @@ export function piecesIn<T>(env: Env, holder: Block, blocks: Block[], kind: stri
           });
         }
       } else if (b.kind === "if") env.inNewScope(() => walk(chosenBranch(new BlockArgs(env, b, ifDef))));
-      else throw new ProgramError(b.id, `a ${commandById(b.kind)?.word ?? b.kind} block cannot be among the ${kind} blocks of ${commandById(holder.kind)?.word ?? holder.kind}`);
+      else throw new ProgramError(b.id, `a ${env.blockSet.command(b.kind)?.word ?? b.kind} block cannot be among the ${kind} blocks of ${env.blockSet.command(holder.kind)?.word ?? holder.kind}`);
     }
   };
   env.inNewScope(() => walk(blocks));
@@ -183,7 +183,7 @@ export function piecesIn<T>(env: Env, holder: Block, blocks: Block[], kind: stri
  * @param holder The block that holds the vertex blocks (default: the same one).
  */
 export function verticesOf(env: Env, a: BlockArgs, least = 4, holder: Block = a.block): Vec3[] {
-  const def = commandById("vertex")!;
+  const def = env.blockSet.command("vertex")!;
   // a sweep holds a flat shape too (and its own repeats and ifs of shapes): only what makes vertices is the path
   const blocks = (holder.inner ?? []).filter((k) => holder.kind !== "sweep" || makesPoints(k, "vertex"));
   const points = piecesIn(env, holder, blocks, "vertex", (k) => {
@@ -241,7 +241,7 @@ export function mergedSolid(env: Env, a: BlockArgs, kids: Shape[]): Solid {
  * shape, which the block cannot work on.
  */
 export function solidOnly(a: BlockArgs, shape: Shape): Solid {
-  if (isFlat(shape)) throw new ProgramError(a.block.id, `a ${commandById(a.block.kind)?.word ?? a.block.kind} block works on 3D shapes: extrude the flat shape first`);
+  if (isFlat(shape)) throw new ProgramError(a.block.id, `a ${a.env.blockSet.command(a.block.kind)?.word ?? a.block.kind} block works on 3D shapes: extrude the flat shape first`);
   return shape;
 }
 
@@ -273,7 +273,7 @@ export function baseAndRest(env: Env, a: BlockArgs, kids: Shape[], what: string,
   // with the eye shut on a shape inside, carry on with what is left rather than
   // complain: that is what the eye is for. A hidden base leaves nothing to
   // cut, or nothing to line the others up with.
-  const makers = (a.block.inner ?? []).filter((k) => commandById(k.kind)?.shape);
+  const makers = (a.block.inner ?? []).filter((k) => env.blockSet.command(k.kind)?.shape);
   const gone = makers.filter((k) => k.hidden === true);
   if (gone.length) {
     if (gone.includes(makers[0])) return { done: whenBaseHidden === WhenBaseHidden.Merged && kids.length ? merged(env, a, kids) : null };

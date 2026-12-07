@@ -1,8 +1,10 @@
 import type { Kernel, Solid, Vec3 } from "../geometry/kernel";
+import type { BlockSet } from "../language/commands";
 import { ExprError, RESERVED, ValueKind, evaluateExpr } from "../language/expr";
 import { VARIABLE_NAME } from "../language/names";
-import type { Block, Param, Problem, Script, Shape } from "../language/types";
+import type { Block, Param, Problem, Script } from "../language/types";
 import type { StlFiles } from "./files";
+import type { Shape } from "./shape";
 
 /**
  * What a running program carries with it. `Env` holds the variables and
@@ -179,9 +181,10 @@ export class Env {
   /**
    * Construct the environment
    *
+   * @param blockSet The block kinds, for the blocks that look others up.
    * @param kernel The geometry kernel that the blocks build their shapes with.
    */
-  constructor(readonly kernel: Kernel) { }
+  constructor(readonly blockSet: BlockSet, readonly kernel: Kernel) { }
 
   /**
    * Run `fn` in a new scope: it starts with every variable in scope now, and

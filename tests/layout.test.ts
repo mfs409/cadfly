@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { commandById } from "../src/cadfly/language/commands";
+
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { findBlock, createEmptyProgram } from "../src/cadfly/language/program";
 import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, ScriptRole, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "../src/cadfly/ui/layout";
 import type { Block, Point, Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { addScript, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
-import { UI_MODES, modeByName } from "../src/cadfly/language/modes";
+import { UI_MODES, modeByName } from "../src/cadfly/cad/modes";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";
 
 /** Blocks of these kinds with nothing inside them, for asking where blocks like them would drop. */
@@ -56,7 +56,7 @@ describe("one block", () => {
   test("its header is a word, then each label and field, in order, left to right", () => {
     const l = lay(p).blocks[0];
     // the caption (here "plate") is a line above the header, not part of it
-    const fields = commandById("box")!.params.filter((param) => param.type.kind !== "caption");
+    const fields = BLOCKS.command("box")!.params.filter((param) => param.type.kind !== "caption");
     const given: Record<string, string> = { w: "40", d: "30", h: "5" };
     expect(l.parts.map((x) => [x.kind, x.text])).toEqual([
       ["caption", "plate"], // first, so Tab goes caption, then the fields

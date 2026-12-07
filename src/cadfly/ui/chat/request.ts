@@ -19,12 +19,6 @@ import { ReplyKind, Speaker, Undone } from "./names";
  */
 
 /**
- * What a model that enforces the schema as it writes is given (Google's service
- * uses its own copy of it)
- */
-const LOCAL_SCHEMA = answerSchema();
-
-/**
  * What the person is told when the blocks changed after an answer was made for
  * them, so it cannot be applied
  */
@@ -175,7 +169,7 @@ export async function sendMessage(parts: RequestParts) {
     const before = host.program();
     const assistantState: AssistantState = { blockSet: host.blockSet, program: before, problem: host.problem(), history: state.history, files: host.files(), mode: host.uiMode() };
     const { backend, google } = settings.backend();
-    const out = await ask(backend, checker, assistantState, text, { signal: abort.signal, schema: LOCAL_SCHEMA, ...(google ? { budget: GEMINI_BUDGET } : {}) });
+    const out = await ask(backend, checker, assistantState, text, { signal: abort.signal, schema: answerSchema(host.blockSet), ...(google ? { budget: GEMINI_BUDGET } : {}) });
     state.history = out.history;
     conversation.remove(waiting);
     const message = conversation.add(newMessage(Speaker.Bot, out.reply, out.ok ? Mood.Normal : Mood.Error));

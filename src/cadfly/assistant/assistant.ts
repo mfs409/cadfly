@@ -50,7 +50,7 @@ export interface AskOptions {
   budget?: PromptBudget;
   /** Cancels the request. */
   signal?: AbortSignal;
-  /** The answer schema to hand the backend. Default: the compact one, `answerSchema()`. */
+  /** The answer schema to hand the backend. Default: the compact one, `answerSchema(blockSet)`. */
   schema?: object;
 }
 
@@ -186,7 +186,7 @@ interface Candidate {
 export async function ask(backend: ChatBackend, check: Checker, state: AssistantState, text: string, options: AskOptions = {}): Promise<AskResult> {
   const budget = options.budget ?? DEFAULT_BUDGET;
   const maxAttempts = MAX_ATTEMPTS;
-  const schema = options.schema ?? answerSchema();
+  const schema = options.schema ?? answerSchema(state.blockSet);
   const files = state.files ?? {};
   const promptState = { ...state, files: summarizeStlFiles(files) };
   const first = buildMessages(promptState, text, budget);

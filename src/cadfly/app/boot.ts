@@ -17,6 +17,7 @@ import { RunPurpose, ShapeEngine, StopReason } from "../engine";
 import type { ExportChoice } from "../exportStl";
 import { wantsTestHandle } from "../address";
 import type { LocalModel } from "../llm";
+import { BLOCKS } from "../cad/blocks";
 import { PROJECT_EXTENSION } from "../language/format";
 import { allBlocks } from "../language/program";
 import { Category } from "../language/types";
@@ -353,7 +354,7 @@ export class CadflyApp implements Controller {
    * offers them.
    */
   palette(category: string) {
-    const shown = visibleTabs(this.settings.currentMode(), categoryNamed(category) ?? Category.Shapes);
+    const shown = visibleTabs(BLOCKS, this.settings.currentMode(), categoryNamed(category) ?? Category.Shapes);
     return {
       tabs: shown.tabs.map((t) => ({ id: t.id, label: t.label, color: this.theme.kinds[t.color] })),
       category: shown.category,

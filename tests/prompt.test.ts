@@ -9,7 +9,7 @@ import { answerSchema } from "../src/cadfly/assistant/schema";
 import { sharedKernel } from "./helpers/kernel";
 import { COMMANDS, BLOCKS } from "../src/cadfly/cad/blocks";
 import { allBlocks, createEmptyProgram } from "../src/cadfly/language/program";
-import { modeByName } from "../src/cadfly/language/modes";
+import { modeByName } from "../src/cadfly/cad/modes";
 import { runProgram } from "../src/cadfly/cad/run";
 import { oneScript } from "./helpers/script-helpers";
 import { blk } from "./helpers/blocks";
@@ -189,7 +189,7 @@ describe("fitting a request into the window", () => {
 
 describe("the worked examples", () => {
   const ajv = new Ajv({ strict: false });
-  const valid = ajv.compile(answerSchema());
+  const valid = ajv.compile(answerSchema(BLOCKS));
 
   test("each one is a reply the schema accepts", () => {
     for (const ex of WORKED_EXAMPLES) expect(valid({ ops: ex.ops, reply: ex.reply }), ex.user).toBe(true);

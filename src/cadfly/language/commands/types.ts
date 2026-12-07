@@ -9,6 +9,7 @@
  */
 
 import type { Block, Category, Param } from "../types";
+import type { BlockSet } from "./lookup";
 
 /**
  * The colors a block can have, each named by what it is for. The color itself
@@ -60,10 +61,11 @@ export interface CommandDef {
    * straight away (an extrude starts with a rectangle, for example). Absent for
    * a kind that starts out empty. Only for a block that has `inner`.
    *
+   * @param blockSet The block kinds, to make the blocks from.
    * @param nextId Gives a new id each time it is called, one for each block
    *               made (the ones inside others too).
    */
-  starter?: (nextId: () => string) => Block[];
+  starter?: (blockSet: BlockSet, nextId: () => string) => Block[];
   /**
    * The block makes a shape of its own, a solid or a flat one, so that it can
    * have an eye. A block that sets a variable, one that only reports on what is

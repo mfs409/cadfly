@@ -1,5 +1,4 @@
 import type { ChatBackend, GenerateRequest } from "./backend";
-import { answerSchema } from "./schema";
 
 /**
  * Google's Gemini models as a backend. It sends the conversation over plain
@@ -72,9 +71,11 @@ function omitKeys(schema: unknown, drop: string[]): unknown {
  * strings), without `maxItems`, which the service refuses ("invalid argument")
  * on arrays that sit inside others. Found by trying each keyword; `maxLength` is
  * accepted. The answer's reader checks the number of ops itself.
+ *
+ * @param schema The schema the answer must match.
  */
-export function geminiAnswerSchema(): object {
-  return omitKeys(answerSchema(), ["maxItems"]) as object;
+export function schemaForGoogle(schema: object): object {
+  return omitKeys(schema, ["maxItems"]) as object;
 }
 
 /** Google's models have a context window of many thousands of tokens: room for every example, and long programs */
@@ -164,7 +165,7 @@ export class GeminiBackend implements ChatBackend {
         temperature: TEMPERATURE,
         maxOutputTokens: req.maxTokens + THINKING_ROOM,
         responseMimeType: "application/json",
-        responseJsonSchema: geminiAnswerSchema(),
+        responseJsonSchema: schemaForGoogle(req.schema),
       },
     };
     let res: Response;

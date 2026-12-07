@@ -12,7 +12,6 @@ import { BlockArgs, Env, ProgramError } from "../env";
 import { type Block, Category, type Param } from "../../language/types";
 import { expr, caption, text, flag, verticesOf } from "../helpers";
 import type { CommandEntry } from "../meaning";
-import { commandById, blankBlock, blockWith } from "../../language/commands/lookup";
 
 /**
  * The faces in a solid's faces section: the vertex numbers of each face block,
@@ -23,7 +22,7 @@ import { commandById, blankBlock, blockWith } from "../../language/commands/look
  * @param points The solid's vertices, which the face numbers refer to (from 1).
  */
 function facesOf(env: Env, holder: Block, points: Vec3[]): number[][] {
-  const def = commandById("face")!;
+  const def = env.blockSet.command("face")!;
   return (holder.inner ?? []).filter((k) => k.kind === "face").map((k) => {
     const fa = new BlockArgs(env, k, def);
     let corners: number[];
@@ -165,12 +164,12 @@ export const shapesEntries: readonly CommandEntry[] = [
     inner: ["vertices", "faces"],
     // a square pyramid to start with: five vertices, and no faces, so it is
     // the convex solid around them
-    starter: (nextId) => [
+    starter: (set, nextId) => [
       {
-        ...blankBlock("vertices", nextId()),
-        inner: [["-10", "-10", "0"], ["10", "-10", "0"], ["10", "10", "0"], ["-10", "10", "0"], ["0", "0", "20"]].map(([x, y, z]) => blockWith("vertex", nextId(), { x, y, z })),
+        ...set.blank("vertices", nextId()),
+        inner: [["-10", "-10", "0"], ["10", "-10", "0"], ["10", "10", "0"], ["-10", "10", "0"], ["0", "0", "20"]].map(([x, y, z]) => set.with("vertex", nextId(), { x, y, z })),
       },
-      blankBlock("faces", nextId()),
+      set.blank("faces", nextId()),
     ],
     make: (env, a) => {
       const inside = a.block.inner ?? [];
@@ -187,7 +186,7 @@ export const shapesEntries: readonly CommandEntry[] = [
       // that they are there even if it cannot be: a corner is a dot with its
       // number, a face a translucent polygon (each is shown when its section
       // has `show` on)
-      const shows = (section: Block) => new BlockArgs(env, section, commandById(section.kind)!).flag("show");
+      const shows = (section: Block) => new BlockArgs(env, section, env.blockSet.command(section.kind)!).flag("show");
       if (shows(vertices[0])) points.forEach((at, i) => env.overlays.push({ kind: "point", at, label: String(i + 1) }));
       if (faces.length && shows(faces[0])) corners.forEach((ring, i) => env.overlays.push({ kind: "face", blockId: faceBlocks[i].id, ring: ring.map((c) => points[c - 1]), label: `f${i + 1}` }));
       try {

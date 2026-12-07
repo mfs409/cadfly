@@ -1,4 +1,4 @@
-import { findModeName } from "./language/modes";
+import { findModeName } from "./cad/modes";
 
 /**
  * What the page's address can ask for, as plain functions of its query string

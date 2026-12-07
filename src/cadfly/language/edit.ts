@@ -415,7 +415,7 @@ export function setScriptInputs(program: Program, scriptId: string, inputs: stri
 export function createBlock(blockSet: BlockSet, program: Program, kind: string): Block {
   const nextId = idCounter(program);
   const block = blockSet.blank(kind, nextId());
-  const inner = blockSet.command(kind)?.starter?.(nextId);
+  const inner = blockSet.command(kind)?.starter?.(blockSet, nextId);
   if (inner) block.inner = inner;
   return block;
 }

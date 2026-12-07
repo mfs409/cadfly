@@ -3,7 +3,8 @@ import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
 import { MAX_BUILT_BLOCKS } from "../language/commands";
 import { RESERVED } from "../language/expr";
 import { allBlocks } from "../language/program";
-import { BUILD, type Block, type Problem, type Program, type Shape, isFlat } from "../language/types";
+import { BUILD, type Block, type Problem, type Program } from "../language/types";
+import { type Shape, isFlat } from "./shape";
 import { BLOCKS } from "./blocks";
 import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";
 import type { StlFiles } from "./files";
@@ -302,7 +303,7 @@ function runGlobals(env: Env, program: Program) {
  *                      same.
  */
 export function runProgram(kernel: Kernel, program: Program, files: StlFiles = {}, withHidden = false, checkOverlaps = false): RunResult {
-  const env = new Env(kernel);
+  const env = new Env(BLOCKS, kernel);
   env.files = files;
   env.buildBlocks = (blocks) => buildAll(env, blocks);
   env.buildParts = (blocks) => buildParts(env, blocks);

@@ -4,14 +4,12 @@ import { describe, expect, test } from "vitest";
 
 /**
  * The layers the block editor is being split into, and the rules between them.
- * The core is the block language: the program model, the block table, the edit
- * operations, block text and the file envelope. The editor is what draws and
- * edits blocks on a canvas, and the small helpers it needs. The core imports
- * nothing but itself, and the editor imports only itself and the core.
- *
- * The core does not obey that yet: it still imports the shape-making code. The
- * imports that break the rule are listed, and the list may only get shorter:
- * a new one fails, and so does one that was fixed but left on the list.
+ * The core is the block language: the program model, what each kind of block
+ * is, the editing operations, block text, the expression language and the file
+ * envelope. The editor is what draws and edits blocks on a canvas, and the small
+ * helpers it needs. The core imports nothing but itself, and the editor imports
+ * only itself and the core. What a block builds, and how a program runs, is
+ * CADFly's own and lives apart from both.
  */
 
 /** The folder everything lives in. */
@@ -54,38 +52,6 @@ function leaks(layer: (file: string) => boolean, allowed: (file: string) => bool
 }
 
 /**
- * The core's imports of other layers that are still there, to be taken out and
- * removed from this list. They are of three kinds: the file check, which knows
- * about the STL files a project carries, the modes, which are written against
- * CADFly's own list of kinds, and the result types that the program model
- * holds.
- */
-const KNOWN_CORE_LEAKS: string[] = [
-  "language/format.ts -> cad/files.ts",
-  "language/modes.ts -> cad/blocks.ts",
-  "language/types.ts -> geometry/kernel.ts",
-];
-
-/** Does this file look up a block kind in the block set that is installed for everyone, in code (not in a comment)? */
-function usesInstalledSet(file: string): boolean {
-  const lines = readFileSync(join(SOURCE, file), "utf8").split("\n");
-  return lines.some((l) => !/^\s*(\*|\/\/|\/\*)/.test(l) && /\b(commandById|blankBlock|blockWith)\(/.test(l));
-}
-
-/**
- * The files that still look kinds up in the installed block set, and not in the
- * set they were given. They are to be given a set, one layer at a time, and
- * removed from this list, until the installed set can go.
- */
-const KNOWN_INSTALLED_SET_USERS = [
-  "cad/entries/code.ts",
-  "cad/entries/combine.ts",
-  "cad/entries/shapes.ts",
-  "cad/entries/sketch.ts",
-  "cad/helpers.ts",
-];
-
-/**
  * The files outside `app/` and `cad/` that name CADFly's block set directly:
  * the examples, which are written for it, and the menu that adds one. The editor,
  * the layout, the edit functions and the assistant are given a set instead.
@@ -93,8 +59,8 @@ const KNOWN_INSTALLED_SET_USERS = [
 const KNOWN_BLOCKS_USERS = ["assistant/workedExamples.ts", "examples/read.ts", "ui/menus.ts"];
 
 describe("the layers of the block editor", () => {
-  test("the core imports only the core, except for what is listed", () => {
-    expect(leaks(inCore, inCore)).toEqual(KNOWN_CORE_LEAKS);
+  test("the core imports only the core", () => {
+    expect(leaks(inCore, inCore)).toEqual([]);
   });
 
   test("the editor imports only the editor and the core", () => {
@@ -103,11 +69,6 @@ describe("the layers of the block editor", () => {
 
   test("the editor has no Vue components in it", () => {
     for (const file of FILES) if (inEditor(file)) expect(file.endsWith(".vue"), file).toBe(false);
-  });
-
-  test("only the files listed look kinds up in the installed block set", () => {
-    const users = [...FILES].filter((f) => f !== "language/commands/lookup.ts" && usesInstalledSet(f)).sort();
-    expect(users).toEqual(KNOWN_INSTALLED_SET_USERS);
   });
 
   test("only the page's own files, and those listed, name CADFly's block set", () => {
