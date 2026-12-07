@@ -1,6 +1,6 @@
 # CADFly Tests
 
-CADFly's tests are designed to stress the following four areas:
+CADFly's tests are designed to stress the following five areas:
 
 - **The language and its editing rules.**
   Programs are lists of scripts, and every change to one goes through functions that must return a fresh program.
@@ -15,6 +15,9 @@ CADFly's tests are designed to stress the following four areas:
   They cover when the program is rebuilt, what the engine and worker send and when, the message box, the files kept in the browser, addresses and downloaded projects, the names of the files a built page loads, what the offline service worker keeps and answers, and how the page starts it and tells the person about a new version, and the editor's rules for layout, hit testing, gestures and drops, and the editor itself (pointer, wheel, keyboard, the field typed in and the lists chosen from) against a stand-in drawing surface.
   The lines that show how an assistant reply was made and where a pointer is on the canvas are tested too.
   These run against stand-in workers, engines, surfaces and clocks.
+- **The layers the block editor is being split into.**
+  `boundaries.test.ts` checks which files import which: the editor may import only itself and the block language, and the block language may import only itself.
+  The block language still imports the shape-making code in a known list of places, and that list may only get shorter.
 
 The tests don't really cover anything that needs a browser, a person or a real model.
 That includes the real canvas and the feel of dragging and tapping on it, the 3D view, how the pages look, touch input, real WebGPU and model downloads, and how well a model uses the assistant.

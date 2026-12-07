@@ -10,6 +10,7 @@ import { layoutProgram } from "../src/cadfly/ui/layout";
 import { blk } from "./helpers/blocks";
 import { TEST_FRAME } from "./helpers/frame";
 import { oneScript } from "./helpers/script-helpers";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * What a drag does with the blocks it carries, where they can be dropped: onto
@@ -42,7 +43,7 @@ function setup(program: Program): Setup {
   const changes: Program[] = [];
   const notes: { message: string; isProblem?: boolean; undo?: boolean }[] = [];
   const taps: unknown[] = []; // cast: taps are only counted, never read
-  const host = { program: () => current, change: (next: Program) => (changes.push(next), (current = next)), problem: () => undefined, notify: (message: string, isProblem?: boolean, undo?: boolean) => void notes.push({ message, isProblem, undo }) } as unknown as EditorHost; // cast: only what a drag reads
+  const host = { blockSet: BLOCKS, program: () => current, change: (next: Program) => (changes.push(next), (current = next)), problem: () => undefined, notify: (message: string, isProblem?: boolean, undo?: boolean) => void notes.push({ message, isProblem, undo }) } as unknown as EditorHost; // cast: only what a drag reads
   const work = workArea(TEST_FRAME);
   const st: EditorState = {
     scrollY: 0,

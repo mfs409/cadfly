@@ -3,7 +3,7 @@ import { applyOps } from "../src/cadfly/assistant/ops";
 import { buildMessages, examplesFor, systemPrompt } from "../src/cadfly/assistant/prompt";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
-import { COMMANDS, commandById } from "../src/cadfly/language/commands";
+import { COMMANDS, commandById, BLOCKS } from "../src/cadfly/language/commands";
 import { parseProject, serializeProject } from "../src/cadfly/language/format";
 import { PartKind, layoutProgram } from "../src/cadfly/ui/layout";
 import { EVERYTHING, UI_MODES, allowsScripts, canDropFree, hiddenKindsUsed, modeByName, offeredKinds, offers } from "../src/cadfly/language/modes";
@@ -95,16 +95,16 @@ describe("scripts in a mode", () => {
     const boxBlock = blk("b", "box");
     const vertex = blk("v", "vertex");
     for (const mode of [undefined, named("Builder"), EVERYTHING]) {
-      expect(canDropFree(mode, [setBlock])).toBe(true);
-      expect(canDropFree(mode, [setBlock, blk("t", "set")])).toBe(true);
-      expect(canDropFree(mode, [boxBlock])).toBe(true);
-      expect(canDropFree(mode, [setBlock, boxBlock])).toBe(true);
-      expect(canDropFree(mode, [vertex]), "a vertex belongs inside a polyhedron, not in a script of its own").toBe(false);
-      expect(canDropFree(mode, [])).toBe(false);
+      expect(canDropFree(BLOCKS, mode, [setBlock])).toBe(true);
+      expect(canDropFree(BLOCKS, mode, [setBlock, blk("t", "set")])).toBe(true);
+      expect(canDropFree(BLOCKS, mode, [boxBlock])).toBe(true);
+      expect(canDropFree(BLOCKS, mode, [setBlock, boxBlock])).toBe(true);
+      expect(canDropFree(BLOCKS, mode, [vertex]), "a vertex belongs inside a polyhedron, not in a script of its own").toBe(false);
+      expect(canDropFree(BLOCKS, mode, [])).toBe(false);
     }
     for (const mode of [named("First steps"), named("Starter")]) {
-      expect(canDropFree(mode, [setBlock]), "refused in an early mode, whatever the block").toBe(false);
-      expect(canDropFree(mode, [boxBlock])).toBe(false);
+      expect(canDropFree(BLOCKS, mode, [setBlock]), "refused in an early mode, whatever the block").toBe(false);
+      expect(canDropFree(BLOCKS, mode, [boxBlock])).toBe(false);
     }
   });
 
@@ -149,7 +149,7 @@ describe("what a block shows", () => {
   test("a project saved with the old 'more' setting still loads, and does not write it back", () => {
     const old = JSON.parse(serializeProject(oneScript([box("b1")])));
     old.program[0].blocks[0].expanded = true;
-    const loaded = parseProject(JSON.stringify(old));
+    const loaded = parseProject(BLOCKS, JSON.stringify(old));
     expect("expanded" in loaded.program[0].blocks[0]).toBe(false);
     expect(serializeProject(loaded.program)).not.toContain("expanded");
   });

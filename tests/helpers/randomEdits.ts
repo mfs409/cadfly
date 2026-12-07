@@ -1,6 +1,6 @@
 import { EXAMPLES } from "../../src/cadfly/examples";
 import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
-import { COMMANDS, commandById } from "../../src/cadfly/language/commands";
+import { COMMANDS, commandById, BLOCKS } from "../../src/cadfly/language/commands";
 import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "../../src/cadfly/language/program";
 import type { Block, Program } from "../../src/cadfly/language/types";
 import { canDisable, canHide } from "../../src/cadfly/language/commands/types";
@@ -62,11 +62,11 @@ export function legalPoints(program: Program, blocks: Block[]): InsertPoint[] {
   const lists = pointLists(program);
   const points: InsertPoint[] = [];
   for (const script of program) {
-    if (canHoldInScript(blocks, script)) for (let index = 0; index <= script.blocks.length; index++) points.push({ scriptId: script.id, index });
+    if (canHoldInScript(BLOCKS, blocks, script)) for (let index = 0; index <= script.blocks.length; index++) points.push({ scriptId: script.id, index });
   }
   for (const block of allBlocks(program)) {
     if (!commandById(block.kind)?.inner) continue;
-    if (canHold(blocks, block.kind, lists.get(block.id) ?? null)) for (let index = 0; index <= (block.inner?.length ?? 0); index++) points.push({ parentId: block.id, index });
+    if (canHold(BLOCKS, blocks, block.kind, lists.get(block.id) ?? null)) for (let index = 0; index <= (block.inner?.length ?? 0); index++) points.push({ parentId: block.id, index });
   }
   return points;
 }
@@ -79,9 +79,9 @@ export function legalPoints(program: Program, blocks: Block[]): InsertPoint[] {
  * @returns The new program and where the blocks went, or undefined if there was nowhere.
  */
 function dropSomewhere(program: Program, blocks: Block[], random: Random): { program: Program; where: string } | undefined {
-  const choices: { where: string; make: () => Program }[] = legalPoints(program, blocks).map((point) => ({ where: JSON.stringify(point), make: () => dropBlocks(program, point, blocks) }));
+  const choices: { where: string; make: () => Program }[] = legalPoints(program, blocks).map((point) => ({ where: JSON.stringify(point), make: () => dropBlocks(BLOCKS, program, point, blocks) }));
   const build = program.find((s) => s.name === "build");
-  if (build && canHoldInScript(blocks, build)) choices.push({ where: "end of build", make: () => insertBlocks(program, { end: true }, blocks) });
+  if (build && canHoldInScript(BLOCKS, blocks, build)) choices.push({ where: "end of build", make: () => insertBlocks(program, { end: true }, blocks) });
   if (canStartScript(blocks)) choices.push({ where: "a new script", make: () => insertBlocks(program, { newScript: true }, blocks) });
   if (!choices.length) return undefined;
   const chosen = pick(random, choices);
@@ -98,7 +98,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     weight: 6,
     make(program, random) {
       const kind = pick(random, PALETTE_KINDS);
-      const dropped = dropSomewhere(program, [createBlock(program, kind)], random);
+      const dropped = dropSomewhere(program, [createBlock(BLOCKS, program, kind)], random);
       return dropped && { label: `new ${kind} at ${dropped.where}`, program: dropped.program };
     },
   },
@@ -133,7 +133,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
       if (!holders.length) return undefined;
       const holder = pick(random, holders);
       const where = findBlock(program, holder.id)!;
-      const fits = where.parent ? canHold(holder.inner!, where.parent.kind, lists.get(where.parent.id) ?? null) : canHoldInScript(holder.inner!, where.script);
+      const fits = where.parent ? canHold(BLOCKS, holder.inner!, where.parent.kind, lists.get(where.parent.id) ?? null) : canHoldInScript(BLOCKS, holder.inner!, where.script);
       return fits ? { label: `take the contents out of ${holder.kind} ${holder.id}`, program: takeOutOfHolder(program, holder.id) } : undefined;
     },
   },
@@ -216,7 +216,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     make(program, random) {
       const example = pick(random, EXAMPLES);
       try {
-        const added = addProgram(program, structuredClone(example.program), { title: example.name, inline: false, files: {} });
+        const added = addProgram(BLOCKS, program, structuredClone(example.program), { title: example.name, inline: false, files: {} });
         return { label: `add the ${example.id} example`, program: added.program };
       } catch {
         return undefined; // adding an example may be refused, and then the project stays as it was

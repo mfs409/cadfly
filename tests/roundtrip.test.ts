@@ -10,6 +10,7 @@ import { applyOps, type Op } from "../src/cadfly/assistant/ops";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { acceptingPoints, layoutProgram } from "../src/cadfly/ui/layout";
 import { randomEdit, seeded } from "./helpers/randomEdits";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * That every project the app can make is a file the app can open again: saving
@@ -45,10 +46,10 @@ function strayKeys(program: Program): string[] {
  * @param run Whether to run it too.
  */
 function expectOpenable(program: Program, run: boolean) {
-  expect(() => validateProgram(program)).not.toThrow();
+  expect(() => validateProgram(BLOCKS, program)).not.toThrow();
   expect(strayKeys(program)).toEqual([]);
   const text = serializeProject(program);
-  expect(parseProject(text).program).toEqual(program);
+  expect(parseProject(BLOCKS, text).program).toEqual(program);
   if (run) expect(() => runProgram(kernel, program)).not.toThrow();
 }
 
@@ -56,7 +57,7 @@ describe("the built-in examples", () => {
   test.each(EXAMPLES.map((e) => [e.id, e] as const))("%s is saved and read back as the same blocks, and the copy builds", (_id, example) => {
     const program = structuredClone(example.program) as Program;
     const text = serializeProject(program);
-    const back = parseProject(text).program;
+    const back = parseProject(BLOCKS, text).program;
     expect(back).toEqual(program);
     expect(strayKeys(back)).toEqual([]);
     const run = runProgram(kernel, back);
@@ -138,7 +139,7 @@ describe("through the project's undo, redo and stored copy", () => {
         expectOpenable(project.program(), false);
         const text = stored.get("cadfly.program");
         expect(text).toBeDefined();
-        expect(parseProject(text!).program).toEqual(project.program());
+        expect(parseProject(BLOCKS, text!).program).toEqual(project.program());
       } catch (e) {
         throw new Error(`seed ${seed}, after step ${step}: ${(e as Error).message}\n${log.join("\n")}`);
       }
@@ -196,25 +197,25 @@ describe("where a repeat may be dropped depends on what it holds", () => {
     const repeat = allBlocks(program).find((b) => b.kind === "repeat")!;
     const outline = allBlocks(program).find((b) => b.kind === "polygon")!;
     const taken = takeBlock(program, repeat.id);
-    expect(acceptsInScript(program[0], repeat.kind)).toBe(true); // by kind alone a script would take it
-    expect(canHoldInScript(taken.blocks, program[0])).toBe(false); // with the points in it, it does not
-    const offered = acceptingPoints(layoutOf(taken.program), taken.program, taken.blocks);
+    expect(acceptsInScript(BLOCKS, program[0], repeat.kind)).toBe(true); // by kind alone a script would take it
+    expect(canHoldInScript(BLOCKS, taken.blocks, program[0])).toBe(false); // with the points in it, it does not
+    const offered = acceptingPoints(BLOCKS, layoutOf(taken.program), taken.program, taken.blocks);
     expect(offered.some((p) => "scriptId" in p)).toBe(false);
     expect(offered.some((p) => "parentId" in p && p.parentId === outline.id)).toBe(true);
     // the place that the kind alone would have offered makes a file that cannot be opened
-    expect(() => validateProgram(dropBlocks(taken.program, { scriptId: program[0].id, index: 0 }, taken.blocks))).toThrow(/point block cannot go inside a repeat block/);
-    expectOpenable(dropBlocks(taken.program, { parentId: outline.id, index: 0 }, taken.blocks), false);
+    expect(() => validateProgram(BLOCKS, dropBlocks(BLOCKS, taken.program, { scriptId: program[0].id, index: 0 }, taken.blocks))).toThrow(/point block cannot go inside a repeat block/);
+    expectOpenable(dropBlocks(BLOCKS, taken.program, { parentId: outline.id, index: 0 }, taken.blocks), false);
   });
 
   test("a repeat of shapes is not offered a place inside an outline, and still is one in a script", () => {
     const program = structuredClone(exampleById("gear")!.program) as Program;
     const outline = allBlocks(program).find((b) => b.kind === "polygon")!;
     const repeat: Block = { id: "b900", kind: "repeat", args: { times: "2", counter: "i" }, inner: [{ id: "b901", kind: "box", args: {} }] };
-    expect(canHold([repeat], outline.kind, "point")).toBe(false);
-    const offered = acceptingPoints(layoutOf(program), program, [repeat]);
+    expect(canHold(BLOCKS, [repeat], outline.kind, "point")).toBe(false);
+    const offered = acceptingPoints(BLOCKS, layoutOf(program), program, [repeat]);
     expect(offered.some((p) => "parentId" in p && p.parentId === outline.id)).toBe(false);
     expect(offered.some((p) => "scriptId" in p)).toBe(true);
-    expect(() => validateProgram(dropBlocks(program, { parentId: outline.id, index: 0 }, [repeat]))).toThrow(/box block cannot go inside a repeat block/);
-    expectOpenable(dropBlocks(program, { scriptId: program[0].id, index: 0 }, [repeat]), false);
+    expect(() => validateProgram(BLOCKS, dropBlocks(BLOCKS, program, { parentId: outline.id, index: 0 }, [repeat]))).toThrow(/box block cannot go inside a repeat block/);
+    expectOpenable(dropBlocks(BLOCKS, program, { scriptId: program[0].id, index: 0 }, [repeat]), false);
   });
 });

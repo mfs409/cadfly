@@ -1,4 +1,4 @@
-import { POINT_HOLDERS, POINT_LIST_FLOW, commandById } from "./commands";
+import { type BlockSet, POINT_HOLDERS, POINT_LIST_FLOW } from "./commands";
 import { BUILD, type Block, type Program, type Script } from "./types";
 
 /**
@@ -97,16 +97,17 @@ export type InsertPoint = ListPoint | { newScript: true } | { end: true };
  * wrapped (except a point in a list of points, which a repeat or if may wrap). A new script or the end of the program is never a place to wrap, and
  * neither is a global script (which holds only `set` blocks).
  *
+ * @param blockSet The block kinds.
  * @param program The program the blocks are being put in (without them, if they
  *                were carried out of it).
  * @param point Where they go.
  * @param blocks The blocks being put there.
  */
-export function blocksToWrap(program: Program, point: InsertPoint, blocks: Block[]): Block[] {
+export function blocksToWrap(blockSet: BlockSet, program: Program, point: InsertPoint, blocks: Block[]): Block[] {
   if (blocks.length !== 1 || "newScript" in point || "end" in point) return [];
   const [holder] = blocks;
   // a holder of points would take the blocks of a list of shapes, and make nothing of them
-  if (!commandById(holder.kind)?.inner || holder.inner?.length || holder.kind in POINT_HOLDERS) return [];
+  if (!blockSet.command(holder.kind)?.inner || holder.inner?.length || holder.kind in POINT_HOLDERS) return [];
   const script = "scriptId" in point ? program.find((s) => s.id === point.scriptId) : undefined;
   if (script && isGlobalScript(script)) return [];
   const list = "parentId" in point ? findBlock(program, point.parentId)?.block.inner : script?.blocks;
@@ -115,9 +116,9 @@ export function blocksToWrap(program: Program, point: InsertPoint, blocks: Block
   const within = "parentId" in point ? (pointLists(program).get(point.parentId) ?? null) : null;
   const inside = pointListOf(holder.kind, within);
   const holdable = following.every((b) => {
-    const def = commandById(b.kind);
+    const def = blockSet.command(b.kind);
     const isPoint = within !== null && b.kind === POINT_HOLDERS[within];
-    return !def?.automatic && (!def?.piece || isPoint) && canHold([b], holder.kind, inside);
+    return !def?.automatic && (!def?.piece || isPoint) && canHold(blockSet, [b], holder.kind, inside);
   });
   return holdable ? following : [];
 }
@@ -189,19 +190,20 @@ export function pointListOf(kind: string, within: string | null): string | null 
  * its `else`) and a `set` can. A sweep's list also holds the flat shape it
  * carries, so it takes what it ordinarily does.
  *
+ * @param blockSet The block kinds.
  * @param parentKind The kind of the block that would hold it.
  * @param kind The kind of the block to put there.
  * @param list The point holder whose list the blocks inside the parent are, or
  *             null if it is not a list of points.
  */
-export function accepts(parentKind: string, kind: string, list: string | null = null): boolean {
-  if (!commandById(kind)) return false;
+export function accepts(blockSet: BlockSet, parentKind: string, kind: string, list: string | null = null): boolean {
+  if (!blockSet.command(kind)) return false;
   if (list !== null) {
     if (kind === POINT_HOLDERS[list] || kind === "repeat" || kind === "if" || kind === "set") return true;
     if (kind === "else") return parentKind === "if";
     if (list !== "sweep") return false;
   }
-  return commandById(parentKind)?.inner?.includes(kind) ?? false;
+  return blockSet.command(parentKind)?.inner?.includes(kind) ?? false;
 }
 
 /**
@@ -214,13 +216,14 @@ export function accepts(parentKind: string, kind: string, list: string | null = 
  * holds. This is the rule that a file has to satisfy when it is opened, so a
  * place that this approves can never make a file that cannot be opened.
  *
+ * @param blockSet The block kinds.
  * @param blocks The blocks to put there, with the blocks inside them.
  * @param parentKind The kind of the block that would hold them.
  * @param list The point holder whose list the blocks inside the parent are, or
  *             null if it is not a list of points.
  */
-export function canHold(blocks: Block[], parentKind: string, list: string | null): boolean {
-  return blocks.every((b) => accepts(parentKind, b.kind, list) && canHold(b.inner ?? [], b.kind, pointListOf(b.kind, list)));
+export function canHold(blockSet: BlockSet, blocks: Block[], parentKind: string, list: string | null): boolean {
+  return blocks.every((b) => accepts(blockSet, parentKind, b.kind, list) && canHold(blockSet, b.inner ?? [], b.kind, pointListOf(b.kind, list)));
 }
 
 /**
@@ -229,11 +232,12 @@ export function canHold(blocks: Block[], parentKind: string, list: string | null
  * (`acceptsInScript`), and everything inside it has to belong where it is
  * (a `repeat` of points has no place in a script, for example).
  *
+ * @param blockSet The block kinds.
  * @param blocks The blocks to put there, with the blocks inside them.
  * @param script The script.
  */
-export function canHoldInScript(blocks: Block[], script: Script): boolean {
-  return blocks.every((b) => acceptsInScript(script, b.kind) && canHold(b.inner ?? [], b.kind, pointListOf(b.kind, null)));
+export function canHoldInScript(blockSet: BlockSet, blocks: Block[], script: Script): boolean {
+  return blocks.every((b) => acceptsInScript(blockSet, script, b.kind) && canHold(blockSet, b.inner ?? [], b.kind, pointListOf(b.kind, null)));
 }
 
 /**
@@ -263,12 +267,13 @@ export function pointLists(program: Program): Map<string, string | null> {
  * `accepts(parentKind, kind)`)? A named script (`build` too) takes any block
  * that does not belong inside another; a global script takes only `set`.
  *
+ * @param blockSet The block kinds.
  * @param script The script.  Only its name matters: it says which kind of
  *               script it is.
  * @param kind The kind of block.
  */
-export function acceptsInScript(script: Script, kind: string): boolean {
-  const def = commandById(kind);
+export function acceptsInScript(blockSet: BlockSet, script: Script, kind: string): boolean {
+  const def = blockSet.command(kind);
   if (!def) return false;
   return script.name === undefined ? kind === "set" : !def.piece;
 }
@@ -280,10 +285,11 @@ const NAMED_PROBE: Script = { id: "", name: "script", blocks: [] };
  * Can these blocks start a new named script, which is what dropping them in
  * empty space does? Only if there are some, and a script takes every one.
  *
+ * @param blockSet The block kinds.
  * @param blocks The blocks, with the blocks inside them.
  */
-export function canStartNamedScript(blocks: Block[]): boolean {
-  return blocks.length > 0 && canHoldInScript(blocks, NAMED_PROBE);
+export function canStartNamedScript(blockSet: BlockSet, blocks: Block[]): boolean {
+  return blocks.length > 0 && canHoldInScript(blockSet, blocks, NAMED_PROBE);
 }
 
 /**

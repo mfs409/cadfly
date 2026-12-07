@@ -8,6 +8,7 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The "Ball and socket" example: a print bed with one ball part and four
@@ -183,7 +184,7 @@ function blockedAt(sizes: Parameters<typeof jointProgram>[0] = {}): number[] {
 describe("the print layout", () => {
   test("the example is complete", () => {
     const e = readExample(ballAndSocket);
-    validateProgram(e.program);
+    validateProgram(BLOCKS, e.program);
     expect(e.id).toBe("ball-and-socket");
     expect(e.name).toBe("Ball and socket");
     expect(e.description.length).toBeLessThanOrEqual(140);

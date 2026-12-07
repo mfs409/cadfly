@@ -5,6 +5,7 @@ import { sharedKernel } from "./helpers/kernel";
 import { accepts, acceptsInScript } from "../src/cadfly/language/program";
 import { FinishError, OpenSide, finishCounts, finishEdges, hollow, openSideNamed } from "../src/cadfly/geometry/finish";
 import { runProgram } from "../src/cadfly/language/run";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * Finishing solids: hollowing, rounding, beveling and filleting, their size
@@ -141,10 +142,10 @@ describe("too detailed to finish", () => {
 describe("the finishing blocks fit inside the blocks that hold shapes", () => {
   test("every block that makes or changes a shape may be put inside the blocks that hold shapes", () => {
     for (const kind of ["mirror", "round", "chamfer", "shell", "measure", "extrude", "import"]) {
-      expect(accepts("transform", kind), kind).toBe(true);
-      expect(accepts("union", kind), kind).toBe(true);
+      expect(accepts(BLOCKS, "transform", kind), kind).toBe(true);
+      expect(accepts(BLOCKS, "union", kind), kind).toBe(true);
     }
-    expect(acceptsInScript({ id: "s1", name: "build", blocks: [] }, "shell")).toBe(true);
+    expect(acceptsInScript(BLOCKS, { id: "s1", name: "build", blocks: [] }, "shell")).toBe(true);
   });
 
   test("they read from block text with their fields", () => {

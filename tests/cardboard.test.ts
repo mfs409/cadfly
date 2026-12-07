@@ -8,6 +8,7 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The two cardboard clips: each example prints a row of four clips whose slots
@@ -173,7 +174,7 @@ for (const { spec, script, name } of CLIPS) {
   describe(`${name}: the print layout`, () => {
     test("the example is complete", () => {
       const e = readExample(spec);
-      validateProgram(e.program);
+      validateProgram(BLOCKS, e.program);
       expect(e.name).toBe(name);
       expect(e.description.length).toBeLessThanOrEqual(140);
     });

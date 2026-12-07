@@ -194,7 +194,7 @@ function drawSnap(ctx: EditorContext, shown: Program) {
   const c = ctx.theme.blocks;
   world.draw({ x: snap.x, y: snap.y - 0.05, w: 2.6, h: 0.1, fill: c.snapFill, line: c.snapLine, boxZ: zIndex(3) });
   // a holder dropped here would wrap the blocks from here to the end of the list: outline them
-  const wrapped = new Set(blocksToWrap(shown, snap, g.drag.blocks).map((b) => b.id));
+  const wrapped = new Set(blocksToWrap(ctx.host.blockSet, shown, snap, g.drag.blocks).map((b) => b.id));
   const covered = ctx.st.layout.blocks.filter((b) => wrapped.has(b.block.id)).map((b) => b.bounds);
   if (covered.length) {
     const x = Math.min(...covered.map((r) => r.x)) - 0.05;

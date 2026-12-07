@@ -4,7 +4,7 @@ import { PolyhedronError, hullFaces, parseCorners, polyhedronMesh, polyhedronSol
 import { sharedKernel } from "./helpers/kernel";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { runProgram } from "../src/cadfly/language/run";
-import { commandById } from "../src/cadfly/language/commands";
+import { commandById, BLOCKS } from "../src/cadfly/language/commands";
 import { fillFaces, createBlock } from "../src/cadfly/language/edit";
 import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
 import { oneScript } from "./helpers/script-helpers";
@@ -179,7 +179,7 @@ describe("the solid block: a hull of its vertices, or a polyhedron when it has f
   });
 
   test("a new solid starts as a pyramid with an empty faces section, and a vertex shows its number", () => {
-    const block = createBlock([], "solid");
+    const block = createBlock(BLOCKS, [], "solid");
     expect(block.inner!.map((b) => b.kind)).toEqual(["vertices", "faces"]);
     expect(block.inner![0].inner).toHaveLength(5);
     const r = runProgram(k, oneScript([block]));
@@ -292,7 +292,7 @@ describe("the hull button: an empty faces section can be filled with what the hu
     }
   });
   test("the run offers them for an empty faces section; the button shows only while it is empty; filling it makes an editable polyhedron", () => {
-    const p = createBlock([], "solid");
+    const p = createBlock(BLOCKS, [], "solid");
     const run0 = runProgram(k, oneScript([p]));
     const facesId = p.inner![1].id;
     expect(run0.hullFaces[facesId]).toHaveLength(5);
@@ -301,7 +301,7 @@ describe("the hull button: an empty faces section can be filled with what the hu
     const button = facesBlock(oneScript([p])).parts.find((x) => x.kind === PartKind.Button)!;
     expect(button.text).toBe("hull");
     expect(hit(lay(oneScript([p])), button.rect.x + button.rect.w / 2, button.rect.y + button.rect.h / 2)).toEqual({ kind: HitKind.Button, blockId: facesId, id: "hull" });
-    const filled = fillFaces(oneScript([p]), facesId, run0.hullFaces[facesId]);
+    const filled = fillFaces(BLOCKS, oneScript([p]), facesId, run0.hullFaces[facesId]);
     expect(facesBlock(filled).parts.some((x) => x.kind === PartKind.Button)).toBe(false);
     const r = runProgram(k, filled);
     expect(r.problem).toBeUndefined();

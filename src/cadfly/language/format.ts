@@ -1,5 +1,5 @@
 import { RESERVED } from "../geometry/expr";
-import { canDisable, canHide, commandById } from "./commands";
+import { type BlockSet, canDisable, canHide } from "./commands";
 import { VARIABLE_NAME, inputNames } from "./env";
 import { accepts, acceptsInScript, allBlocks, pointListOf } from "./program";
 import { type StlFiles, validateStlFiles } from "./files";
@@ -34,6 +34,7 @@ const MAX_TEXT = 200;
  *
  * This recurses to the blocks within it, too.
  *
+ * @param blockSet The block kinds.
  * @param block What was read from the file.  Untrusted type.
  * @param parent The kind of the block that holds this one: null for a block at
  *               the top of a script, which has no parent.
@@ -44,7 +45,7 @@ const MAX_TEXT = 200;
  * @param seen The ids found so far, to refuse an id used twice (and to count
  *             the blocks).
  */
-function check(block: unknown, parent: string | null, list: string | null, depth: number, seen: Set<string>): asserts block is Block {
+function check(blockSet: BlockSet, block: unknown, parent: string | null, list: string | null, depth: number, seen: Set<string>): asserts block is Block {
   if (typeof block !== "object" || block === null || Array.isArray(block)) throw new Error("a block must be an object");
   const b = block as Record<string, unknown>;
   if (typeof b.id !== "string" || !b.id) throw new Error("a block has no id");
@@ -54,9 +55,9 @@ function check(block: unknown, parent: string | null, list: string | null, depth
   if (seen.size > MAX_BLOCKS) throw new Error(`the program has more than ${MAX_BLOCKS} blocks`);
   if (depth > MAX_DEPTH) throw new Error(`${at}: blocks are nested too deeply`);
   if (typeof b.kind !== "string") throw new Error(`${at}: no kind`);
-  const def = commandById(b.kind);
+  const def = blockSet.command(b.kind);
   if (!def) throw new Error(`${at}: unknown kind "${b.kind}"`);
-  if (parent !== null && !accepts(parent, b.kind, list)) throw new Error(`${at}: a ${def.word} block cannot go inside a ${parent} block`);
+  if (parent !== null && !accepts(blockSet, parent, b.kind, list)) throw new Error(`${at}: a ${def.word} block cannot go inside a ${parent} block`);
 
   const args = b.args;
   if (typeof args !== "object" || args === null || Array.isArray(args)) throw new Error(`${at}: args must be an object`);
@@ -86,7 +87,7 @@ function check(block: unknown, parent: string | null, list: string | null, depth
   if (b.inner !== undefined) {
     if (!def.inner) throw new Error(`${at}: a ${def.word} block cannot hold other blocks`);
     if (!Array.isArray(b.inner)) throw new Error(`${at}: inner must be a list`);
-    for (const child of b.inner) check(child, b.kind, pointListOf(b.kind, list), depth + 1, seen);
+    for (const child of b.inner) check(blockSet, child, b.kind, pointListOf(b.kind, list), depth + 1, seen);
   }
 }
 
@@ -103,8 +104,11 @@ function check(block: unknown, parent: string | null, list: string | null, depth
  *   script, and inputs that are names (and none for `build`)
  * - There is exactly one `build`
  * - The blocks must be valid
+ *
+ * @param blockSet The block kinds.
+ * @param program What was read from the file.  Untrusted type.
  */
-export function validateProgram(program: unknown): asserts program is Program {
+export function validateProgram(blockSet: BlockSet, program: unknown): asserts program is Program {
   if (!Array.isArray(program)) throw new Error("a program must be a list of scripts");
   const seen = new Set<string>();
   const names = new Set<string>();
@@ -133,12 +137,12 @@ export function validateProgram(program: unknown): asserts program is Program {
     }
     if (!Array.isArray(blocks) || (name === undefined && !blocks.length)) throw new Error(`${at}: blocks must be a list${name === undefined ? " with at least one block" : ""}`);
     if (collapsed !== undefined && typeof collapsed !== "boolean") throw new Error(`${at}: collapsed must be true or false`);
-    for (const block of blocks) check(block, null, null, 0, seen);
+    for (const block of blocks) check(blockSet, block, null, null, 0, seen);
     // every block is valid now, so each kind is known: say where it may not be
     const valid = { id, name, blocks } as Script;
     for (const block of valid.blocks) {
-      if (acceptsInScript(valid, block.kind)) continue;
-      const def = commandById(block.kind)!;
+      if (acceptsInScript(blockSet, valid, block.kind)) continue;
+      const def = blockSet.command(block.kind)!;
       const global = valid.name === undefined && !def.piece;
       throw new Error(global ? `block "${block.id}": a ${def.word} block cannot be in a global script (only set blocks can)` : `block "${block.id}": a ${def.word} block belongs inside another block`);
     }
@@ -192,8 +196,13 @@ function isOldLayout(program: unknown): boolean {
   return Array.isArray(program) && program.length > 0 && program.every((entry) => typeof entry === "object" && entry !== null && "kind" in entry && !("blocks" in entry));
 }
 
-/** Parse and validate a saved project. Throws Error with a readable message. */
-export function parseProject(text: string): Project {
+/**
+ * Parse and validate a saved project. Throws Error with a readable message.
+ *
+ * @param blockSet The block kinds.
+ * @param text The text of the file.
+ */
+export function parseProject(blockSet: BlockSet, text: string): Project {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -207,7 +216,7 @@ export function parseProject(text: string): Project {
   if (isOldLayout(program)) {
     throw new Error("this file was saved by an older version of CADFly, which kept its blocks in a different layout, so this version cannot open it");
   }
-  validateProgram(program);
+  validateProgram(blockSet, program);
   validateStlFiles(files);
   // `expanded` and `at` are no longer things a block has, and `at` is no longer a thing a script has (the editor places the scripts); a file that still carries them is loaded without them
   for (const block of allBlocks(program)) {

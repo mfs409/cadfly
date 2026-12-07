@@ -5,6 +5,7 @@ import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** The repeat and if/else blocks when a program runs. */
 
@@ -169,12 +170,12 @@ describe("if and else", () => {
       expect(found.blockId).toBe(second.id);
       expect(found.message).toMatch(/only one else/);
     }
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [b("else", {}, [cube()])] }])).toThrow(/belongs inside another block/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [b("transform", {}, [b("else", {}, [])])] }])).toThrow(/else block cannot go inside a transform block/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [b("else", {}, [cube()])] }])).toThrow(/belongs inside another block/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [b("transform", {}, [b("else", {}, [])])] }])).toThrow(/else block cannot go inside a transform block/);
   });
 
   test("a new if starts with an empty else", () => {
-    const made = createBlock([], "if");
+    const made = createBlock(BLOCKS, [], "if");
     expect(made.inner!.map((x) => x.kind)).toEqual(["else"]);
     expect(runProgram(k, oneScript([made])).problem).toBeUndefined();
   });

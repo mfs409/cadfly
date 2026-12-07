@@ -1,3 +1,4 @@
+import type { BlockSet } from "../../language/commands";
 import type { Problem, Program } from "../../language/types";
 import type { ProgramLayout, Rect } from "../layout";
 import type { ModeSpec } from "../../language/modes";
@@ -14,9 +15,11 @@ import type { RevealHow } from "./geometry";
 
 /**
  * What the editor needs from the page it is in, and the ways it asks the page
- * to act. Only `program`, `change` and `problem` are required.
+ * to act. Only `blockSet`, `program`, `change` and `problem` are required.
  */
 export interface EditorHost {
+  /** The block kinds the editor offers, makes and checks blocks of. */
+  readonly blockSet: BlockSet;
   /** The program the editor shows and edits. */
   program(): Program;
   /**

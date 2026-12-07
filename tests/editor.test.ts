@@ -9,6 +9,7 @@ import type { Surface } from "../src/cadfly/ui/surface";
 import { box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 import { theme } from "./helpers/theme";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /*
  * The editor as a whole, on a stand-in for the canvas: that drawing is asked
@@ -40,7 +41,7 @@ function setup(start: Program): Setup {
   let current = start;
   let told: string[] = [];
   // as the page does, the editor is told of a change at once
-  const host: EditorHost = { program: () => current, change: (next) => void ((current = next), editor?.update()), problem: () => undefined, notify: (message) => void told.push(message) };
+  const host: EditorHost = { blockSet: BLOCKS, program: () => current, change: (next) => void ((current = next), editor?.update()), problem: () => undefined, notify: (message) => void told.push(message) };
   const listeners = new Map<string, Set<unknown>>(); // cast: the listeners are only counted
   const canvas = document.createElement("canvas");
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720, x: 0, y: 0, toJSON: () => ({}) });

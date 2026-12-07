@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
-import { commandById } from "../src/cadfly/language/commands";
+import { commandById, BLOCKS } from "../src/cadfly/language/commands";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
@@ -158,7 +158,7 @@ describe("every example", () => {
 
   test("each one is valid and runs with nothing wrong", () => {
     for (const e of EXAMPLES) {
-      validateProgram(e.program);
+      validateProgram(BLOCKS, e.program);
       const r = runProgram(k, e.program);
       expect(r.problem, e.name).toBeUndefined();
       expect(r.combined, e.name).not.toBeNull();

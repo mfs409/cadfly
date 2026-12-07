@@ -1,3 +1,4 @@
+import { BLOCKS } from "../language/commands";
 import { fillFaces, inlineUse } from "../language/edit";
 import type { RunSnapshot } from "../snapshot";
 import type { EditorHost } from "../ui/editor";
@@ -49,6 +50,9 @@ export class ProjectEditorBridge implements EditorHost {
    * its own menu when this is missing.
    */
   readonly pickFile?: (current: string, pick: (name: string) => void) => void;
+
+  /** The block kinds of CADFly. */
+  readonly blockSet = BLOCKS;
 
   /**
    * Make the bridge.
@@ -111,7 +115,7 @@ export class ProjectEditorBridge implements EditorHost {
     const { project, runner, notify } = this.host;
     if (id === "make") {
       // the script's blocks take the use's place: one step to undo
-      const made = inlineUse(project.program(), blockId);
+      const made = inlineUse(this.blockSet, project.program(), blockId);
       if ("refused" in made) {
         notify(`This use was not replaced: ${made.refused}.`, true);
         return;
@@ -136,7 +140,7 @@ export class ProjectEditorBridge implements EditorHost {
       return;
     }
     project.record();
-    project.setProgram(fillFaces(project.program(), blockId, faces));
+    project.setProgram(fillFaces(this.blockSet, project.program(), blockId, faces));
     notify(`Filled in the ${faces.length} faces of the hull, each listed counterclockwise as seen from outside. Turn on show labels on the faces to see them in the view: the outside is the solid side.`);
   }
 }

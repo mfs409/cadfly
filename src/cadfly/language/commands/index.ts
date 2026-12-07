@@ -5,7 +5,7 @@ import { sketchEntries } from "./entries/sketch";
 import { placeEntries } from "./entries/place";
 import { combineEntries } from "./entries/combine";
 import { drawFlat, merged } from "./helpers";
-import { commandById, blankBlock, blockWith, registerCommands } from "./lookup";
+import { BlockSet, blankBlock, blockWith, commandById, installBlockSet } from "./lookup";
 import { BlockColor, type CommandEntry, type CommandDef } from "./types";
 
 /**
@@ -164,9 +164,11 @@ function inOrder(entries: readonly CommandEntry[]): CommandEntry[] {
  * into a command
  */
 export const COMMANDS: readonly CommandDef[] = inOrder([...codeEntries, ...shapesEntries, ...sketchEntries, ...placeEntries, ...combineEntries]).map(finished);
-registerCommands(COMMANDS);
+/** The block set of CADFly: every command above. */
+export const BLOCKS = new BlockSet(COMMANDS);
+installBlockSet(BLOCKS);
 
-export { CATEGORY_COLORS, blankBlock, blockWith, commandById };
+export { BlockSet, CATEGORY_COLORS, blankBlock, blockWith, commandById };
 export { FLAT_SHAPES, MAX_BUILT_BLOCKS, POINT_HOLDERS, POINT_LIST_FLOW, SHAPES, canDisable, canHide } from "./types";
 export { BlockColor } from "./types";
 export type { CommandDef, CommandEntry } from "./types";

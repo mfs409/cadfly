@@ -9,6 +9,7 @@ import type { Block } from "../src/cadfly/language/types";
 import { PartKind, acceptingPoints, layoutProgram } from "../src/cadfly/ui/layout";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * Making the points of an outline, a solid's corners and a sweep's path with
@@ -211,62 +212,62 @@ describe("what may go where in a list of points", () => {
   });
 
   test("a polygon takes points, repeat, if and set, and in a repeat of points nothing else", () => {
-    for (const kind of ["point", "repeat", "if", "set"]) expect(accepts("polygon", kind, "polygon")).toBe(true);
-    for (const kind of ["rectangle", "box", "vertex", "else"]) expect(accepts("polygon", kind, "polygon")).toBe(false);
-    for (const kind of ["point", "repeat", "if", "set"]) expect(accepts("repeat", kind, "polygon")).toBe(true);
-    for (const kind of ["rectangle", "box", "vertex", "circle", "union"]) expect(accepts("repeat", kind, "polygon")).toBe(false);
+    for (const kind of ["point", "repeat", "if", "set"]) expect(accepts(BLOCKS, "polygon", kind, "polygon")).toBe(true);
+    for (const kind of ["rectangle", "box", "vertex", "else"]) expect(accepts(BLOCKS, "polygon", kind, "polygon")).toBe(false);
+    for (const kind of ["point", "repeat", "if", "set"]) expect(accepts(BLOCKS, "repeat", kind, "polygon")).toBe(true);
+    for (const kind of ["rectangle", "box", "vertex", "circle", "union"]) expect(accepts(BLOCKS, "repeat", kind, "polygon")).toBe(false);
   });
 
   test("an else belongs inside an if, and holds points when the if is in a list of points", () => {
-    expect(accepts("if", "else", "polygon")).toBe(true);
-    expect(accepts("repeat", "else", "polygon")).toBe(false);
-    expect(accepts("else", "point", "polygon")).toBe(true);
-    expect(accepts("else", "box", "polygon")).toBe(false);
+    expect(accepts(BLOCKS, "if", "else", "polygon")).toBe(true);
+    expect(accepts(BLOCKS, "repeat", "else", "polygon")).toBe(false);
+    expect(accepts(BLOCKS, "else", "point", "polygon")).toBe(true);
+    expect(accepts(BLOCKS, "else", "box", "polygon")).toBe(false);
   });
 
   test("vertices and a sweep's path take vertices, and a repeat of vertices takes nothing else", () => {
-    expect(accepts("vertices", "vertex", "vertices")).toBe(true);
-    expect(accepts("repeat", "vertex", "vertices")).toBe(true);
-    expect(accepts("repeat", "point", "vertices")).toBe(false);
-    expect(accepts("repeat", "box", "vertices")).toBe(false);
-    expect(accepts("sweep", "vertex", "sweep")).toBe(true);
-    expect(accepts("repeat", "vertex", "sweep")).toBe(true);
+    expect(accepts(BLOCKS, "vertices", "vertex", "vertices")).toBe(true);
+    expect(accepts(BLOCKS, "repeat", "vertex", "vertices")).toBe(true);
+    expect(accepts(BLOCKS, "repeat", "point", "vertices")).toBe(false);
+    expect(accepts(BLOCKS, "repeat", "box", "vertices")).toBe(false);
+    expect(accepts(BLOCKS, "sweep", "vertex", "sweep")).toBe(true);
+    expect(accepts(BLOCKS, "repeat", "vertex", "sweep")).toBe(true);
   });
 
   test("a repeat inside a sweep may hold the flat shape it carries, as before", () => {
-    expect(accepts("sweep", "circle", "sweep")).toBe(true);
-    expect(accepts("repeat", "circle", "sweep")).toBe(true);
+    expect(accepts(BLOCKS, "sweep", "circle", "sweep")).toBe(true);
+    expect(accepts(BLOCKS, "repeat", "circle", "sweep")).toBe(true);
   });
 
   test("everywhere else a repeat holds what it always did", () => {
-    expect(accepts("repeat", "box")).toBe(true);
-    expect(accepts("repeat", "point")).toBe(false);
-    expect(accepts("extrude", "polygon")).toBe(true);
-    expect(accepts("polygon", "point")).toBe(true);
+    expect(accepts(BLOCKS, "repeat", "box")).toBe(true);
+    expect(accepts(BLOCKS, "repeat", "point")).toBe(false);
+    expect(accepts(BLOCKS, "extrude", "polygon")).toBe(true);
+    expect(accepts(BLOCKS, "polygon", "point")).toBe(true);
   });
 
   test("the loader accepts repeat, if, else and set among the points", () => {
     const polygon = blk("p", "polygon", {}, [pt("a", "0", "0"), rep("r", "3", [blk("s", "set", { name: "a", value: "i" }), blk("f", "if", { condition: "true" }, [pt("b", "i", "0"), blk("o", "else", {}, [pt("c", "0", "i")])])])]);
-    expect(() => validateProgram(oneScript([slab(polygon)]))).not.toThrow();
+    expect(() => validateProgram(BLOCKS, oneScript([slab(polygon)]))).not.toThrow();
     const vertices = blk("sd", "solid", {}, [blk("vs", "vertices", {}, [rep("r", "4", [vx("a", "i", "0", "0")])])]);
-    expect(() => validateProgram(oneScript([vertices]))).not.toThrow();
+    expect(() => validateProgram(BLOCKS, oneScript([vertices]))).not.toThrow();
     const sweep = blk("sw", "sweep", {}, [rep("rc", "2", [blk("c", "circle", {})]), rep("r", "3", [vx("a", "0", "0", "i")])]);
-    expect(() => validateProgram(oneScript([sweep]))).not.toThrow();
+    expect(() => validateProgram(BLOCKS, oneScript([sweep]))).not.toThrow();
   });
 
   test("the loader refuses shapes in a repeat of points, and points in a repeat of shapes", () => {
     const shapeInRepeat = blk("p", "polygon", {}, [rep("r", "3", [blk("bx", "box", {})])]);
-    expect(() => validateProgram(oneScript([slab(shapeInRepeat)]))).toThrow(/box block cannot go inside a repeat block/);
+    expect(() => validateProgram(BLOCKS, oneScript([slab(shapeInRepeat)]))).toThrow(/box block cannot go inside a repeat block/);
     const vertexInPolygon = blk("p", "polygon", {}, [rep("r", "3", [vx("v", "0", "0", "0")])]);
-    expect(() => validateProgram(oneScript([slab(vertexInPolygon)]))).toThrow(/vertex block cannot go inside a repeat block/);
+    expect(() => validateProgram(BLOCKS, oneScript([slab(vertexInPolygon)]))).toThrow(/vertex block cannot go inside a repeat block/);
     const pointInShapes = rep("r", "3", [pt("a", "0", "0")]);
-    expect(() => validateProgram(oneScript([pointInShapes]))).toThrow(/point block cannot go inside a repeat block/);
+    expect(() => validateProgram(BLOCKS, oneScript([pointInShapes]))).toThrow(/point block cannot go inside a repeat block/);
   });
 
   test("a repeat of points cannot be at the top of a script, and an else only goes in an if", () => {
-    expect(() => validateProgram(oneScript([rep("r", "3", [pt("a", "0", "0")])]))).toThrow();
+    expect(() => validateProgram(BLOCKS, oneScript([rep("r", "3", [pt("a", "0", "0")])]))).toThrow();
     const looseElse = blk("p", "polygon", {}, [rep("r", "3", [blk("o", "else", {}, [])])]);
-    expect(() => validateProgram(oneScript([slab(looseElse)]))).toThrow(/else block cannot go inside a repeat block/);
+    expect(() => validateProgram(BLOCKS, oneScript([slab(looseElse)]))).toThrow(/else block cannot go inside a repeat block/);
   });
 });
 
@@ -275,9 +276,9 @@ describe("dropping, wrapping and taking out blocks in a list of points", () => {
   const program = () => oneScript([slab(polygon())]);
 
   test("a repeat dropped among the points wraps the points after it", () => {
-    const wrapped = blocksToWrap(program(), { parentId: "p", index: 1 }, [rep("r", "3", [])]);
+    const wrapped = blocksToWrap(BLOCKS, program(), { parentId: "p", index: 1 }, [rep("r", "3", [])]);
     expect(wrapped.map((b) => b.id)).toEqual(["b", "c"]);
-    const after = dropBlocks(program(), { parentId: "p", index: 1 }, [rep("r", "3", [])]);
+    const after = dropBlocks(BLOCKS, program(), { parentId: "p", index: 1 }, [rep("r", "3", [])]);
     const holder = findBlock(after, "r")!;
     expect(holder.parent?.id).toBe("p");
     expect((holder.block.inner ?? []).map((b) => b.id)).toEqual(["b", "c"]);
@@ -286,13 +287,13 @@ describe("dropping, wrapping and taking out blocks in a list of points", () => {
 
   test("a repeat of shapes does not wrap shapes that are not in a list of points as points", () => {
     const shapes = oneScript([blk("e", "extrude", { height: "5" }, [blk("x", "rectangle", {}), blk("y", "circle", {})])]);
-    expect(blocksToWrap(shapes, { parentId: "e", index: 0 }, [rep("r", "3", [])]).map((b) => b.id)).toEqual(["x", "y"]);
+    expect(blocksToWrap(BLOCKS, shapes, { parentId: "e", index: 0 }, [rep("r", "3", [])]).map((b) => b.id)).toEqual(["x", "y"]);
     // an empty polygon dropped among shapes does not wrap them (a polygon holds points, not shapes)
-    expect(blocksToWrap(shapes, { parentId: "e", index: 0 }, [blk("pp", "polygon", {}, [])])).toEqual([]);
+    expect(blocksToWrap(BLOCKS, shapes, { parentId: "e", index: 0 }, [blk("pp", "polygon", {}, [])])).toEqual([]);
   });
 
   test("the points can be taken back out of a repeat by opening it", () => {
-    const wrapped = dropBlocks(program(), { parentId: "p", index: 1 }, [rep("r", "3", [])]);
+    const wrapped = dropBlocks(BLOCKS, program(), { parentId: "p", index: 1 }, [rep("r", "3", [])]);
     const out = takeOutOfHolder(wrapped, "r");
     expect(findBlock(out, "r")).toBeUndefined();
     expect(findBlock(out, "p")!.block.inner!.map((b) => b.id)).toEqual(["a", "b", "c"]);
@@ -301,7 +302,7 @@ describe("dropping, wrapping and taking out blocks in a list of points", () => {
   test("the drop points inside a repeat of points take points, repeats and sets, and not shapes", () => {
     const withRepeat = oneScript([slab(blk("p", "polygon", {}, [rep("r", "3", [pt("a", "0", "0")])]))]);
     const layout = layoutProgram(withRepeat, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
-    const holders = (kinds: string[]) => new Set(acceptingPoints(layout, withRepeat, kinds.map((k, i) => blk(`k${i}`, k))).map((d) => ("parentId" in d ? d.parentId : d.scriptId)));
+    const holders = (kinds: string[]) => new Set(acceptingPoints(BLOCKS, layout, withRepeat, kinds.map((k, i) => blk(`k${i}`, k))).map((d) => ("parentId" in d ? d.parentId : d.scriptId)));
     expect(holders(["point"])).toEqual(new Set(["p", "r"]));
     expect(holders(["repeat"])).toContain("r");
     expect(holders(["box"])).not.toContain("r");
@@ -361,48 +362,48 @@ describe("whether blocks, and what is inside them, fit a place", () => {
   const empty = rep("r3", "2", []);
 
   test("a repeat of points fits among points and nowhere else", () => {
-    expect(canHold([ofPoints], "polygon", "polygon")).toBe(true);
-    expect(canHold([ofPoints], "union", null)).toBe(false);
-    expect(canHoldInScript([ofPoints], script)).toBe(false);
+    expect(canHold(BLOCKS, [ofPoints], "polygon", "polygon")).toBe(true);
+    expect(canHold(BLOCKS, [ofPoints], "union", null)).toBe(false);
+    expect(canHoldInScript(BLOCKS, [ofPoints], script)).toBe(false);
   });
 
   test("a repeat of shapes fits among shapes and not among points", () => {
-    expect(canHold([ofShapes], "union", null)).toBe(true);
-    expect(canHoldInScript([ofShapes], script)).toBe(true);
-    expect(canHold([ofShapes], "polygon", "polygon")).toBe(false);
-    expect(canHold([ofShapes], "vertices", "vertices")).toBe(false);
+    expect(canHold(BLOCKS, [ofShapes], "union", null)).toBe(true);
+    expect(canHoldInScript(BLOCKS, [ofShapes], script)).toBe(true);
+    expect(canHold(BLOCKS, [ofShapes], "polygon", "polygon")).toBe(false);
+    expect(canHold(BLOCKS, [ofShapes], "vertices", "vertices")).toBe(false);
   });
 
   test("a repeat with nothing in it fits wherever a repeat does, since the place decides what it holds", () => {
-    expect(canHold([empty], "polygon", "polygon")).toBe(true);
-    expect(canHold([empty], "union", null)).toBe(true);
-    expect(canHoldInScript([empty], script)).toBe(true);
+    expect(canHold(BLOCKS, [empty], "polygon", "polygon")).toBe(true);
+    expect(canHold(BLOCKS, [empty], "union", null)).toBe(true);
+    expect(canHoldInScript(BLOCKS, [empty], script)).toBe(true);
   });
 
   test("what is deeper counts: a repeat inside a repeat, and an if with an else", () => {
     const nested = rep("r4", "2", [rep("r5", "3", [vx("v1", "0", "0", "0")])]);
-    expect(canHold([nested], "vertices", "vertices")).toBe(true);
-    expect(canHold([nested], "union", null)).toBe(false);
+    expect(canHold(BLOCKS, [nested], "vertices", "vertices")).toBe(true);
+    expect(canHold(BLOCKS, [nested], "union", null)).toBe(false);
     const branches = blk("i1", "if", { condition: "true" }, [pt("p2", "0", "0"), blk("e1", "else", {}, [pt("p3", "1", "1")])]);
-    expect(canHold([branches], "polygon", "polygon")).toBe(true);
-    expect(canHoldInScript([branches], script)).toBe(false);
+    expect(canHold(BLOCKS, [branches], "polygon", "polygon")).toBe(true);
+    expect(canHoldInScript(BLOCKS, [branches], script)).toBe(false);
     const mixed = rep("r6", "2", [blk("b2", "box", {}), pt("p4", "0", "0")]);
-    expect(canHold([mixed], "polygon", "polygon")).toBe(false);
-    expect(canHold([mixed], "union", null)).toBe(false);
+    expect(canHold(BLOCKS, [mixed], "polygon", "polygon")).toBe(false);
+    expect(canHold(BLOCKS, [mixed], "union", null)).toBe(false);
   });
 
   test("a plain block fits the places its kind fits", () => {
-    expect(canHold([pt("p5", "0", "0")], "polygon", "polygon")).toBe(true);
-    expect(canHold([pt("p5", "0", "0")], "union", null)).toBe(false);
-    expect(canHold([blk("b3", "box", {})], "polygon", "polygon")).toBe(false);
-    expect(canHoldInScript([blk("b3", "box", {})], script)).toBe(true);
+    expect(canHold(BLOCKS, [pt("p5", "0", "0")], "polygon", "polygon")).toBe(true);
+    expect(canHold(BLOCKS, [pt("p5", "0", "0")], "union", null)).toBe(false);
+    expect(canHold(BLOCKS, [blk("b3", "box", {})], "polygon", "polygon")).toBe(false);
+    expect(canHoldInScript(BLOCKS, [blk("b3", "box", {})], script)).toBe(true);
   });
 
   test("the drop points offered for a repeat follow what it holds", () => {
     const program = oneScript([slab(blk("p", "polygon", {}, [pt("a", "0", "0")])), blk("u", "union", {}, [blk("b9", "box", {})])]);
     const layout = layoutProgram(program, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
     /** The holders that would take these blocks, by id, and the scripts. */
-    const places = (carried: Block[]) => new Set(acceptingPoints(layout, program, carried).map((d) => ("parentId" in d ? d.parentId : d.scriptId)));
+    const places = (carried: Block[]) => new Set(acceptingPoints(BLOCKS, layout, program, carried).map((d) => ("parentId" in d ? d.parentId : d.scriptId)));
     expect(places([ofPoints]).has("p")).toBe(true);
     expect(places([ofPoints]).has("u")).toBe(false);
     expect(places([ofPoints]).has("s1")).toBe(false);
@@ -415,8 +416,8 @@ describe("whether blocks, and what is inside them, fit a place", () => {
 
   test("a repeat is wrapped around the blocks after it only if they belong inside it", () => {
     const program = oneScript([slab(blk("p", "polygon", {}, [pt("a", "0", "0"), pt("b", "1", "0")]))]);
-    expect(blocksToWrap(program, { parentId: "p", index: 0 }, [rep("w", "2", [])]).map((b) => b.id)).toEqual(["a", "b"]);
+    expect(blocksToWrap(BLOCKS, program, { parentId: "p", index: 0 }, [rep("w", "2", [])]).map((b) => b.id)).toEqual(["a", "b"]);
     const shapes = oneScript([blk("u", "union", {}, [blk("b9", "box", {})])]);
-    expect(blocksToWrap(shapes, { parentId: "u", index: 0 }, [rep("w", "2", [])]).map((b) => b.id)).toEqual(["b9"]);
+    expect(blocksToWrap(BLOCKS, shapes, { parentId: "u", index: 0 }, [rep("w", "2", [])]).map((b) => b.id)).toEqual(["b9"]);
   });
 });

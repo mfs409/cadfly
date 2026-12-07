@@ -8,6 +8,7 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The woodworking joint examples: each builds, its parts are the size that
@@ -118,7 +119,7 @@ describe("the woodworking examples", () => {
     expect([...BY_ID.keys()].sort()).toEqual(CASES.map((c) => c.id).sort());
     for (const spec of BY_ID.values()) {
       const e = readExample(spec);
-      validateProgram(e.program);
+      validateProgram(BLOCKS, e.program);
       expect(e.description.length).toBeLessThanOrEqual(140);
       expect(e.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
       // each has the variables that its description promises

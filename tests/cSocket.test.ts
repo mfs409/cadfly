@@ -7,6 +7,7 @@ import { cSocketBallJoint } from "../src/cadfly/examples/ballJoints";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The C-shaped ball socket: two separate bodies, the ball centered in the cavity
@@ -150,7 +151,7 @@ function leanLimit(neck: number, opening: number, cavity: number): number {
 describe("the example", () => {
   test("it is complete, and builds as two separate bodies that do not touch", () => {
     const e = readExample(cSocketBallJoint);
-    validateProgram(e.program);
+    validateProgram(BLOCKS, e.program);
     expect(e.description.length).toBeLessThanOrEqual(140);
     expect(e.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
     const r = build();

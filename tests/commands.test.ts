@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { COMMANDS, blankBlock, canDisable, canHide, commandById } from "../src/cadfly/language/commands";
+import { COMMANDS, blankBlock, canDisable, canHide, commandById, BLOCKS } from "../src/cadfly/language/commands";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
@@ -75,7 +75,7 @@ describe("which blocks may be hidden or switched off", () => {
       expect(showsEye(c, undefined, { id: "b1", kind: c.id, args: {}, hidden: true }), c.id).toBe(canHide(c));
       expect(showsPower(c, undefined, { id: "b1", kind: c.id, args: {}, disabled: true }), c.id).toBe(canDisable(c));
       // the format accepts the flag exactly where the rule allows it
-      const flagged = (flag: "hidden" | "disabled") => () => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "b1", kind: c.id, args: {}, [flag]: true }] }]);
+      const flagged = (flag: "hidden" | "disabled") => () => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "b1", kind: c.id, args: {}, [flag]: true }] }]);
       if (c.piece) continue; // a piece cannot be at the top of a script, which the format would say first
       if (canHide(c)) expect(flagged("hidden"), c.id).not.toThrow();
       else expect(flagged("hidden"), c.id).toThrow(/cannot be hidden/);

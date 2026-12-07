@@ -1,5 +1,5 @@
 import { RESERVED } from "../geometry/expr";
-import { blankBlock, blockWith, commandById } from "./commands";
+import type { BlockSet } from "./commands";
 import { VARIABLE_NAME, inputNames, splitValues } from "./env";
 import { allBlocks, blocksToWrap, blocksWithin, canHold, canHoldInScript, canStartScript, findBlock, findBuildIndex, findScript, freshScriptId, freshScriptName, idCounter, isGlobalScript, pointLists, type BlockLocation, type InsertPoint } from "./program";
 import { BUILD, type Block, type Program, type Script } from "./types";
@@ -159,14 +159,15 @@ export function insertBlocks(program: Program, point: InsertPoint, blocks: Block
  *
  * It does not check that the blocks may go there (that is the caller's job).
  *
+ * @param blockSet The block kinds.
  * @param program The program to drop them in (not changed).
  * @param point Where they go.
  * @param blocks The blocks that were carried, in order (not changed: they are
  *               copied).
  * @returns A new program.
  */
-export function dropBlocks(program: Program, point: InsertPoint, blocks: Block[]): Program {
-  const wrapped = blocksToWrap(program, point, blocks);
+export function dropBlocks(blockSet: BlockSet, program: Program, point: InsertPoint, blocks: Block[]): Program {
+  const wrapped = blocksToWrap(blockSet, program, point, blocks);
   return wrapped.length ? moveIntoNewHolder(program, wrapped.map((b) => b.id), blocks[0]) : insertBlocks(program, point, blocks);
 }
 
@@ -400,17 +401,21 @@ export function setScriptInputs(program: Program, scriptId: string, inputs: stri
  * the kind starts out holding (for a sketch, a first
  * piece inside it).
  *
- * There are three ways to make a block. `blankBlock` makes one with every field
- * at its default and nothing inside, and `blockWith` the same with some fields
- * set. `createBlock` makes one that works as soon as it is dropped: ids it
- * chooses itself, and the starting contents.
+ * There are three ways to make a block. A block set's `blank` makes one with
+ * every field at its default and nothing inside, and its `with` the same with
+ * some fields set. `createBlock` makes one that works as soon as it is dropped:
+ * ids it chooses itself, and the starting contents.
  *
  * Throws an Error for a kind that is not a command.
+ *
+ * @param blockSet The block kinds.
+ * @param program The program the block is for.
+ * @param kind The kind of the block.
  */
-export function createBlock(program: Program, kind: string): Block {
+export function createBlock(blockSet: BlockSet, program: Program, kind: string): Block {
   const nextId = idCounter(program);
-  const block = blankBlock(kind, nextId());
-  const inner = commandById(kind)?.starter?.(nextId);
+  const block = blockSet.blank(kind, nextId());
+  const inner = blockSet.command(kind)?.starter?.(nextId);
   if (inner) block.inner = inner;
   return block;
 }
@@ -419,18 +424,19 @@ export function createBlock(program: Program, kind: string): Block {
  * Fill a faces section with faces (each a list of vertex numbers): what the
  * "hull" button on a solid does. The faces are added after any already there.
  *
+ * @param blockSet The block kinds.
  * @param program The program (not changed).
  * @param facesId The id of the faces block.
  * @param faces The faces to add, each a list of vertex numbers.
  * @returns A new program (a copy of the one given, if there is no such block
  *          or no faces to add).
  */
-export function fillFaces(program: Program, facesId: string, faces: number[][]): Program {
+export function fillFaces(blockSet: BlockSet, program: Program, facesId: string, faces: number[][]): Program {
   const next = structuredClone(program);
   const found = findBlock(next, facesId);
   if (!faces.length || !found) return next;
   const nextId = idCounter(next);
-  found.block.inner = [...(found.block.inner ?? []), ...faces.map((corners) => blockWith("face", nextId(), { corners: corners.join(" ") }))];
+  found.block.inner = [...(found.block.inner ?? []), ...faces.map((corners) => blockSet.with("face", nextId(), { corners: corners.join(" ") }))];
   return next;
 }
 
@@ -446,15 +452,16 @@ function measureNames(prefix: string): string[] {
  * Every variable name the blocks mention, in expressions and in the fields that
  * hold a name, and every name a `measure` in them sets.
  *
+ * @param blockSet The block kinds.
  * @param blocks The blocks (not changed), with the blocks inside them.
  * @param definedOnly Give only the names the blocks give a value to (a `set`,
  *                    a counter, a `measure`), not the names they only read.
  */
-function namesIn(blocks: readonly Block[], definedOnly = false): Set<string> {
+function namesIn(blockSet: BlockSet, blocks: readonly Block[], definedOnly = false): Set<string> {
   const names = new Set<string>();
   // the visit only reads: each callback hands back what it was given
   const copy = structuredClone(blocks) as Block[];
-  rewriteNames(copy, { expression: (t) => (definedOnly || variableWords(t).forEach((w) => names.add(w)), t), variable: (n) => (names.add(n), n), script: (n) => n });
+  rewriteNames(blockSet, copy, { expression: (t) => (definedOnly || variableWords(t).forEach((w) => names.add(w)), t), variable: (n) => (names.add(n), n), script: (n) => n });
   for (const b of blocksWithin(copy)) if (b.kind === "measure" && typeof b.args.name === "string") measureNames(b.args.name).forEach((n) => names.add(n));
   return names;
 }
@@ -491,12 +498,13 @@ export type InlinedUse = { program: Program; renamed: Record<string, string> } |
  * at the top of `build` it makes the shapes as separate parts, as the `use`
  * already showed them. A hidden `use` makes a cluster that is hidden.
  *
+ * @param blockSet The block kinds.
  * @param program The program (not changed).
  * @param useId The id of the `use` block.
  * @returns The new program, and the names that were changed (old to new), or
  *          why nothing was done.
  */
-export function inlineUse(program: Program, useId: string): InlinedUse {
+export function inlineUse(blockSet: BlockSet, program: Program, useId: string): InlinedUse {
   const next = structuredClone(program);
   const found = findBlock(next, useId);
   if (!found || found.block.kind !== "use") return { refused: "there is no use block here" };
@@ -521,16 +529,16 @@ export function inlineUse(program: Program, useId: string): InlinedUse {
   const counters = new Set(blocksWithin(body).filter((b) => b.kind === "repeat" && typeof b.args.counter === "string").map((b) => String(b.args.counter)));
   const measured = new Set([...measures].flatMap(measureNames));
   const own = new Set([...inputs, ...sets, ...measured]);
-  const bodyNames = namesIn(body);
+  const bodyNames = namesIn(blockSet, body);
 
   // what the use's surroundings have
   const holder = found.script;
-  const holderNames = new Set([...namesIn(holder.blocks), ...(holder.inputs ? splitValues(holder.inputs) : [])]);
+  const holderNames = new Set([...namesIn(blockSet, holder.blocks), ...(holder.inputs ? splitValues(holder.inputs) : [])]);
   const globals = new Set(globalNames(next));
-  const surroundings = new Set([...holderNames, ...globals, ...namesIn(next.filter(isGlobalScript).flatMap((s) => s.blocks))]);
+  const surroundings = new Set([...holderNames, ...globals, ...namesIn(blockSet, next.filter(isGlobalScript).flatMap((s) => s.blocks))]);
 
   // the script reads a global that the holding script has its own value for
-  const holderDefines = new Set([...namesIn(holder.blocks, true), ...(holder.inputs ? splitValues(holder.inputs) : [])]);
+  const holderDefines = new Set([...namesIn(blockSet, holder.blocks, true), ...(holder.inputs ? splitValues(holder.inputs) : [])]);
   for (const name of bodyNames) {
     if (!own.has(name) && !counters.has(name) && !RESERVED.has(name) && holderDefines.has(name)) {
       return { refused: `the script ${scriptName} reads ${name}, a variable that this script also gives a value: after the change it would read that value instead` };
@@ -559,7 +567,7 @@ export function inlineUse(program: Program, useId: string): InlinedUse {
     for (const end of MEASURE_ENDS) renames.set(`${prefix}_${end}`, `${renamed}_${end}`);
   }
   const newName = (name: string) => renames.get(name) ?? name;
-  rewriteNames(body, { expression: (t) => renameInExpression(t, renames), variable: newName, script: (n) => n });
+  rewriteNames(blockSet, body, { expression: (t) => renameInExpression(t, renames), variable: newName, script: (n) => n });
   for (const b of blocksWithin(body)) if (b.kind === "measure" && measureRenames.has(String(b.args.name))) b.args.name = measureRenames.get(String(b.args.name))!;
 
   // the cluster: a set for each input, then the script's blocks, with new ids
@@ -571,10 +579,10 @@ export function inlineUse(program: Program, useId: string): InlinedUse {
     }
   };
   renumber(body);
-  const cluster = [...inputs.map((name, i) => blockWith("set", nextId(), { name: newName(name), value: values[i] })), ...body];
-  if (use.hidden === true) for (const b of body) if (commandById(b.kind)?.make) b.hidden = true;
+  const cluster = [...inputs.map((name, i) => blockSet.with("set", nextId(), { name: newName(name), value: values[i] })), ...body];
+  if (use.hidden === true) for (const b of body) if (blockSet.command(b.kind)?.make) b.hidden = true;
 
-  const fits = found.parent ? canHold(cluster, found.parent.kind, pointLists(next).get(found.parent.id) ?? null) : canHoldInScript(cluster, holder);
+  const fits = found.parent ? canHold(blockSet, cluster, found.parent.kind, pointLists(next).get(found.parent.id) ?? null) : canHoldInScript(blockSet, cluster, holder);
   if (!fits) return { refused: `the blocks of the script ${scriptName} cannot go where this use is: the block around it does not take some of them` };
 
   found.siblings.splice(found.index, 1, ...cluster);
@@ -647,13 +655,14 @@ function renameInExpression(text: string, to: ReadonlyMap<string, string>): stri
  * Visit every field of the blocks (and the blocks inside them) that holds a
  * name, and give it a new value.
  *
+ * @param blockSet The block kinds.
  * @param blocks The blocks, which are changed in place.
  * @param how What to do to the text of each kind of field that holds names: an
  *            expression, the name of a variable, or the name of a script.
  */
-function rewriteNames(blocks: Block[], how: { expression: (text: string) => string; variable: (name: string) => string; script: (name: string) => string }): void {
+function rewriteNames(blockSet: BlockSet, blocks: Block[], how: { expression: (text: string) => string; variable: (name: string) => string; script: (name: string) => string }): void {
   for (const block of blocks) {
-    const def = commandById(block.kind);
+    const def = blockSet.command(block.kind);
     for (const param of def?.params ?? []) {
       const value = block.args[param.id];
       if (typeof value !== "string") continue;
@@ -663,7 +672,7 @@ function rewriteNames(blocks: Block[], how: { expression: (text: string) => stri
       else if (block.kind === "use" && param.id === "name") block.args[param.id] = how.script(value);
       else if (block.kind === "use" && param.id === "values") block.args[param.id] = how.expression(value);
     }
-    if (block.inner) rewriteNames(block.inner, how);
+    if (block.inner) rewriteNames(blockSet, block.inner, how);
   }
 }
 
@@ -733,17 +742,18 @@ export interface AddProgramOptions {
  * Every added block gets a new id. Nothing is changed unless all of it can be
  * added: it throws an Error otherwise, and the caller has the old program.
  *
+ * @param blockSet The block kinds.
  * @param program The program to add to (not changed).
  * @param other The program to add (not changed).
  * @param options What it is called, and how it goes in.
  * @returns The new program, and the name of the script that holds the added
  *          `build` if there is one.
  */
-export function addProgram(program: Program, other: Program, options: AddProgramOptions): AddedProgram {
+export function addProgram(blockSet: BlockSet, program: Program, other: Program, options: AddProgramOptions): AddedProgram {
   const added = structuredClone(other);
   const missing = new Set<string>();
   for (const block of blocksWithin(added.flatMap((s) => s.blocks))) {
-    const def = commandById(block.kind);
+    const def = blockSet.command(block.kind);
     for (const param of def?.params ?? []) {
       const value = block.args[param.id];
       if (param.type.kind === "file" && typeof value === "string" && value && !(options.files && value in options.files)) missing.add(value);
@@ -761,7 +771,7 @@ export function addProgram(program: Program, other: Program, options: AddProgram
   const used = new Set<string>(RESERVED);
   const words = (text: string) => variableWords(text).forEach((w) => used.add(w));
   for (const script of added) if (script.inputs) words(script.inputs);
-  rewriteNames(added.flatMap((s) => s.blocks), { expression: (t) => (words(t), t), variable: (n) => (used.add(n), n), script: (n) => n });
+  rewriteNames(blockSet, added.flatMap((s) => s.blocks), { expression: (t) => (words(t), t), variable: (n) => (used.add(n), n), script: (n) => n });
   const existingGlobals = new Set(globalNames(program));
   for (const name of existingGlobals) used.add(name);
   const variableRenames = new Map<string, string>();
@@ -784,7 +794,7 @@ export function addProgram(program: Program, other: Program, options: AddProgram
   for (const script of added) {
     if (script.name !== undefined && script.name !== BUILD) script.name = rename(script.name);
     if (script.inputs) script.inputs = renameInExpression(script.inputs, variableRenames);
-    rewriteNames(script.blocks, { expression: (t) => renameInExpression(t, variableRenames), variable: renameVariable, script: rename });
+    rewriteNames(blockSet, script.blocks, { expression: (t) => renameInExpression(t, variableRenames), variable: renameVariable, script: rename });
   }
 
   // give everything added new ids, and put it in
@@ -809,6 +819,6 @@ export function addProgram(program: Program, other: Program, options: AddProgram
   const base = scriptNameFor(options.title);
   const scriptName = takenScripts.has(base) ? freeName(base, takenScripts) : base;
   next.push({ id: freshScriptId(next), name: scriptName, blocks: buildBlocks });
-  target.blocks.push(blockWith("use", nextBlockId(), { name: scriptName, values: "" }));
+  target.blocks.push(blockSet.with("use", nextBlockId(), { name: scriptName, values: "" }));
   return { program: next, scriptName };
 }

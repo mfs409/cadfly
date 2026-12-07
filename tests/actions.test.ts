@@ -8,6 +8,7 @@ import { findBlock } from "../src/cadfly/language/program";
 import type { Param, Program } from "../src/cadfly/language/types";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * What a tap does in the editor: which change to the program each kind of tap
@@ -29,6 +30,7 @@ function setup(program: Program, extra: Partial<EditorHost> = {}) {
   const notices: string[] = [];
   const pressed: [string, string][] = [];
   const host = {
+    blockSet: BLOCKS,
     program: () => current,
     change: (next: Program, options?: { undoable?: boolean }) => {
       current = next;

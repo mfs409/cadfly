@@ -144,7 +144,7 @@ export class Actions {
   private appendBlock(kind: string) {
     const program = this.host.program();
     const def = commandById(kind)!;
-    const fresh = createBlock(program, kind);
+    const fresh = createBlock(this.host.blockSet, program, kind);
     if (!def.piece) {
       this.host.change(insertBlocks(program, { end: true }, [fresh]));
       return;
@@ -157,7 +157,7 @@ export class Actions {
     }
     // a solid made without a faces section (some other way, say) gets one when its first face is added
     const solid = kind === "face" ? allBlocks(program).findLast((b) => b.kind === "solid") : undefined;
-    if (solid) this.host.change(insertBlocks(program, { parentId: solid.id, index: solid.inner?.length ?? 0 }, [{ ...createBlock(program, "faces"), inner: [fresh] }]));
+    if (solid) this.host.change(insertBlocks(program, { parentId: solid.id, index: solid.inner?.length ?? 0 }, [{ ...createBlock(this.host.blockSet, program, "faces"), inner: [fresh] }]));
     else this.host.notify?.(`A ${def.word} goes inside ${def.partOf ?? "a sketch"}: put one in the program first.`);
   }
 

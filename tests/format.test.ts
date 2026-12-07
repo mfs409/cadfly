@@ -9,6 +9,7 @@ import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { toBase64, writeStl } from "../src/cadfly/geometry/stl";
 import { addStlFile, validateStlFiles } from "../src/cadfly/language/files";
 import { blk, box, set, three } from "./helpers/blocks";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * Saving, loading and validating a project: its scripts, its blocks and the STL
@@ -36,7 +37,7 @@ const boxStl = (w: number, d: number, h: number) => writeStl(k.box(w, d, h).mesh
 describe("the file", () => {
   test("folds, names and inputs are saved and read back", () => {
     const p = setScriptFold(three(), "s3", true);
-    expect(parseProject(serializeProject(p)).program).toEqual(p);
+    expect(parseProject(BLOCKS, serializeProject(p)).program).toEqual(p);
     expect(JSON.parse(serializeProject(p)).program[2]).toMatchObject({ name: "c", inputs: "w", collapsed: true });
   });
 
@@ -44,7 +45,7 @@ describe("the file", () => {
     const old = JSON.parse(serializeProject(three()));
     old.program[1].at = { x: 3.3, y: 14.39 };
     old.program[2].at = { x: "far", y: null }; // it is not looked at, so it need not even make sense
-    const loaded = parseProject(JSON.stringify(old));
+    const loaded = parseProject(BLOCKS, JSON.stringify(old));
     expect(loaded.program.some((s) => "at" in s)).toBe(false);
     expect(serializeProject(loaded.program)).not.toContain('"at"');
     expect(loaded.program).toEqual(three());
@@ -54,7 +55,7 @@ describe("the file", () => {
     const old = JSON.parse(serializeProject(oneScript([blk("b1", "subtract", {}, [box("b2")])])));
     old.program[0].blocks[0].inner[0].at = { x: 3.3, y: 14.39 };
     old.program[0].blocks[0].at = { x: 1, y: 2 };
-    const loaded = parseProject(JSON.stringify(old));
+    const loaded = parseProject(BLOCKS, JSON.stringify(old));
     expect("at" in loaded.program[0].blocks[0]).toBe(false);
     expect("at" in (loaded.program[0].blocks[0].inner ?? [])[0]).toBe(false);
     expect(serializeProject(loaded.program)).not.toContain('"at"');
@@ -62,23 +63,23 @@ describe("the file", () => {
 
   test("a file from an older version, which was a list of blocks, says so", () => {
     const old = { blocks: 1, program: [{ id: "b1", kind: "box", args: { w: "10" } }, { id: "b2", kind: "sphere", args: { r: "5" } }] };
-    expect(() => parseProject(JSON.stringify(old))).toThrow(/older version of CADFly/);
+    expect(() => parseProject(BLOCKS, JSON.stringify(old))).toThrow(/older version of CADFly/);
   });
 
   test("a file whose scripts are wrong still says what is wrong with them, not that it is old", () => {
     const wrong = { blocks: 1, program: [{ id: "s1", name: "build", blocks: "none" }] };
-    expect(() => parseProject(JSON.stringify(wrong))).toThrow(/script "build": blocks must be a list/);
-    expect(() => parseProject(JSON.stringify(wrong))).not.toThrow(/older version/);
+    expect(() => parseProject(BLOCKS, JSON.stringify(wrong))).toThrow(/script "build": blocks must be a list/);
+    expect(() => parseProject(BLOCKS, JSON.stringify(wrong))).not.toThrow(/older version/);
   });
 
   test("a place is not checked, since it is not used", () => {
     const blocks = [box("a")];
     const build = { id: "s1", name: "build" };
-    for (const at of [{ x: 1, y: 2 }, { x: "1" }, null, 7]) expect(() => validateProgram([{ ...build, at, collapsed: true, blocks }])).not.toThrow();
+    for (const at of [{ x: 1, y: 2 }, { x: "1" }, null, 7]) expect(() => validateProgram(BLOCKS, [{ ...build, at, collapsed: true, blocks }])).not.toThrow();
   });
 
   test("a script has to be an object with a list of blocks, and a fold that is true or false", () => {
-    const fails = (p: unknown, m: RegExp) => expect(() => validateProgram(p)).toThrow(m);
+    const fails = (p: unknown, m: RegExp) => expect(() => validateProgram(BLOCKS, p)).toThrow(m);
     fails({}, /list of scripts/);
     fails([box("a")], /script 1: blocks must be a list/); // a block where a script goes
     fails(["x"], /script 1 must be an object/);
@@ -86,32 +87,32 @@ describe("the file", () => {
     fails([[box("a")]], /script 1 must be an object/);
     fails([{ id: "s1", name: "build", blocks: {} }], /script "build": blocks must be a list/);
     fails([{ id: "s1", name: "build", blocks: [box("a")], collapsed: "yes" }], /collapsed must be true or false/);
-    expect(() => validateProgram(createEmptyProgram())).not.toThrow(); // build may be empty
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [] }, { id: "s2", name: "f", blocks: [] }])).not.toThrow(); // and so may a function
+    expect(() => validateProgram(BLOCKS, createEmptyProgram())).not.toThrow(); // build may be empty
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [] }, { id: "s2", name: "f", blocks: [] }])).not.toThrow(); // and so may a function
   });
 
   test("a program needs exactly one build", () => {
-    expect(() => validateProgram([])).toThrow(/needs a script called "build"/);
-    expect(() => validateProgram([{ id: "s1", name: "f", blocks: [box("a")] }])).toThrow(/needs a script called "build"/);
-    expect(() => validateProgram([{ id: "s1", blocks: [set("g")] }])).toThrow(/needs a script called "build"/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [] }, { id: "s2", name: "build", blocks: [] }])).toThrow(/script "build": the name is used by another script/);
-    expect(() => validateProgram([{ id: "s1", name: "build", inputs: "w", blocks: [] }])).toThrow(/build has no inputs/);
+    expect(() => validateProgram(BLOCKS, [])).toThrow(/needs a script called "build"/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "f", blocks: [box("a")] }])).toThrow(/needs a script called "build"/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", blocks: [set("g")] }])).toThrow(/needs a script called "build"/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [] }, { id: "s2", name: "build", blocks: [] }])).toThrow(/script "build": the name is used by another script/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", inputs: "w", blocks: [] }])).toThrow(/build has no inputs/);
   });
 
   test("a script with no name holds only set blocks, at least one, and has no inputs", () => {
     const build = { id: "s1", name: "build", blocks: [] };
-    expect(() => validateProgram([build, { id: "g1", blocks: [set("g1"), set("g2", "d", "w * 2")] }])).not.toThrow();
-    expect(() => validateProgram([build, { id: "g1", blocks: [] }])).toThrow(/script 2: blocks must be a list with at least one block/);
-    expect(() => validateProgram([build, { id: "g1", blocks: [box("a")] }])).toThrow(/block "a": a box block cannot be in a global script \(only set blocks can\)/);
-    expect(() => validateProgram([build, { id: "g1", blocks: [set("g"), blk("t", "transform")] }])).toThrow(/transform block cannot be in a global script/);
-    expect(() => validateProgram([build, { id: "g1", inputs: "w", blocks: [set("g")] }])).toThrow(/a global script has no inputs/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "g1", blocks: [set("g1"), set("g2", "d", "w * 2")] }])).not.toThrow();
+    expect(() => validateProgram(BLOCKS, [build, { id: "g1", blocks: [] }])).toThrow(/script 2: blocks must be a list with at least one block/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "g1", blocks: [box("a")] }])).toThrow(/block "a": a box block cannot be in a global script \(only set blocks can\)/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "g1", blocks: [set("g"), blk("t", "transform")] }])).toThrow(/transform block cannot be in a global script/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "g1", inputs: "w", blocks: [set("g")] }])).toThrow(/a global script has no inputs/);
     // a block inside a block is still only a set in a global script: a set holds nothing, so there is nowhere for another
-    expect(() => validateProgram([build, { id: "g1", blocks: [blk("p", "point")] }])).toThrow(/belongs inside another block|cannot be in a global script/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "g1", blocks: [blk("p", "point")] }])).toThrow(/belongs inside another block|cannot be in a global script/);
   });
 
   test("a named script has a name made like a variable name, used once, and inputs that are names", () => {
     const build = { id: "s1", name: "build", blocks: [] };
-    const bad = (script: unknown, m: RegExp) => expect(() => validateProgram([build, script]), JSON.stringify(script)).toThrow(m);
+    const bad = (script: unknown, m: RegExp) => expect(() => validateProgram(BLOCKS, [build, script]), JSON.stringify(script)).toThrow(m);
     bad({ id: "s2", name: "2x", blocks: [] }, /a name uses letters, digits and _/);
     bad({ id: "s2", name: "has space", blocks: [] }, /a name uses letters/);
     bad({ id: "s2", name: 7, blocks: [] }, /a name uses letters/);
@@ -119,27 +120,27 @@ describe("the file", () => {
     bad({ id: "s2", name: "f", blocks: [] , inputs: 4 }, /inputs must be text/);
     bad({ id: "s2", name: "f", inputs: "w, w", blocks: [] }, /inputs: an input name is used twice/);
     bad({ id: "s2", name: "f", inputs: "w, 2h", blocks: [] }, /inputs: "2h" is not a name/);
-    expect(() => validateProgram([build, { id: "s2", name: "f", blocks: [] }, { id: "s3", name: "f", blocks: [] }])).toThrow(/script "f": the name is used by another script/);
-    expect(() => validateProgram([build, { id: "s2", name: "f", inputs: "w, h", blocks: [box("a")] }, { id: "s3", name: "g_2", blocks: [] }])).not.toThrow();
+    expect(() => validateProgram(BLOCKS, [build, { id: "s2", name: "f", blocks: [] }, { id: "s3", name: "f", blocks: [] }])).toThrow(/script "f": the name is used by another script/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "s2", name: "f", inputs: "w, h", blocks: [box("a")] }, { id: "s3", name: "g_2", blocks: [] }])).not.toThrow();
   });
 
   test("every script has an id, a short piece of text that no other script has", () => {
     const build = { id: "s1", name: "build", blocks: [] };
-    expect(() => validateProgram([build, { id: "s2", name: "f", blocks: [] }])).not.toThrow();
-    expect(() => validateProgram([{ name: "build", blocks: [] }])).toThrow(/script "build": a script needs an id/);
-    expect(() => validateProgram([{ id: "", name: "build", blocks: [] }])).toThrow(/a script needs an id/);
-    expect(() => validateProgram([{ id: 4, name: "build", blocks: [] }])).toThrow(/a script needs an id/);
-    expect(() => validateProgram([build, { blocks: [set("g")] }])).toThrow(/script 2: a script needs an id/);
-    expect(() => validateProgram([build, { id: "s1", name: "f", blocks: [] }])).toThrow(/script "f": the id "s1" is used by another script/);
-    expect(() => validateProgram([build, { id: "x".repeat(300), name: "f", blocks: [] }])).toThrow(/a script needs an id/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "s2", name: "f", blocks: [] }])).not.toThrow();
+    expect(() => validateProgram(BLOCKS, [{ name: "build", blocks: [] }])).toThrow(/script "build": a script needs an id/);
+    expect(() => validateProgram(BLOCKS, [{ id: "", name: "build", blocks: [] }])).toThrow(/a script needs an id/);
+    expect(() => validateProgram(BLOCKS, [{ id: 4, name: "build", blocks: [] }])).toThrow(/a script needs an id/);
+    expect(() => validateProgram(BLOCKS, [build, { blocks: [set("g")] }])).toThrow(/script 2: a script needs an id/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "s1", name: "f", blocks: [] }])).toThrow(/script "f": the id "s1" is used by another script/);
+    expect(() => validateProgram(BLOCKS, [build, { id: "x".repeat(300), name: "f", blocks: [] }])).toThrow(/a script needs an id/);
     // a script id and a block id are different things: the same text may be both
-    expect(() => validateProgram([{ id: "b1", name: "build", blocks: [box("b1")] }])).not.toThrow();
+    expect(() => validateProgram(BLOCKS, [{ id: "b1", name: "build", blocks: [box("b1")] }])).not.toThrow();
   });
 
   test("the blocks of every script are checked, and an id may not be used in two scripts", () => {
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [box("a")] }])).toThrow(/the id is used twice/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [blk("b", "teleport")] }])).toThrow(/unknown kind "teleport"/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [blk("p", "point")] }])).toThrow(/belongs inside another block/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [box("a")] }])).toThrow(/the id is used twice/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [blk("b", "teleport")] }])).toThrow(/unknown kind "teleport"/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [blk("p", "point")] }])).toThrow(/belongs inside another block/);
   });
 });
 
@@ -155,24 +156,24 @@ describe("saving and loading programs", () => {
 
   test("a program round trips exactly", () => {
     const p = program();
-    expect(parseProject(serializeProject(p)).program).toEqual(p);
+    expect(parseProject(BLOCKS, serializeProject(p)).program).toEqual(p);
   });
 
   test("what loads still runs the same", () => {
     const p = program();
-    expect(vol(runProgram(k, oneScript(topBlocks(parseProject(serializeProject(p)).program).filter((x) => !x.hidden))))).toBeCloseTo(vol(runProgram(k, oneScript(topBlocks(p).filter((x) => !x.hidden)))));
+    expect(vol(runProgram(k, oneScript(topBlocks(parseProject(BLOCKS, serializeProject(p)).program).filter((x) => !x.hidden))))).toBeCloseTo(vol(runProgram(k, oneScript(topBlocks(p).filter((x) => !x.hidden)))));
   });
 
   test("files that are not programs get readable errors", () => {
-    expect(() => parseProject("{")).toThrow(/not a valid block program/);
-    expect(() => parseProject("{}")).toThrow(/not a block program file/);
-    expect(() => parseProject('{"blocks":2,"program":[]}')).toThrow(/newer version/);
-    expect(() => parseProject('{"blocks":1,"program":{}}')).toThrow(/list of scripts/);
+    expect(() => parseProject(BLOCKS, "{")).toThrow(/not a valid block program/);
+    expect(() => parseProject(BLOCKS, "{}")).toThrow(/not a block program file/);
+    expect(() => parseProject(BLOCKS, '{"blocks":2,"program":[]}')).toThrow(/newer version/);
+    expect(() => parseProject(BLOCKS, '{"blocks":1,"program":{}}')).toThrow(/list of scripts/);
   });
 
   test("blocks are checked against the command list", () => {
     // cast: the blocks are wrong on purpose, so they are not of the type of a block
-    const fails = (blocks: unknown[], message: RegExp) => expect(() => validateProgram([{ id: "s1", name: "build", blocks }])).toThrow(message);
+    const fails = (blocks: unknown[], message: RegExp) => expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks }])).toThrow(message);
     fails([{ id: "a", kind: "teleport", args: {} }], /unknown kind "teleport"/);
     fails([{ id: "a", kind: "box", args: { color: "red" } }], /has no field "color"/);
     fails([{ id: "a", kind: "extrude", args: { hole: true } }], /has no field "hole"/);
@@ -196,24 +197,24 @@ describe("the project file carries the files", () => {
 
   test("a project with files round trips, and one without stays as plain as before", () => {
     const { files } = addStlFile({}, "a.stl", boxStl(4, 4, 4));
-    const parsed = parseProject(serializeProject(program, files));
+    const parsed = parseProject(BLOCKS, serializeProject(program, files));
     expect(parsed.program).toEqual(program);
     expect(parsed.files).toEqual(files);
     expect(JSON.parse(serializeProject(program)).files).toBeUndefined();
-    expect(parseProject(serializeProject(program)).files).toEqual({});
+    expect(parseProject(BLOCKS, serializeProject(program)).files).toEqual({});
   });
 
   test("a file with no files field still loads", () => {
     const old = JSON.stringify({ blocks: 1, program });
-    expect(parseProject(old)).toEqual({ program, files: {} });
+    expect(parseProject(BLOCKS, old)).toEqual({ program, files: {} });
   });
 
   test("files read from a project are checked", () => {
     const text = (files: unknown) => JSON.stringify({ blocks: 1, program: [{ id: "s1", name: "build", blocks: [] }], files });
-    expect(() => parseProject(text([]))).toThrow(/files must be/);
-    expect(() => parseProject(text({ "a.txt": "QQ==" }))).toThrow(/not an STL file name/);
-    expect(() => parseProject(text({ "a.stl": "not base64!" }))).toThrow(/must be base64/);
-    expect(() => parseProject(text({ "a.stl": 5 }))).toThrow(/must be base64/);
+    expect(() => parseProject(BLOCKS, text([]))).toThrow(/files must be/);
+    expect(() => parseProject(BLOCKS, text({ "a.txt": "QQ==" }))).toThrow(/not an STL file name/);
+    expect(() => parseProject(BLOCKS, text({ "a.stl": "not base64!" }))).toThrow(/must be base64/);
+    expect(() => parseProject(BLOCKS, text({ "a.stl": 5 }))).toThrow(/must be base64/);
     expect(() => validateStlFiles({ "a.stl": toBase64(boxStl(1, 1, 1)) })).not.toThrow();
   });
 
@@ -221,7 +222,7 @@ describe("the project file carries the files", () => {
     const text = (files: unknown) => JSON.stringify({ blocks: 1, program: [{ id: "s1", name: "build", blocks: [] }], files });
     // base64 that is well formed but is not an STL ("hello")
     expect(() => validateStlFiles({ "a.stl": "aGVsbG8=" })).toThrow(/file "a.stl" is not a valid STL file/);
-    expect(() => parseProject(text({ "ok.stl": toBase64(boxStl(1, 1, 1)), "bad.stl": "QQ==" }))).toThrow(/file "bad.stl" is not a valid STL file/);
+    expect(() => parseProject(BLOCKS, text({ "ok.stl": toBase64(boxStl(1, 1, 1)), "bad.stl": "QQ==" }))).toThrow(/file "bad.stl" is not a valid STL file/);
     // a binary STL that says it has no triangles
     const empty = new Uint8Array(84).buffer;
     expect(() => validateStlFiles({ "e.stl": toBase64(empty) })).toThrow(/file "e.stl" has no triangles/);

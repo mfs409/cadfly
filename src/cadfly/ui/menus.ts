@@ -1,5 +1,6 @@
 import { exampleSection, exampleTab } from "../examples";
 import type { Example } from "../examples/types";
+import { BLOCKS } from "../language/commands";
 import { addProgram } from "../language/edit";
 import type { StlFiles } from "../language/files";
 import type { Program } from "../language/types";
@@ -72,7 +73,7 @@ export type AddOutcome = { program: Program; notice: string } | { refused: strin
  */
 export function addExampleToProject(program: Program, files: StlFiles, example: Example, mode: ModeSpec | undefined): AddOutcome {
   try {
-    const added = addProgram(program, example.program, { title: example.name, inline: !allowsScripts(mode), files });
+    const added = addProgram(BLOCKS, program, example.program, { title: example.name, inline: !allowsScripts(mode), files });
     const where = added.scriptName ? ` Its blocks are in the script ${added.scriptName}, which build uses.` : "";
     return { program: added.program, notice: `Added the ${example.name} example. ${example.description}${where}` };
   } catch (e) {

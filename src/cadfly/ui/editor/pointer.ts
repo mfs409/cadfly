@@ -59,7 +59,7 @@ export function retarget(ctx: EditorContext) {
   const d = g.drag;
   const corner = { x: d.pointer.x + d.grabOffset.dx, y: d.pointer.y + d.grabOffset.dy + st.scrollY };
   // near nothing to join, a drop in the workspace starts a global script of its own, right there, if that is allowed; otherwise the blocks go back
-  st.gesture = aimedAt(g, dropPlan(st.layout, d.programWithout, d.blocks, corner, inWorkspace(d.pointer, ctx.frame()) && !overTrash(d.pointer, ctx.minTarget(), ctx.frame()), host.mode?.(), SNAP));
+  st.gesture = aimedAt(g, dropPlan(host.blockSet, st.layout, d.programWithout, d.blocks, corner, inWorkspace(d.pointer, ctx.frame()) && !overTrash(d.pointer, ctx.minTarget(), ctx.frame()), host.mode?.(), SNAP));
 }
 
 /**
@@ -120,7 +120,7 @@ export class PointerHandlers {
     const program = this.host.program();
     let drag: Drag | undefined;
     if (blockKind) {
-      const blocks = [createBlock(program, blockKind)];
+      const blocks = [createBlock(this.host.blockSet, program, blockKind)];
       drag = { blocks, startedFrom: program, programWithout: program, grabOffset: PALETTE_GRAB, pointer: p };
     } else if (blockId) {
       // the sections of a solid and the ends of a loft are parts of it: they cannot be pulled out (a drag there scrolls instead)
@@ -190,7 +190,7 @@ export class PointerHandlers {
       thrownAway = true;
     }
     else if (d.snap) {
-      next = dropIntoProgram(d.programWithout, d.snap, d.blocks);
+      next = dropIntoProgram(this.host.blockSet, d.programWithout, d.snap, d.blocks);
       // blocks put at the end of a folded script open it, so that they are seen to have gone in
       if ("scriptId" in d.snap) next = setScriptFold(next, d.snap.scriptId, false);
     }

@@ -4,6 +4,7 @@ import { sharedKernel } from "./helpers/kernel";
 import { createBlock } from "../src/cadfly/language/edit";
 import { oneScript } from "./helpers/script-helpers";
 import { runProgram } from "../src/cadfly/language/run";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /** Lofts and sweeps. */
 
@@ -55,7 +56,7 @@ describe("loft", () => {
     expect(run("loft\n  bottom\n    rectangle w=20 h=20\n    circle r=3 hole\n  top\n    circle").problem?.message).toMatch(/single outline with no holes/);
   });
   test("a new loft block works as it is", () => {
-    const block = createBlock([], "loft");
+    const block = createBlock(BLOCKS, [], "loft");
     const r = runProgram(k, oneScript([block]));
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeGreaterThan(0);
@@ -84,7 +85,7 @@ describe("sweep", () => {
     expect(run("sweep\n  circle u=0 v=0 r=1\n  vertex x=0 y=0 z=0").problem?.message).toMatch(/at least 2/);
   });
   test("a new sweep block works as it is", () => {
-    const r = runProgram(k, oneScript([createBlock([], "sweep")]));
+    const r = runProgram(k, oneScript([createBlock(BLOCKS, [], "sweep")]));
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeGreaterThan(0);
   });

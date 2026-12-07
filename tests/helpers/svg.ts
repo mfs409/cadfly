@@ -14,6 +14,7 @@ import { type BlockLayout, type Measure, PartKind, type Rect, ScriptHeaderKind, 
 import type { ModeSpec } from "../../src/cadfly/language/modes";
 import type { Theme } from "../../src/cadfly/ui/theme";
 import { theme } from "./theme";
+import { BLOCKS } from "../../src/cadfly/language/commands";
 
 /**
  * What `programToSvg` needs besides the program. The picture is the blocks as
@@ -302,5 +303,5 @@ export function renderProgram(program: Program, options: Omit<SvgOptions, "measu
 
 /** The picture of what a project file holds (its text) */
 export function renderProject(fileText: string, options: Omit<SvgOptions, "measure" | "theme"> = {}): string {
-  return renderProgram(parseProject(fileText).program, options);
+  return renderProgram(parseProject(BLOCKS, fileText).program, options);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { commandById } from "../src/cadfly/language/commands";
+import { commandById, BLOCKS } from "../src/cadfly/language/commands";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import type { Block, Program, Script } from "../src/cadfly/language/types";
@@ -241,7 +241,7 @@ describe("combining shapes", () => {
     for (const kind of ["subtract", "intersect"]) {
       expect(layout(kind).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(true);
       expect(layout(kind, named("First steps")).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(false);
-      expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind, args: {}, inner: [], disabled: true }] }]), kind).not.toThrow();
+      expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind, args: {}, inner: [], disabled: true }] }]), kind).not.toThrow();
       const made = applyOps([], [{ op: "append", blocks: `${kind} disabled\n  box\n  box` }]).program;
       expect(made[0].blocks[0].disabled, kind).toBe(true);
       expect(programView(made), kind).toContain(`b1 ${kind} disabled`);
@@ -258,14 +258,14 @@ describe("combining shapes", () => {
   });
 
   test("disabled is only for blocks that change what is inside them", () => {
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, disabled: true }] }])).toThrow(/does not change what is inside it, so it cannot be disabled/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: "yes" }] }])).toThrow(/disabled must be true or false/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: true }] }])).not.toThrow();
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, disabled: true }] }])).toThrow(/does not change what is inside it, so it cannot be disabled/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: "yes" }] }])).toThrow(/disabled must be true or false/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: true }] }])).not.toThrow();
   });
 
   test("hidden is only for blocks that make a shape", () => {
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind: "set", args: {}, hidden: true }] }])).toThrow(/makes no shape of its own, so it cannot be hidden/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, hidden: "yes" }] }])).toThrow(/hidden must be true or false/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "set", args: {}, hidden: true }] }])).toThrow(/makes no shape of its own, so it cannot be hidden/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, hidden: "yes" }] }])).toThrow(/hidden must be true or false/);
   });
 
   test("a shape's label is its own name, or the name of the one shape inside it", () => {
@@ -407,7 +407,7 @@ describe("measure: a ? that shows what it found, and no switches", () => {
   });
 
   test("a measure block cannot be hidden (the shape inside has the eye), in the file or from the assistant", () => {
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [{ id: "a", kind: "measure", args: {}, inner: [], hidden: true }] }])).toThrow(/makes no shape of its own/);
+    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "measure", args: {}, inner: [], hidden: true }] }])).toThrow(/makes no shape of its own/);
     expect(() => applyOps([], [{ op: "append", blocks: "measure\n  box hidden" }])).not.toThrow(); // the box inside may be
     expect(() => applyOps([], [{ op: "append", blocks: "measure hidden\n  box" }])).toThrow();
   });

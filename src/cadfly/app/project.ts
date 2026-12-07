@@ -2,6 +2,7 @@ import { describeSource, loadTarget, projectNameOf, withoutLoadParam } from "../
 import { LoadError, fetchProjectText } from "../fetchProject";
 import { keepOnlyMeshesNamed } from "../geometry/stl";
 import { History, type ProjectState, copyForHistory, replacingFileData, sameFileNames } from "../history";
+import { BLOCKS } from "../language/commands";
 import { carryViewState } from "../language/edit";
 import type { StlFiles } from "../language/files";
 import { parseProject, serializeProject } from "../language/format";
@@ -211,7 +212,7 @@ export class Project {
     const savedProgram = readStored(STORAGE_KEY);
     if (savedProgram) {
       try {
-        this.blocks = parseProject(savedProgram).program;
+        this.blocks = parseProject(BLOCKS, savedProgram).program;
       } catch {
         // it cannot be read: start empty, but keep it, since the next change would write over it
         const kept = writeStored(UNREADABLE_KEY, savedProgram);
@@ -342,7 +343,7 @@ export class Project {
       const text = await fetchProjectText(target.url, { pageOrigin: location.origin });
       let loaded: ReturnType<typeof parseProject>;
       try {
-        loaded = parseProject(text);
+        loaded = parseProject(BLOCKS, text);
       } catch (e) {
         throw new LoadError(`${label}: ${(e as Error).message}`);
       }

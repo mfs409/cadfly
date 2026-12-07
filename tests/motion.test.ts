@@ -9,6 +9,7 @@ import { validateProgram } from "../src/cadfly/language/format";
 import { allBlocks } from "../src/cadfly/language/program";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The motion examples: each builds, its moving parts are separate bodies with
@@ -143,7 +144,7 @@ describe("the motion examples", () => {
       expect(spec.name.length).toBeGreaterThan(0);
       expect(spec.description.length, spec.id).toBeGreaterThan(20);
       expect(spec.description.length, spec.id).toBeLessThanOrEqual(140);
-      validateProgram(readExample(spec).program);
+      validateProgram(BLOCKS, readExample(spec).program);
     }
   });
 

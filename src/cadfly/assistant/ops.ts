@@ -1,4 +1,4 @@
-import { blankBlock, canDisable, canHide, commandById, type CommandDef } from "../language/commands";
+import { BLOCKS, blankBlock, canDisable, canHide, commandById, type CommandDef } from "../language/commands";
 import { BlockFlag, addScript, insertBlocks, setArg, setFlag, takeBlock, takeOutOfHolder, moveIntoNewHolder } from "../language/edit";
 import { allBlocks, blocksWithin, canStartScript, createEmptyProgram, findBlock, findBuildIndex, freshScriptId, hasBlocks, idCounter } from "../language/program";
 import { BlockTextError, type NewBlock, parseBlocks } from "./blocktext";
@@ -389,7 +389,7 @@ export function applyOps(program: Program, ops: Op[], options: { mode?: ModeSpec
   });
 
   try {
-    validateProgram(ctx.program);
+    validateProgram(BLOCKS, ctx.program);
   } catch (e) {
     throw new OpError(`the result is not a valid program: ${(e as Error).message}`);
   }

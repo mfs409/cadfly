@@ -1,4 +1,5 @@
 import type { Block, Param, Point, Program } from "../language/types";
+import type { BlockSet } from "../language/commands";
 import { type DropPoint, type ProgramLayout, acceptingPoints, nearestPoint } from "./layout";
 import { type ModeSpec, canDropFree } from "../language/modes";
 
@@ -40,6 +41,7 @@ export interface DropPlan {
  * script, in open space, as a new script at the end. Nothing lands when the
  * pointer is outside the workspace.
  *
+ * @param blockSet The block kinds.
  * @param layout The layout of the program the blocks are being dragged over.
  * @param program That program (the one without the carried blocks).
  * @param blocks The blocks being carried.
@@ -49,16 +51,16 @@ export interface DropPlan {
  * @param mode The mode in use, if any.
  * @param snapDistance How near a drop point has to be to count.
  */
-export function dropPlan(layout: ProgramLayout, program: Program, blocks: Block[], corner: Point, pointerInWorkspace: boolean, mode: ModeSpec | undefined, snapDistance: number): DropPlan {
+export function dropPlan(blockSet: BlockSet, layout: ProgramLayout, program: Program, blocks: Block[], corner: Point, pointerInWorkspace: boolean, mode: ModeSpec | undefined, snapDistance: number): DropPlan {
   if (!pointerInWorkspace) return {};
   const snap = nearestPoint(
-    acceptingPoints(layout, program, blocks),
+    acceptingPoints(blockSet, layout, program, blocks),
     corner.x,
     corner.y,
     snapDistance,
   );
   if (snap) return { snap };
-  if (!canDropFree(mode, blocks)) return {};
+  if (!canDropFree(blockSet, mode, blocks)) return {};
   return { newScript: true };
 }
 

@@ -8,6 +8,7 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The second set of gear examples (herringbone, internal, compound, crown,
@@ -162,7 +163,7 @@ describe("the second gear examples", () => {
     expect([...BY_ID.keys()].sort()).toEqual(CASES.map((c) => c.id).sort());
     for (const spec of BY_ID.values()) {
       const e = readExample(spec);
-      validateProgram(e.program);
+      validateProgram(BLOCKS, e.program);
       expect(e.name.length).toBeGreaterThan(0);
       expect(e.description.length).toBeGreaterThan(0);
       expect(e.description.length).toBeLessThanOrEqual(140);

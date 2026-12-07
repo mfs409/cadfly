@@ -1,4 +1,4 @@
-import { COMMANDS, type CommandDef, canDisable, canHide } from "./commands";
+import { type BlockSet, COMMANDS, type CommandDef, canDisable, canHide } from "./commands";
 import { allBlocks, canStartNamedScript } from "./program";
 import type { Block, Program } from "./types";
 
@@ -68,11 +68,12 @@ function offersSwitches(mode: ModeSpec | undefined): boolean {
  * that a script takes (not a vertex, for example). Anywhere else the blocks go
  * back to where they came from.
  *
+ * @param blockSet The block kinds.
  * @param mode The mode in use, if any.
  * @param blocks The blocks that are being carried.
  */
-export function canDropFree(mode: ModeSpec | undefined, blocks: Block[]): boolean {
-  return allowsScripts(mode) && canStartNamedScript(blocks);
+export function canDropFree(blockSet: BlockSet, mode: ModeSpec | undefined, blocks: Block[]): boolean {
+  return allowsScripts(mode) && canStartNamedScript(blockSet, blocks);
 }
 
 /**

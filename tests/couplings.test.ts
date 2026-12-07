@@ -8,6 +8,7 @@ import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The coupling examples: each builds as the separate bodies it is meant to be,
@@ -157,7 +158,7 @@ describe("every coupling example", () => {
       expect(spec.name.length).toBeGreaterThan(0);
       expect(spec.description.length).toBeGreaterThan(20);
       expect(spec.description.length).toBeLessThanOrEqual(140);
-      validateProgram(readExample(spec).program);
+      validateProgram(BLOCKS, readExample(spec).program);
     }
   });
 

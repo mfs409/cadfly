@@ -3,6 +3,7 @@ import { accepts, acceptsInScript, allBlocks, blocksWithin, findBuildIndex, canS
 import type { Block, Program } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { blk } from "./helpers/blocks";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * Questions about a program's structure: finding blocks and scripts, their ids,
@@ -125,18 +126,18 @@ describe("script ids", () => {
 describe("what goes where", () => {
   test("the top of build, or of a function, takes statements and flat shapes, not the parts of a block", () => {
     for (const script of [{ id: "s1", name: "build", blocks: [] }, { id: "s2", name: "leg", blocks: [] }]) {
-      expect(acceptsInScript(script, "box")).toBe(true);
-      expect(acceptsInScript(script, "extrude")).toBe(true);
-      expect(acceptsInScript(script, "use")).toBe(true);
-      expect(acceptsInScript(script, "rectangle")).toBe(true); // a flat shape is a shape of its own
-      expect(acceptsInScript(script, "point")).toBe(false);
-      expect(acceptsInScript(script, "nonsense")).toBe(false);
+      expect(acceptsInScript(BLOCKS, script, "box")).toBe(true);
+      expect(acceptsInScript(BLOCKS, script, "extrude")).toBe(true);
+      expect(acceptsInScript(BLOCKS, script, "use")).toBe(true);
+      expect(acceptsInScript(BLOCKS, script, "rectangle")).toBe(true); // a flat shape is a shape of its own
+      expect(acceptsInScript(BLOCKS, script, "point")).toBe(false);
+      expect(acceptsInScript(BLOCKS, script, "nonsense")).toBe(false);
     }
   });
 
   test("a global script takes only set blocks", () => {
-    expect(acceptsInScript({ id: "s1", blocks: [] }, "set")).toBe(true);
-    for (const kind of ["box", "extrude", "use", "repeat", "rectangle", "point", "nonsense"]) expect(acceptsInScript({ id: "s1", blocks: [] }, kind), kind).toBe(false);
+    expect(acceptsInScript(BLOCKS, { id: "s1", blocks: [] }, "set")).toBe(true);
+    for (const kind of ["box", "extrude", "use", "repeat", "rectangle", "point", "nonsense"]) expect(acceptsInScript(BLOCKS, { id: "s1", blocks: [] }, kind), kind).toBe(false);
   });
 
   test("only set blocks can start a new global script (what a drop in empty space does)", () => {
@@ -148,22 +149,22 @@ describe("what goes where", () => {
   });
 
   test("a holder takes the kinds it lists, and nothing takes an unknown kind", () => {
-    expect(accepts("transform", "box")).toBe(true);
-    expect(accepts("transform", "nonsense")).toBe(false);
-    expect(accepts("nonsense", "box")).toBe(false);
+    expect(accepts(BLOCKS, "transform", "box")).toBe(true);
+    expect(accepts(BLOCKS, "transform", "nonsense")).toBe(false);
+    expect(accepts(BLOCKS, "nonsense", "box")).toBe(false);
   });
 
   test("an extrude takes flat shapes (not solids), and a polygon takes points", () => {
     for (const parent of ["extrude", "revolve"]) {
-      expect(accepts(parent, "rectangle")).toBe(true);
-      expect(accepts(parent, "circle")).toBe(true);
-      expect(accepts(parent, "polygon")).toBe(true);
-      expect(accepts(parent, "transform")).toBe(true); // a flat shape can be moved
-      expect(accepts(parent, "box")).toBe(false);
-      expect(accepts(parent, "point")).toBe(false);
+      expect(accepts(BLOCKS, parent, "rectangle")).toBe(true);
+      expect(accepts(BLOCKS, parent, "circle")).toBe(true);
+      expect(accepts(BLOCKS, parent, "polygon")).toBe(true);
+      expect(accepts(BLOCKS, parent, "transform")).toBe(true); // a flat shape can be moved
+      expect(accepts(BLOCKS, parent, "box")).toBe(false);
+      expect(accepts(BLOCKS, parent, "point")).toBe(false);
     }
-    expect(accepts("polygon", "point")).toBe(true);
-    expect(accepts("polygon", "circle")).toBe(false);
-    expect(accepts("box", "rectangle")).toBe(false);
+    expect(accepts(BLOCKS, "polygon", "point")).toBe(true);
+    expect(accepts(BLOCKS, "polygon", "circle")).toBe(false);
+    expect(accepts(BLOCKS, "box", "rectangle")).toBe(false);
   });
 });

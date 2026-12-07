@@ -8,6 +8,7 @@ import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/language/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The mechanism examples: each builds, its moving parts are separate bodies
@@ -105,7 +106,7 @@ describe("the mechanism examples", () => {
       expect(spec.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
       expect(spec.name.length).toBeGreaterThan(0);
       expect(spec.description.length).toBeGreaterThan(20);
-      validateProgram(readExample(spec).program);
+      validateProgram(BLOCKS, readExample(spec).program);
     }
   });
 
