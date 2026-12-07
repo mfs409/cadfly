@@ -356,6 +356,9 @@ export class Actions {
       }
     } else if (h.kind === HitKind.ScriptFold) {
       this.host.change(setScriptFold(this.host.program(), h.scriptId, this.host.program().find((s) => s.id === h.scriptId)?.collapsed !== true), { undoable: false });
+      // folding or opening a script moves what is around it (an open script has a row of its own), so its header is brought back into sight
+      const band = this.st.layout.scripts.find((s) => s.scriptId === h.scriptId)?.band;
+      if (band) this.ctx.reveal(band, PROBLEM_REVEAL);
     } else if (h.kind === HitKind.BlockFold || h.kind === HitKind.Power || h.kind === HitKind.Eye) {
       const toggle = TOGGLES[h.kind];
       const block = this.blockNow(h.blockId);

@@ -418,3 +418,60 @@ describe("dropping blocks on open space", () => {
     expect(started.told().length).toBe(1);
   });
 });
+
+describe("folding and opening a script", () => {
+  /** A long open script, and then three folded ones that share a row. */
+  const longThenRow = (): Program => [
+    { id: "s0", name: "build", blocks: Array.from({ length: 40 }, (_, i) => box(`b${i}`)) },
+    ...["s1", "s2", "s3"].map((id): Program[number] => ({ id, name: id, collapsed: true, blocks: [box(`${id}b`)] })),
+  ];
+  const view = (editor: Editor) => {
+    const { st } = inside(editor);
+    const frame = (editor as unknown as { frame: () => { top: number; bottom: number } }).frame(); // cast: the frame is private
+    return { top: st.scrollY + frame.top, bottom: st.scrollY + frame.bottom };
+  };
+
+  test("opening a script that then moves out of sight scrolls it back into sight", () => {
+    started.editor.dispose();
+    started = setup(longThenRow());
+    started.editor.update();
+    const { editor } = started;
+    const { st } = inside(editor);
+    const third = () => st.layout.scripts.find((s) => s.scriptId === "s3")!;
+    expect(third().header.y).toBeCloseTo(st.layout.scripts[1].header.y); // the case is real: the three share a row
+    // scrolled so that the row's header is just inside the bottom of the view, where a script that opens would drop out of it
+    (editor as unknown as { scrollTo: (v: number) => void }).scrollTo(third().band.y + third().band.h + 0.05 - (view(editor).bottom - st.scrollY)); // cast: scrolling is private
+    editor.update();
+    const rowAt = third().band.y;
+    expect(rowAt).toBeGreaterThanOrEqual(view(editor).top);
+    expect(third().band.y + third().band.h).toBeLessThanOrEqual(view(editor).bottom);
+    const button = third().button!;
+    const at = { x: button.x + button.w / 2, y: button.y + button.h / 2 - st.scrollY };
+    pointer(editor, "pointerdown", at);
+    pointer(editor, "pointerup", at);
+    expect(started.program().find((x) => x.id === "s3")!.collapsed).toBeUndefined(); // it opened
+    expect(third().band.y).toBeGreaterThan(rowAt); // and now has a row of its own, lower down
+    expect(third().band.y).toBeGreaterThanOrEqual(view(editor).top);
+    expect(third().band.y + third().band.h).toBeLessThanOrEqual(view(editor).bottom);
+  });
+
+  test("a script whose header stays in sight does not make the view move", () => {
+    started.editor.dispose();
+    started = setup(longThenRow());
+    started.editor.update();
+    const { editor } = started;
+    const { st } = inside(editor);
+    const second = () => st.layout.scripts.find((s) => s.scriptId === "s2")!;
+    // scrolled so that the row is some way down the view, with room below it for the script to move
+    (editor as unknown as { scrollTo: (v: number) => void }).scrollTo(second().band.y - 3); // cast: scrolling is private
+    editor.update();
+    const before = st.scrollY;
+    expect(before).toBeGreaterThan(5);
+    const button = second().button!;
+    const at = { x: button.x + button.w / 2, y: button.y + button.h / 2 - st.scrollY };
+    pointer(editor, "pointerdown", at);
+    pointer(editor, "pointerup", at);
+    expect(started.program().find((x) => x.id === "s2")!.collapsed).toBeUndefined(); // it opened
+    expect(st.scrollY).toBe(before);
+  });
+});
