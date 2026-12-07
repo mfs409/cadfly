@@ -222,7 +222,7 @@ function drawBlock(b: BlockLayout, out: string[], theme: Theme) {
 export function programToSvg(program: Program, o: SvgOptions): string {
   const scale = o.scale ?? 80;
   const c = o.theme.blocks;
-  const layout = layoutProgram(program, { x: 0, y: 0, width: o.width ?? WORK_WIDTH, measure: o.measure, mode: o.mode });
+  const layout = layoutProgram(BLOCKS, program, { x: 0, y: 0, width: o.width ?? WORK_WIDTH, measure: o.measure, mode: o.mode });
   const body: string[] = [];
   const bands = { [ScriptRole.Build]: c.scriptBuild, [ScriptRole.Named]: c.scriptNamed, [ScriptRole.Global]: c.scriptGlobal };
   for (const s of layout.scripts) {

@@ -652,7 +652,7 @@ export class Editor {
     // a view that is scrolled all the way up stays all the way up when the top of the workspace moves (a program that opens has a header line)
     const atTop = st.scrollY <= this.minScroll() + 1e-6;
     if (!same) {
-      st.layout = layoutProgram(shown, { x: work.x, y: work.y, width: work.width, measure: this.measure, mode: key.mode, metrics: metricsForTouch(key.target) });
+      st.layout = layoutProgram(host.blockSet, shown, { x: work.x, y: work.y, width: work.width, measure: this.measure, mode: key.mode, metrics: metricsForTouch(key.target) });
       this.layoutKey = key;
     }
     this.setScroll(atTop ? this.minScroll() : st.scrollY);

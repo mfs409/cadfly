@@ -48,7 +48,7 @@ function setup(program: Program): Setup {
   const st: EditorState = {
     scrollY: 0,
     gesture: NO_GESTURE,
-    layout: layoutProgram(program, { x: work.x, y: work.y, width: work.width, measure }),
+    layout: layoutProgram(BLOCKS, program, { x: work.x, y: work.y, width: work.width, measure }),
     lastProblem: undefined,
     selected: undefined,
   };

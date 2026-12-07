@@ -4,6 +4,7 @@ import type { Program } from "../src/cadfly/language/types";
 import { DEFAULT_METRICS, HitKind, PartKind, type Rect, ScriptHeaderKind, grownRects, hit, layoutProgram, metricsForTouch, nearestReaching } from "../src/cadfly/ui/layout";
 import { blk, box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * How far something to touch reaches when it is smaller than a finger: the rule
@@ -144,7 +145,7 @@ describe("growing small rectangles to a size", () => {
 
 describe("what a touch finds in the workspace when things are small", () => {
   const measure = (t: string) => t.length * 0.1;
-  const lay = (program: Program) => layoutProgram(program, { x: 1, y: 2, width: 8, measure });
+  const lay = (program: Program) => layoutProgram(BLOCKS, program, { x: 1, y: 2, width: 8, measure });
   const holder = oneScript([blk("h", "union", {}, [box("b")])]);
   const row = (l: ReturnType<typeof lay>) => l.blocks[0].rows[0];
 
@@ -182,7 +183,7 @@ describe("what a touch finds in the workspace when things are small", () => {
 
   test("a script's header buttons reach within the header", () => {
     const program = addScript(oneScript([box("b")]), "leg", "w");
-    const l = layoutProgram(program, { x: 1, y: 2, width: 8, measure, mode: { blocks: [], switches: true, scripts: true } });
+    const l = layoutProgram(BLOCKS, program, { x: 1, y: 2, width: 8, measure, mode: { blocks: [], switches: true, scripts: true } });
     const s = l.scripts.find((x) => x.kind === ScriptHeaderKind.Editable)!;
     if (s.kind !== ScriptHeaderKind.Editable) throw new Error("expected an editable header");
     const mid = s.remove.y + s.remove.h / 2;
@@ -228,7 +229,7 @@ describe("rows tall enough to touch", () => {
 
   test("a layout with taller rows has every row that tall, and a header of several rows is that many of them high", () => {
     const metrics = metricsForTouch(minAt(50));
-    const l = layoutProgram(wrapped, { x: 1, y: 2, width: 8, measure, metrics }).blocks[0];
+    const l = layoutProgram(BLOCKS, wrapped, { x: 1, y: 2, width: 8, measure, metrics }).blocks[0];
     expect(l.rows.length).toBeGreaterThan(1);
     for (const row of l.rows) expect(row.h).toBeCloseTo(metrics.rowH);
     expect(l.bounds.h).toBeGreaterThanOrEqual(l.rows.length * metrics.rowH - 1e-9);
@@ -236,7 +237,7 @@ describe("rows tall enough to touch", () => {
 
   test("on every row of a wrapped header, a field can be touched anywhere within the minimum's height of its middle", () => {
     const min = minAt(50);
-    const l = layoutProgram(wrapped, { x: 1, y: 2, width: 8, measure, metrics: metricsForTouch(min) });
+    const l = layoutProgram(BLOCKS, wrapped, { x: 1, y: 2, width: 8, measure, metrics: metricsForTouch(min) });
     const fields = l.blocks[0].parts.filter((p) => p.kind === PartKind.Field);
     const rowsWithFields = new Set(fields.map((f) => l.blocks[0].rows.findIndex((row) => f.rect.y >= row.y - 1e-9 && f.rect.y + f.rect.h <= row.y + row.h + 1e-9)));
     expect(rowsWithFields.size).toBeGreaterThan(1);
@@ -250,7 +251,7 @@ describe("rows tall enough to touch", () => {
 
   test("with the default rows, the same field is not reached that far, which is why the rows grow", () => {
     const min = minAt(50);
-    const l = layoutProgram(wrapped, { x: 1, y: 2, width: 8, measure });
+    const l = layoutProgram(BLOCKS, wrapped, { x: 1, y: 2, width: 8, measure });
     const reached = (f: Rect) => hit(l, f.x + f.w / 2, f.y + f.h / 2 - (min / 2 - 0.01), min)?.kind === HitKind.Field;
     const fields = l.blocks[0].parts.filter((p) => p.kind === PartKind.Field);
     expect(fields.some((f) => !reached(f.rect))).toBe(true);

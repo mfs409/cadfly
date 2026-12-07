@@ -301,7 +301,7 @@ describe("dropping, wrapping and taking out blocks in a list of points", () => {
 
   test("the drop points inside a repeat of points take points, repeats and sets, and not shapes", () => {
     const withRepeat = oneScript([slab(blk("p", "polygon", {}, [rep("r", "3", [pt("a", "0", "0")])]))]);
-    const layout = layoutProgram(withRepeat, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
+    const layout = layoutProgram(BLOCKS, withRepeat, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
     const holders = (kinds: string[]) => new Set(acceptingPoints(BLOCKS, layout, withRepeat, kinds.map((k, i) => blk(`k${i}`, k))).map((d) => ("parentId" in d ? d.parentId : d.scriptId)));
     expect(holders(["point"])).toEqual(new Set(["p", "r"]));
     expect(holders(["repeat"])).toContain("r");
@@ -323,7 +323,7 @@ describe("how blocks in a list of points are shown and described", () => {
   const measure = (t: string) => t.length * 0.1;
   const numbersIn = (section: Block) => {
     const program = oneScript([blk("sd", "solid", {}, [section])]);
-    return layoutProgram(program, { x: 1, y: 2, width: 8, measure }).blocks.filter((b) => b.block.kind === "vertex" && b.parts.some((p) => p.kind === PartKind.Number)).length;
+    return layoutProgram(BLOCKS, program, { x: 1, y: 2, width: 8, measure }).blocks.filter((b) => b.block.kind === "vertex" && b.parts.some((p) => p.kind === PartKind.Number)).length;
   };
 
   test("vertices are numbered by their place, until a repeat or if can make some of them", () => {
@@ -334,7 +334,7 @@ describe("how blocks in a list of points are shown and described", () => {
 
   test("a repeat in a list of points is drawn like a repeat anywhere: it holds its points", () => {
     const program = oneScript([slab(blk("p", "polygon", {}, [rep("r", "3", [pt("a", "0", "0")])]))]);
-    const layout = layoutProgram(program, { x: 1, y: 2, width: 8, measure });
+    const layout = layoutProgram(BLOCKS, program, { x: 1, y: 2, width: 8, measure });
     const [outer, repeat, inner] = ["p", "r", "a"].map((id) => layout.blocks.find((b) => b.block.id === id)!);
     expect(repeat.bounds.y).toBeGreaterThan(outer.bounds.y);
     expect(inner.bounds.x).toBeGreaterThan(repeat.bounds.x);
@@ -401,7 +401,7 @@ describe("whether blocks, and what is inside them, fit a place", () => {
 
   test("the drop points offered for a repeat follow what it holds", () => {
     const program = oneScript([slab(blk("p", "polygon", {}, [pt("a", "0", "0")])), blk("u", "union", {}, [blk("b9", "box", {})])]);
-    const layout = layoutProgram(program, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
+    const layout = layoutProgram(BLOCKS, program, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
     /** The holders that would take these blocks, by id, and the scripts. */
     const places = (carried: Block[]) => new Set(acceptingPoints(BLOCKS, layout, program, carried).map((d) => ("parentId" in d ? d.parentId : d.scriptId)));
     expect(places([ofPoints]).has("p")).toBe(true);

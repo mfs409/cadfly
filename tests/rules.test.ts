@@ -29,7 +29,7 @@ describe("a gesture or answer that has gone stale", () => {
 describe("where carried blocks would land", () => {
   const measure = (t: string) => t.length * 0.1;
   const program = (): Program => oneScript([box("a"), box("b")]);
-  const layout = (p: Program) => layoutProgram(p, { x: 1, y: 2, width: 8, measure });
+  const layout = (p: Program) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width: 8, measure });
   const builder = modeByName("Builder");
   const firstSteps = modeByName("First steps");
 

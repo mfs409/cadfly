@@ -111,10 +111,6 @@ const KNOWN_INSTALLED_SET_USERS = [
   "language/commands/entries/sketch.ts",
   "language/commands/helpers.ts",
   "language/run.ts",
-  "ui/editor/actions.ts",
-  "ui/editor/chip.ts",
-  "ui/editor/pointer.ts",
-  "ui/layout/layout.ts",
   "unsaved.ts",
 ];
 

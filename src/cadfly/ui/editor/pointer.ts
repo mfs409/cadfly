@@ -1,4 +1,3 @@
-import { commandById } from "../../language/commands";
 import { createBlock, dropBlocks as dropIntoProgram, insertBlocks, moveScriptTo, setScriptFold, takeBlock } from "../../language/edit";
 import { blocksWithin, findBlock } from "../../language/program";
 import type { Point, Program } from "../../language/types";
@@ -125,7 +124,7 @@ export class PointerHandlers {
     } else if (blockId) {
       // the sections of a solid and the ends of a loft are parts of it: they cannot be pulled out (a drag there scrolls instead)
       const kind = findBlock(program, blockId)?.block.kind;
-      if (kind !== undefined && commandById(kind)?.automatic) return;
+      if (kind !== undefined && this.host.blockSet.command(kind)?.automatic) return;
       const taken = takeBlock(program, blockId);
       if (!taken.blocks.length) return;
       // where the block was drawn, in screen coordinates

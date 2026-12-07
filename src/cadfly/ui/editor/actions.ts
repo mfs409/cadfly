@@ -1,4 +1,3 @@
-import { commandById } from "../../language/commands";
 import { BlockFlag, addScript, createBlock, insertBlocks, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, unfoldTo } from "../../language/edit";
 import { allBlocks, blocksWithin, findBlock, freshScriptName } from "../../language/program";
 import { type Hit, HitKind, PartKind, type Rect, ScriptHeaderKind } from "../layout";
@@ -111,7 +110,7 @@ export class Actions {
     const opened = unfoldTo(program, id);
     if (!sameValue(opened, program)) this.host.change(opened, { undoable: false });
     const block = this.st.layout.blocks.find((b) => b.block.id === id);
-    if (!block || !canSelect(block.block.kind)) return;
+    if (!block || !canSelect(this.host.blockSet, block.block.kind)) return;
     this.st.selected = id;
     this.ctx.reveal(block.bounds, PROBLEM_REVEAL);
     this.ctx.render();
@@ -143,14 +142,14 @@ export class Actions {
    */
   private appendBlock(kind: string) {
     const program = this.host.program();
-    const def = commandById(kind)!;
+    const def = this.host.blockSet.command(kind)!;
     const fresh = createBlock(this.host.blockSet, program, kind);
     if (!def.piece) {
       this.host.change(insertBlocks(program, { end: true }, [fresh]));
       return;
     }
     // the last block, anywhere, that can hold this piece
-    const holder = allBlocks(program).findLast((b) => commandById(b.kind)?.inner?.includes(kind));
+    const holder = allBlocks(program).findLast((b) => this.host.blockSet.command(b.kind)?.inner?.includes(kind));
     if (holder) {
       this.host.change(insertBlocks(program, { parentId: holder.id, index: holder.inner?.length ?? 0 }, [fresh]));
       return;
@@ -374,7 +373,7 @@ export class Actions {
       this.openField(h);
     } else if (h.kind === HitKind.Block) {
       const block = this.blockNow(h.blockId);
-      if (block && canSelect(block.kind)) {
+      if (block && canSelect(this.host.blockSet, block.kind)) {
         this.st.selected = h.blockId;
         this.ctx.render();
       }

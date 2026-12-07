@@ -20,7 +20,7 @@ const ofKinds = (kinds: string[]): Block[] => kinds.map((k, i) => blk(`k${i}`, k
 const holderOf = (a: DropPoint): string | null => ("parentId" in a ? a.parentId : null);
 
 const measure = (t: string) => t.length * 0.1;
-const lay = (blocks: Block[], width = 8) => layoutProgram(oneScript(blocks), { x: 1, y: 2, width, measure });
+const lay = (blocks: Block[], width = 8) => layoutProgram(BLOCKS, oneScript(blocks), { x: 1, y: 2, width, measure });
 
 const within = (inner: Rect, outer: Rect) =>
   inner.x >= outer.x - 1e-9 && inner.y >= outer.y - 1e-9 && inner.x + inner.w <= outer.x + outer.w + 1e-9 && inner.y + inner.h <= outer.y + outer.h + 1e-9;
@@ -434,7 +434,7 @@ describe("the outline of a block that holds others", () => {
 });
 
 describe("the layout of scripts", () => {
-  const lay = (p: Program, width = 8) => layoutProgram(p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  const lay = (p: Program, width = 8) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
 
   test("expanded scripts go one under another, in order, from the workspace corner", () => {
     const l = lay(three());
@@ -585,7 +585,7 @@ describe("the layout of scripts", () => {
 
 describe("asking again which drop points take some blocks (as a drag does at every movement)", () => {
   const measure = (t: string) => t.length * 0.1;
-  const lay = (p: Program) => layoutProgram(p, { x: 0, y: 0, width: 8, measure });
+  const lay = (p: Program) => layoutProgram(BLOCKS, p, { x: 0, y: 0, width: 8, measure });
 
   test("the answer is the same each time for the same program", () => {
     const p = three();
@@ -610,7 +610,7 @@ describe("asking again which drop points take some blocks (as a drag does at eve
 });
 
 describe("the flow of scripts: folded ones share a row while they fit", () => {
-  const lay = (p: Program, width = 8) => layoutProgram(p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  const lay = (p: Program, width = 8) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
   /** Scripts n1, n2, ... of one block each, with the ones at the numbered places folded */
   const named = (count: number, foldedAt: number[]): Program => {
     const program: Program = Array.from({ length: count }, (_, i) => ({ id: `s${i + 1}`, name: `n${i + 1}`, blocks: [box(`b${i + 1}`)] }));
@@ -686,7 +686,7 @@ describe("the flow of scripts: folded ones share a row while they fit", () => {
 });
 
 describe("the frame around a script", () => {
-  const lay = (p: Program, width = 8) => layoutProgram(p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  const lay = (p: Program, width = 8) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
   const pad = DEFAULT_METRICS.framePad;
   /** A script's own blocks: the ones its drop points say are at the top of it */
   const blocksOf = (l: ReturnType<typeof lay>, program: Program, scriptId: string) => {
@@ -792,7 +792,7 @@ describe("the frame around a script", () => {
 describe("the header of a named script, in a mode that has scripts", () => {
   const builder = modeByName("Builder");
   const firstSteps = modeByName("First steps");
-  const lay = (p: Program, mode?: ReturnType<typeof modeByName>) => layoutProgram(p, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1, mode });
+  const lay = (p: Program, mode?: ReturnType<typeof modeByName>) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1, mode });
   const mid = (r: { x: number; y: number; w: number; h: number }) => [r.x + r.w / 2, r.y + r.h / 2] as const;
   const withGlobal = (): Program => [{ id: "s1", blocks: [set("g")] }, ...three()];
   /** The layout of a script whose header is editable (it fails the test if it is not) */
@@ -898,7 +898,7 @@ describe("picking up one block", () => {
 
 describe("how far the layout reaches", () => {
   test("a script's header is above its first block, and the layout says how far up it goes", () => {
-    const l = layoutProgram(addScript(createEmptyProgram(), "f"), { x: 1, y: 2, width: 8, measure });
+    const l = layoutProgram(BLOCKS, addScript(createEmptyProgram(), "f"), { x: 1, y: 2, width: 8, measure });
     const highest = Math.min(...l.scripts.map((s) => s.header.y));
     expect(highest).toBeLessThan(2); // above y, where the first script's blocks start
     expect(l.top).toBeCloseTo(highest - DEFAULT_METRICS.framePad); // the frame reaches a little above the header

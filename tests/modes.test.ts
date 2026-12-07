@@ -126,7 +126,7 @@ describe("scripts in a mode", () => {
 
 describe("what a block shows", () => {
   const first = named("First steps");
-  const lay = (b: Block, mode?: ReturnType<typeof named>) => layoutProgram(oneScript([b]), { x: 1, y: 2, width: 8, measure, mode }).blocks[0];
+  const lay = (b: Block, mode?: ReturnType<typeof named>) => layoutProgram(BLOCKS, oneScript([b]), { x: 1, y: 2, width: 8, measure, mode }).blocks[0];
   const labels = (b: Block, mode?: ReturnType<typeof named>) => lay(b, mode).parts.filter((x) => x.kind === PartKind.Label).map((x) => x.text);
 
   test("a block that is offered shows every one of its fields, in every mode", () => {
@@ -157,7 +157,7 @@ describe("what a block shows", () => {
 
 describe("layout in a mode", () => {
   const box = blk("b1", "box", { w: "40", d: "30", h: "5" });
-  const lay = (blocks: Block[], mode?: ReturnType<typeof named>) => layoutProgram(oneScript(blocks), { x: 1, y: 2, width: 8, measure, mode }).blocks[0];
+  const lay = (blocks: Block[], mode?: ReturnType<typeof named>) => layoutProgram(BLOCKS, oneScript(blocks), { x: 1, y: 2, width: 8, measure, mode }).blocks[0];
 
   test("a block draws all its fields in every mode", () => {
     const labels = (mode?: ReturnType<typeof named>) => lay([box], mode).parts.filter((x) => x.kind === PartKind.Label).map((x) => x.text);

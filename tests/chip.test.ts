@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { ChipAction, canSelect, chipActionAt, chipButtons, chipObstacles } from "../src/cadfly/ui/editor/chip";
 import { type BlockLayout, PartKind } from "../src/cadfly/ui/layout";
 import { TEST_FRAME } from "./helpers/frame";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The bar of buttons over a tapped block: which buttons it has, where they go,
@@ -92,7 +93,7 @@ describe("the bar over a block", () => {
   });
 
   test("a block that is a part of another cannot be selected, and an ordinary one can", () => {
-    expect(canSelect("box")).toBe(true);
-    expect(canSelect("faces")).toBe(false);
+    expect(canSelect(BLOCKS, "box")).toBe(true);
+    expect(canSelect(BLOCKS, "faces")).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { commandById } from "../../language/commands";
+import type { BlockSet } from "../../language/commands";
 import { type BlockLayout, PartKind, type ProgramLayout, type Rect, rectContains } from "../layout";
 import type { Point } from "../../language/types";
 import type { Frame } from "./geometry";
@@ -40,9 +40,10 @@ const GAP = 0.06;
  * Can a tap on this block select it? Not for a part of another block, such as
  * the sections of a solid, which cannot be taken out.
  *
+ * @param blockSet The block kinds.
  * @param kind The block's kind.
  */
-export const canSelect = (kind: string) => !commandById(kind)?.automatic;
+export const canSelect = (blockSet: BlockSet, kind: string) => !blockSet.command(kind)?.automatic;
 
 /**
  * The parts of the layout that the bar should keep off if it can: the other

@@ -27,6 +27,7 @@ import { HitKind, layoutProgram, scriptSlots } from "../src/cadfly/ui/layout";
 import type { Program } from "../src/cadfly/language/types";
 import { box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
+import { BLOCKS } from "../src/cadfly/language/commands";
 
 /**
  * The states of a finger or the mouse on the editor (pressing, carrying, moving
@@ -43,7 +44,7 @@ const onBlock: Touched = { kind: TouchKind.Work, hit: { kind: HitKind.Block, blo
 const drag = (): Drag => ({ blocks: [box("b")], startedFrom: program, programWithout: taken, grabOffset: { dx: -0.6, dy: -0.28 }, pointer: { x: 4, y: 3 } });
 /** Three scripts of a block each, and their layout. */
 const three = (): Program => ["s1", "s2", "s3"].map((id, i) => ({ id, name: i === 0 ? "build" : id, blocks: [box(`${id}b`)] }));
-const threeLayout = () => layoutProgram(three(), { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
+const threeLayout = () => layoutProgram(BLOCKS, three(), { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
 /** A move of the first script, as it is just after it was grabbed. */
 const move = (): Move => ({ scriptId: "s1", startedFrom: program, pointer: { x: 5, y: 4 } });
 /** A new press on the block. */

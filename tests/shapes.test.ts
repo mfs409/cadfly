@@ -237,7 +237,7 @@ describe("combining shapes", () => {
   });
 
   test("a subtract and an intersect have the power switch, in the modes that have switches, and the file and the assistant take the flag", () => {
-    const layout = (kind: string, mode?: ReturnType<typeof named>) => layoutProgram(oneScript([blk("b1", kind, {}, [blk("b2", "box"), blk("b3", "box")])]), { x: 1, y: 2, width: 8, measure, mode });
+    const layout = (kind: string, mode?: ReturnType<typeof named>) => layoutProgram(BLOCKS, oneScript([blk("b1", kind, {}, [blk("b2", "box"), blk("b3", "box")])]), { x: 1, y: 2, width: 8, measure, mode });
     for (const kind of ["subtract", "intersect"]) {
       expect(layout(kind).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(true);
       expect(layout(kind, named("First steps")).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(false);
@@ -382,7 +382,7 @@ describe("a cone is a cylinder with a smaller top", () => {
   });
   test("it is a field of the block in every mode that offers one, First steps too", () => {
     for (const mode of ["First steps", "Starter"]) {
-      const labels = layoutProgram(oneScript([blk("b1", "cylinder")]), { x: 1, y: 2, width: 8, measure, mode: named(mode) }).blocks[0].parts.filter((p) => p.kind === PartKind.Label).map((p) => p.text);
+      const labels = layoutProgram(BLOCKS, oneScript([blk("b1", "cylinder")]), { x: 1, y: 2, width: 8, measure, mode: named(mode) }).blocks[0].parts.filter((p) => p.kind === PartKind.Label).map((p) => p.text);
       expect(labels, mode).toContain("top radius");
     }
   });
@@ -390,7 +390,7 @@ describe("a cone is a cylinder with a smaller top", () => {
 
 describe("measure: a ? that shows what it found, and no switches", () => {
   const prog = (): Program => oneScript([blk("b1", "measure", { name: "top" }, [blk("b2", "box", { w: "40", d: "20", h: "5" })]), blk("b3", "box", { w: "top_w", d: "top_d", h: "top_h" })]);
-  const lay = (p: Program) => layoutProgram(p, { x: 1, y: 2, width: 8, measure });
+  const lay = (p: Program) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width: 8, measure });
 
   test("its header ends with a ?, and it has no eye or power switch", () => {
     const parts = lay(prog()).blocks[0].parts;
@@ -452,24 +452,24 @@ describe("transform: one block that scales, turns and moves a group", () => {
   });
 
   test("the power switch is part of its header, and tapping it is a hit; disabled it leaves the shapes as they were", () => {
-    const l = layoutProgram(oneScript([blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })])]), { x: 1, y: 2, width: 8, measure });
+    const l = layoutProgram(BLOCKS, oneScript([blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })])]), { x: 1, y: 2, width: 8, measure });
     const power = l.blocks[0].parts.find((p) => p.kind === PartKind.Power)!;
     expect(power.text).toBe("on");
     expect(hit(l, power.rect.x + power.rect.w / 2, power.rect.y + power.rect.h / 2)).toMatchObject({ kind: HitKind.Power, blockId: "b1" });
     expect(l.blocks[0].parts.at(-1)!.kind).toBe("eye"); // the eye comes last, after the power switch
-    const off = layoutProgram(oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }]), { x: 1, y: 2, width: 8, measure });
+    const off = layoutProgram(BLOCKS, oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }]), { x: 1, y: 2, width: 8, measure });
     expect(off.blocks[0].parts.find((p) => p.kind === PartKind.Power)!.text).toBe("off");
     expect(runProgram(k, oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }])).combined!.bounds().min[0]).toBeCloseTo(-5, 3);
   });
 
   test("a block that is not a modifier has no power switch; the eye alone", () => {
-    const l = layoutProgram(oneScript([blk("b1", "box")]), { x: 1, y: 2, width: 8, measure });
+    const l = layoutProgram(BLOCKS, oneScript([blk("b1", "box")]), { x: 1, y: 2, width: 8, measure });
     expect(l.blocks[0].parts.some((p) => p.kind === PartKind.Power)).toBe(false);
   });
 
   test("a disabled or hidden block always shows its switch, whatever the mode, so it can be turned back on", () => {
     const first = named("First steps");
-    const mk = (extra: Partial<Block>) => layoutProgram(oneScript([{ ...blk("b1", "transform", {}, [blk("b2", "box")]), ...extra }]), { x: 1, y: 2, width: 8, measure, mode: first }).blocks[0].parts.map((p) => p.kind);
+    const mk = (extra: Partial<Block>) => layoutProgram(BLOCKS, oneScript([{ ...blk("b1", "transform", {}, [blk("b2", "box")]), ...extra }]), { x: 1, y: 2, width: 8, measure, mode: first }).blocks[0].parts.map((p) => p.kind);
     expect(mk({})).not.toContain(PartKind.Power); // First steps has no switches
     expect(mk({ disabled: true })).toContain(PartKind.Power);
     expect(mk({ hidden: true })).toContain(PartKind.Eye);

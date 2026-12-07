@@ -185,7 +185,7 @@ describe("the solid block: a hull of its vertices, or a polyhedron when it has f
     const r = runProgram(k, oneScript([block]));
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeGreaterThan(0);
-    const l = layoutProgram(oneScript([block]), { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
+    const l = layoutProgram(BLOCKS, oneScript([block]), { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
     const numbers = l.blocks.filter((b) => b.block.kind === "vertex").map((b) => b.parts.find((p) => p.kind === PartKind.Number)!.text);
     expect(numbers).toEqual(["1", "2", "3", "4", "5"]);
     // the sections are not offered in the palette: they come with the solid
@@ -246,7 +246,7 @@ describe("faces are taken in the order given, and a mistake points at the face",
 describe("labels on the blocks", () => {
   test("vertices are numbered 1, 2, 3 and faces f1, f2, f3, in their blocks, and the toggle on each section says show labels", () => {
     const p = applyOps([], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex\n    vertex\n    vertex\n  faces\n    face \"1 2 3\"\n    face \"1 2 4\"\n    face \"2 3 4\"\n    face \"1 3 4\"" }]).program;
-    const l = layoutProgram(p, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
+    const l = layoutProgram(BLOCKS, p, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
     const badges = (kind: string) => l.blocks.filter((b) => b.block.kind === kind).map((b) => b.parts.find((x) => x.kind === PartKind.Number)!.text);
     expect(badges("vertex")).toEqual(["1", "2", "3", "4"]);
     expect(badges("face")).toEqual(["f1", "f2", "f3", "f4"]);
@@ -296,7 +296,7 @@ describe("the hull button: an empty faces section can be filled with what the hu
     const run0 = runProgram(k, oneScript([p]));
     const facesId = p.inner![1].id;
     expect(run0.hullFaces[facesId]).toHaveLength(5);
-    const lay = (prog: Parameters<typeof runProgram>[1]) => layoutProgram(prog, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
+    const lay = (prog: Parameters<typeof runProgram>[1]) => layoutProgram(BLOCKS, prog, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
     const facesBlock = (prog: Parameters<typeof runProgram>[1]) => lay(prog).blocks.find((b) => b.block.kind === "faces")!;
     const button = facesBlock(oneScript([p])).parts.find((x) => x.kind === PartKind.Button)!;
     expect(button.text).toBe("hull");

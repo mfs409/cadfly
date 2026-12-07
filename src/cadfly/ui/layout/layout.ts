@@ -1,4 +1,4 @@
-import { POINT_LIST_FLOW, commandById } from "../../language/commands";
+import { type BlockSet, POINT_LIST_FLOW } from "../../language/commands";
 import type { ListPoint } from "../../language/program";
 import type { Block, Program, Script } from "../../language/types";
 import { flowGroups, headerGroups } from "./header";
@@ -14,6 +14,8 @@ import { DEFAULT_METRICS, PartKind } from "./types";
 
 /** What laying out a program carries along: the options and sizes, and the result being built */
 interface Context {
+  /** The block kinds. */
+  blockSet: BlockSet;
   /** What the caller asked for. */
   opts: LayoutOptions;
   /** The sizes to lay out with. */
@@ -51,7 +53,7 @@ function layoutList(ctx: Context, blocks: Block[], parentId: string | null, scri
   // where a repeat or if makes some of the points, a block's place in the list is not its number
   const numbered = numbering && !blocks.some((k) => k.kind === "repeat" || k.kind === "if");
   blocks.forEach((b, i) => {
-    const ordinal = numbered && commandById(b.kind)?.numbered !== undefined ? blocks.slice(0, i + 1).filter((k) => k.kind === b.kind).length : 0;
+    const ordinal = numbered && ctx.blockSet.command(b.kind)?.numbered !== undefined ? blocks.slice(0, i + 1).filter((k) => k.kind === b.kind).length : 0;
     const placed = layoutBlock(ctx, b, scriptId, x, y, width, i === baseAt, ordinal);
     y = placed.bottom;
     right = Math.max(right, placed.right);
@@ -76,7 +78,7 @@ function layoutList(ctx: Context, blocks: Block[], parentId: string | null, scri
  */
 function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y: number, width: number, isBase: boolean, ordinal: number) {
   const { opts, m, out } = ctx;
-  const def = commandById(block.kind);
+  const def = ctx.blockSet.command(block.kind);
   if (!def) throw new Error(`no such command: ${block.kind}`);
 
   const { groups, folded, captionParam, captionText } = headerGroups(block, def, opts, m, width, isBase, ordinal);
@@ -98,7 +100,7 @@ function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y:
     // be dropped in
   } else if (def.inner) {
     const kids = block.inner ?? [];
-    const baseAt = def.baseFirst ? kids.findIndex((k) => commandById(k.kind)?.make) : -1;
+    const baseAt = def.baseFirst ? kids.findIndex((k) => ctx.blockSet.command(k.kind)?.make) : -1;
     const inner = layoutList(ctx, kids, block.id, scriptId, x + m.indent, headerBottom, width - m.indent, baseAt, !POINT_LIST_FLOW.includes(block.kind));
     const innerEnd = kids.length ? inner.bottom : headerBottom + m.emptyH;
     // as wide as the header, or as the widest thing inside, or as an empty
@@ -168,13 +170,14 @@ function flowRows(items: FlowItem[], room: number, gap: number): FlowItem[][] {
  * header is above its script's first block, so the layout reaches above y:
  * `top` says how far. A script's own `at` plays no part.
  *
+ * @param blockSet The block kinds.
  * @param program The scripts to lay out.
  * @param opts Where, how wide, and how to measure text.
  */
-export function layoutProgram(program: Program, opts: LayoutOptions): ProgramLayout {
+export function layoutProgram(blockSet: BlockSet, program: Program, opts: LayoutOptions): ProgramLayout {
   const m = opts.metrics ?? DEFAULT_METRICS;
   const out: ProgramLayout = { blocks: [], scripts: [], dropPoints: [], top: opts.y, bottom: opts.y };
-  const ctx: Context = { opts, m, out };
+  const ctx: Context = { blockSet, opts, m, out };
 
   const several = program.length > 1;
   const items = program.map((script): FlowItem => {

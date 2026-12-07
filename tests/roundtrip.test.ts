@@ -190,7 +190,7 @@ describe("after the assistant's operations", () => {
  */
 describe("where a repeat may be dropped depends on what it holds", () => {
   /** The layout of a program, as the editor draws it, to ask for its drop points. */
-  const layoutOf = (program: Program) => layoutProgram(program, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
+  const layoutOf = (program: Program) => layoutProgram(BLOCKS, program, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1 });
 
   test("a repeat of points carried out of its outline is not offered a place in a script, and still is one in the outline", () => {
     const program = structuredClone(exampleById("gear")!.program) as Program;

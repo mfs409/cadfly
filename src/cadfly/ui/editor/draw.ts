@@ -274,7 +274,7 @@ export function draw(ctx: EditorContext) {
 
   // the carried blocks, laid out where the pointer holds them
   const carried =
-    g.kind === GestureKind.Carrying ? layoutProgram(carriedProgram(g.drag.blocks), { x: g.drag.pointer.x + g.drag.grabOffset.dx, y: g.drag.pointer.y + g.drag.grabOffset.dy, width: workArea(frame).width, measure: ctx.measure, mode, metrics: metricsForTouch(ctx.minTarget()) }) : undefined;
+    g.kind === GestureKind.Carrying ? layoutProgram(ctx.host.blockSet, carriedProgram(g.drag.blocks), { x: g.drag.pointer.x + g.drag.grabOffset.dx, y: g.drag.pointer.y + g.drag.grabOffset.dy, width: workArea(frame).width, measure: ctx.measure, mode, metrics: metricsForTouch(ctx.minTarget()) }) : undefined;
 
   // where the carried blocks would land
   if (g.kind === GestureKind.Carrying) {
