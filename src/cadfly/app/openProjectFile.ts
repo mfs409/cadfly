@@ -1,6 +1,6 @@
 import { BLOCKS } from "../language/commands";
 import { PROJECT_EXTENSION, isProjectFileName, parseProject } from "../language/format";
-import type { StlFiles } from "../language/files";
+import type { StlFiles } from "../cad/files";
 import type { Program } from "../language/types";
 
 /**

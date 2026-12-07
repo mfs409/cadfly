@@ -2,7 +2,7 @@ import { RESERVED } from "./expr";
 import { type BlockSet, canDisable, canHide } from "./commands";
 import { VARIABLE_NAME, inputNames } from "./names";
 import { accepts, acceptsInScript, allBlocks, pointListOf } from "./program";
-import { type StlFiles, validateStlFiles } from "./files";
+import { type StlFiles, validateStlFiles } from "../cad/files";
 import { BUILD, type Block, type Program, type Script } from "./types";
 
 /**

@@ -1,4 +1,4 @@
-import { type StlFiles, sameFiles } from "./language/files";
+import { type StlFiles, sameFiles } from "./cad/files";
 import type { BlockSet } from "./language/commands";
 import { serializeProject } from "./language/format";
 import { isBlank } from "./language/program";

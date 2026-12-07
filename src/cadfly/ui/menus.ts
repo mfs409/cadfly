@@ -2,7 +2,7 @@ import { exampleSection, exampleTab } from "../examples";
 import type { Example } from "../examples/types";
 import { BLOCKS } from "../language/commands";
 import { addProgram } from "../language/edit";
-import type { StlFiles } from "../language/files";
+import type { StlFiles } from "../cad/files";
 import type { Program } from "../language/types";
 import { type ModeSpec, type UiMode, allowsScripts, hiddenKindsUsed } from "../language/modes";
 

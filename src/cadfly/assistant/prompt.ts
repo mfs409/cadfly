@@ -1,7 +1,7 @@
 import { type BlockSet, type CommandDef, FLAT_SHAPES, POINT_HOLDERS, SHAPES } from "../language/commands";
 import { type ModeSpec, allowsScripts, offers } from "../language/modes";
 import { allBlocks, findBuildIndex, isBlank } from "../language/program";
-import type { StlFileInfo } from "../language/files";
+import type { StlFileInfo } from "../cad/files";
 import type { Block, Problem, Program } from "../language/types";
 import type { ChatMessage } from "./backend";
 import { WORKED_EXAMPLES } from "./workedExamples";

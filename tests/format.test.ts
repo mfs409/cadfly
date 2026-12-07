@@ -7,7 +7,7 @@ import { runProgram, type RunResult } from "../src/cadfly/language/run";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { toBase64, writeStl } from "../src/cadfly/geometry/stl";
-import { addStlFile, validateStlFiles } from "../src/cadfly/language/files";
+import { addStlFile, validateStlFiles } from "../src/cadfly/cad/files";
 import { blk, box, set, three } from "./helpers/blocks";
 import { BLOCKS } from "../src/cadfly/language/commands";
 

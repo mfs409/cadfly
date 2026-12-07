@@ -1,6 +1,6 @@
 import type { Checker } from "../../assistant/assistant";
 import type { BlockSet } from "../../language/commands";
-import type { StlFiles } from "../../language/files";
+import type { StlFiles } from "../../cad/files";
 import type { Problem, Program } from "../../language/types";
 import type { LocalModel } from "../../llm";
 import type { ModeSpec } from "../../language/modes";

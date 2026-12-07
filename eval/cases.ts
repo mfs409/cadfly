@@ -4,7 +4,7 @@ import type { Vec3 } from "../src/cadfly/geometry/kernel";
 import type { RunResult } from "../src/cadfly/language/run";
 import { allBlocks, isBlank } from "../src/cadfly/language/program";
 import type { Program } from "../src/cadfly/language/types";
-import { type StlFiles, addStlFile } from "../src/cadfly/language/files";
+import { type StlFiles, addStlFile } from "../src/cadfly/cad/files";
 import { writeStl } from "../src/cadfly/geometry/stl";
 import { BLOCKS } from "../src/cadfly/language/commands";
 

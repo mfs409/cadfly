@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { FileMenu } from "../src/cadfly/app/fileMenu";
-import { type StlFiles, addStlFile } from "../src/cadfly/language/files";
+import { type StlFiles, addStlFile } from "../src/cadfly/cad/files";
 
 /*
  * The menu of the project's STL files as plain data, with real STL files:

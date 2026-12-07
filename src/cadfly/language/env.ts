@@ -1,7 +1,7 @@
 import { ExprError, RESERVED, ValueKind, evaluateExpr } from "./expr";
 import { VARIABLE_NAME } from "./names";
 import type { Kernel, Solid, Vec3 } from "../geometry/kernel";
-import type { StlFiles } from "./files";
+import type { StlFiles } from "../cad/files";
 import type { Block, Param, Problem, Script, Shape } from "./types";
 
 /**

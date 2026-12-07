@@ -1,4 +1,4 @@
-import type { StlFiles } from "./language/files";
+import type { StlFiles } from "./cad/files";
 import type { Program } from "./language/types";
 
 /**

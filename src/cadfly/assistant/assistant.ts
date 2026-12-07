@@ -1,5 +1,5 @@
 import type { Kernel } from "../geometry/kernel";
-import { type StlFiles, summarizeStlFiles } from "../language/files";
+import { type StlFiles, summarizeStlFiles } from "../cad/files";
 import type { Problem, Program } from "../language/types";
 import { runProgram } from "../language/run";
 import type { ChatBackend, ChatMessage } from "./backend";

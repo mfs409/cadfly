@@ -4,7 +4,7 @@ import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
 import { RESERVED } from "./expr";
 import { MAX_BUILT_BLOCKS, commandById, meaningOf } from "./commands";
 import { allBlocks } from "./program";
-import type { StlFiles } from "./files";
+import type { StlFiles } from "../cad/files";
 import { BUILD, type Block, type Problem, type Program, type Shape, isFlat } from "./types";
 
 /**

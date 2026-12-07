@@ -4,7 +4,7 @@ import { keepOnlyMeshesNamed } from "../geometry/stl";
 import { History, type ProjectState, copyForHistory, replacingFileData, sameFileNames } from "../history";
 import { BLOCKS } from "../language/commands";
 import { carryViewState } from "../language/edit";
-import type { StlFiles } from "../language/files";
+import type { StlFiles } from "../cad/files";
 import { parseProject, serializeProject } from "../language/format";
 import { createEmptyProgram, isBlank } from "../language/program";
 import type { Program } from "../language/types";

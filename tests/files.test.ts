@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Kernel, MeshData } from "../src/cadfly/geometry/kernel";
 import { writeStl } from "../src/cadfly/geometry/stl";
 import { sharedKernel } from "./helpers/kernel";
-import { MAX_STL_FILE_BYTES, MAX_STL_TOTAL_BYTES, addStlFile, bytesOf, removeFile, summarizeStlFiles, toSafeStlName } from "../src/cadfly/language/files";
+import { MAX_STL_FILE_BYTES, MAX_STL_TOTAL_BYTES, addStlFile, bytesOf, removeFile, summarizeStlFiles, toSafeStlName } from "../src/cadfly/cad/files";
 import { runProgram } from "../src/cadfly/language/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";

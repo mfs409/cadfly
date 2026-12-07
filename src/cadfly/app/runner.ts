@@ -1,5 +1,5 @@
 import { type RunnerEngine, RunPurpose, RunStopped, StopReason, createFontRequester, stoppedProblem } from "../engine";
-import type { StlFiles } from "../language/files";
+import type { StlFiles } from "../cad/files";
 import type { Problem, Program } from "../language/types";
 import type { RunSnapshot } from "../snapshot";
 import { RunEffect, type RunEvent, type RunState, RUN_DELAY, SLOW_AFTER, initialRunState, newerWaiting, stepRun } from "./runMachine";
