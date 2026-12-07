@@ -24,9 +24,6 @@ const MAX_DEPTH = 12;
 /** The most characters a field may hold */
 const MAX_TEXT = 200;
 
-/** How far from the workspace corner a script may be put, in meters */
-const MAX_AT = 10_000;
-
 /**
  * Throw an Error, naming the block, unless `block` is valid.
  *
@@ -98,7 +95,8 @@ function check(block: unknown, parent: string | null, list: string | null, depth
  * can be run
  * - It must be a list of scripts
  * - Each script has an id (a short piece of text), used by no other script
- * - Each script must have a valid place and fold
+ * - Each script's fold, if it has one, is true or false (a place that an older
+ *   version saved is not looked at, and is dropped when a file is read)
  * - A script with no name (a global script) has one or more blocks, all `set`,
  *   and no inputs
  * - A named script has a name made like a variable name, used by no other
@@ -113,7 +111,7 @@ export function validateProgram(program: unknown): asserts program is Program {
   const scriptIds = new Set<string>();
   program.forEach((entry: unknown, i) => {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) throw new Error(`script ${i + 1} must be an object`);
-    const { id, name, inputs, at: place, collapsed, blocks } = entry as Record<string, unknown>;
+    const { id, name, inputs, collapsed, blocks } = entry as Record<string, unknown>;
     const at = typeof name === "string" ? `script "${name}"` : `script ${i + 1}`;
     if (typeof id !== "string" || !id || id.length > MAX_TEXT) throw new Error(`${at}: a script needs an id`);
     if (scriptIds.has(id)) throw new Error(`${at}: the id "${id}" is used by another script`);
@@ -135,12 +133,6 @@ export function validateProgram(program: unknown): asserts program is Program {
     }
     if (!Array.isArray(blocks) || (name === undefined && !blocks.length)) throw new Error(`${at}: blocks must be a list${name === undefined ? " with at least one block" : ""}`);
     if (collapsed !== undefined && typeof collapsed !== "boolean") throw new Error(`${at}: collapsed must be true or false`);
-    if (place !== undefined) {
-      const pos = place as Record<string, unknown>;
-      /** Is this a finite number no bigger than the limit? */
-      const ok = (v: unknown) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_AT;
-      if (typeof pos !== "object" || pos === null || !ok(pos.x) || !ok(pos.y)) throw new Error(`${at}: at must be an x and a y, numbers no bigger than ${MAX_AT}`);
-    }
     for (const block of blocks) check(block, null, null, 0, seen);
     // every block is valid now, so each kind is known: say where it may not be
     const valid = { id, name, blocks } as Script;
@@ -180,13 +172,15 @@ export interface Project {
 
 /**
  * A project as file text: JSON, indented. The files are left out when there are
- * none.
+ * none, and so is a script's place, which nothing uses now that the editor
+ * places the scripts itself.
  *
  * @param program The scripts.
  * @param files The STL files the program uses (default: none).
  */
 export function serializeProject(program: Program, files: StlFiles = {}): string {
-  return JSON.stringify({ blocks: VERSION, program, ...(Object.keys(files).length ? { files } : {}) }, null, 2);
+  const scripts = program.map(({ at: _at, ...script }) => script);
+  return JSON.stringify({ blocks: VERSION, program: scripts, ...(Object.keys(files).length ? { files } : {}) }, null, 2);
 }
 
 /**
@@ -217,10 +211,11 @@ export function parseProject(text: string): Project {
   }
   validateProgram(program);
   validateStlFiles(files);
-  // `expanded` and `at` are no longer things a block has (a script has `at`); a file that still carries them on a block is loaded without them
+  // `expanded` and `at` are no longer things a block has, and `at` is no longer a thing a script has (the editor places the scripts); a file that still carries them is loaded without them
   for (const block of allBlocks(program)) {
     delete (block as { expanded?: unknown }).expanded;
     delete (block as { at?: unknown }).at;
   }
+  for (const script of program) delete (script as { at?: unknown }).at;
   return { program, files };
 }

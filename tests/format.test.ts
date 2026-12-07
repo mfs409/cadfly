@@ -34,10 +34,22 @@ const names = (r: RunResult) => r.shapes.map((s) => s.name);
 const boxStl = (w: number, d: number, h: number) => writeStl(k.box(w, d, h).mesh());
 
 describe("the file", () => {
-  test("places, folds, names and inputs are saved and read back", () => {
+  test("folds, names and inputs are saved and read back", () => {
     const p = setScriptFold(three(), "s3", true);
-    expect(parseProject(serializeProject(p)).program).toEqual(p);
-    expect(JSON.parse(serializeProject(p)).program[2]).toMatchObject({ name: "c", inputs: "w", at: { x: 6, y: 0 }, collapsed: true });
+    const noPlaces = p.map(({ at: _at, ...script }) => script);
+    expect(parseProject(serializeProject(p)).program).toEqual(noPlaces);
+    expect(JSON.parse(serializeProject(p)).program[2]).toMatchObject({ name: "c", inputs: "w", collapsed: true });
+  });
+
+  test("a script's place is not written, and one that an older version saved is dropped when the file is read", () => {
+    expect(three().some((s) => s.at)).toBe(true); // the case is real: these scripts have places
+    expect(serializeProject(three())).not.toContain('"at"');
+    const old = JSON.parse(serializeProject(three()));
+    old.program[1].at = { x: 3.3, y: 14.39 };
+    old.program[2].at = { x: "far", y: null }; // it is not looked at, so it need not even make sense
+    const loaded = parseProject(JSON.stringify(old));
+    expect(loaded.program.some((s) => "at" in s)).toBe(false);
+    expect(serializeProject(loaded.program)).not.toContain('"at"');
   });
 
   test("a place left on a block by an older version is dropped when the file is read, and not written back", () => {
@@ -61,16 +73,10 @@ describe("the file", () => {
     expect(() => parseProject(JSON.stringify(wrong))).not.toThrow(/older version/);
   });
 
-  test("a place has to be numbers of sensible size", () => {
-    const fails = (script: unknown, m: RegExp) => expect(() => validateProgram([script])).toThrow(m);
+  test("a place is not checked, since it is not used", () => {
     const blocks = [box("a")];
     const build = { id: "s1", name: "build" };
-    fails({ ...build, at: { x: "1", y: 2 }, blocks }, /at must be an x and a y/);
-    fails({ ...build, at: { x: 1 }, blocks }, /at must be an x and a y/);
-    fails({ ...build, at: { x: 1, y: 1e9 }, blocks }, /no bigger than/);
-    fails({ ...build, at: { x: NaN, y: 1 }, blocks }, /at must be/);
-    fails({ ...build, at: null, blocks }, /at must be/);
-    expect(() => validateProgram([{ ...build, at: { x: 1, y: 2 }, collapsed: true, blocks }])).not.toThrow();
+    for (const at of [{ x: 1, y: 2 }, { x: "1" }, null, 7]) expect(() => validateProgram([{ ...build, at, collapsed: true, blocks }])).not.toThrow();
   });
 
   test("a script has to be an object with a list of blocks, and a fold that is true or false", () => {
