@@ -172,15 +172,13 @@ export interface Project {
 
 /**
  * A project as file text: JSON, indented. The files are left out when there are
- * none, and so is a script's place, which nothing uses now that the editor
- * places the scripts itself.
+ * none.
  *
  * @param program The scripts.
  * @param files The STL files the program uses (default: none).
  */
 export function serializeProject(program: Program, files: StlFiles = {}): string {
-  const scripts = program.map(({ at: _at, ...script }) => script);
-  return JSON.stringify({ blocks: VERSION, program: scripts, ...(Object.keys(files).length ? { files } : {}) }, null, 2);
+  return JSON.stringify({ blocks: VERSION, program, ...(Object.keys(files).length ? { files } : {}) }, null, 2);
 }
 
 /**

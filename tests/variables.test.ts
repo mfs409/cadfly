@@ -117,10 +117,10 @@ describe("scripts: use", () => {
     expect(runWith([use], leg()).problem).toBeUndefined();
   });
 
-  test("where scripts are in the list, and where they are drawn, changes nothing", () => {
+  test("where scripts are in the list changes nothing", () => {
     const use = () => b("use", { name: "leg", values: "3, 3" });
-    const a = runProgram(k, [{ id: "s1", name: "build", blocks: [use()] }, { ...leg(), at: { x: 9, y: 9 } }]);
-    const c = runProgram(k, [{ ...leg(), at: { x: 0, y: 0 } }, { id: "s1", name: "build", at: { x: 50, y: 50 }, blocks: [use()] }]);
+    const a = runProgram(k, [{ id: "s1", name: "build", blocks: [use()] }, leg()]);
+    const c = runProgram(k, [leg(), { id: "s1", name: "build", blocks: [use()] }]);
     expect(vol(a)).toBeCloseTo(vol(c));
   });
 
@@ -337,7 +337,6 @@ describe("scripts", () => {
     const p = oneScript([box("a"), box("b"), box("c")]);
     expect(p).toHaveLength(1);
     expect(p[0]).toMatchObject({ name: "build" });
-    expect(p[0].at).toBeUndefined();
     expect(topBlocks(p).map((b) => b.id)).toEqual(["a", "b", "c"]);
   });
 
@@ -347,11 +346,7 @@ describe("scripts", () => {
     expect(r.shapes.map((s) => s.id)).toEqual(["a1", "a2"]);
   });
 
-  test("where scripts are drawn, and where they are in the list, does not change what is built", () => {
-    const moved = three();
-    moved[1].at = { x: 0, y: -1 };
-    moved[0].at = { x: 30, y: 30 };
-    expect(runProgram(k, moved).shapes.map((s) => s.id)).toEqual(["a1", "a2"]);
+  test("where scripts are in the list does not change what is built", () => {
     expect(runProgram(k, [...three()].reverse()).shapes.map((s) => s.id)).toEqual(["a1", "a2"]);
   });
 

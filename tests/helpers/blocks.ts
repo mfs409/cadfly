@@ -29,6 +29,6 @@ export const columns = (p: Program) => p.map((s) => ids(s.blocks));
  */
 export const three = (): Program => [
   { id: "s1", name: "build", blocks: [box("a1"), box("a2")] },
-  { id: "s2", name: "b", at: { x: 0, y: 5 }, blocks: [box("b1")] },
-  { id: "s3", name: "c", inputs: "w", at: { x: 6, y: 0 }, blocks: [box("c1"), box("c2")] },
+  { id: "s2", name: "b", blocks: [box("b1")] },
+  { id: "s3", name: "c", inputs: "w", blocks: [box("c1"), box("c2")] },
 ];

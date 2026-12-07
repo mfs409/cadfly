@@ -6,14 +6,14 @@ import type { Block, Program } from "./language/types";
 
 /**
  * Telling whether the project has changed since it was saved. A change is a
- * change to the blocks or to the files. How the blocks are shown is not: where a
- * script is, and whether a script or a block is folded, do not count, since
+ * change to the blocks or to the files. How the blocks are shown is not: whether
+ * a script or a block is folded does not count, since
  * looking at the project differently is not changing it.
  */
 
 /**
- * The program as text, without how it is shown: no script places or folds, no
- * block folds, and none of the fields that are only for looking (the ones that
+ * The program as text, without how it is shown: no script folds, no block
+ * folds, and none of the fields that are only for looking (the ones that
  * show the points or the faces).
  *
  * @param program The program.
@@ -26,7 +26,7 @@ export function contentText(program: Program): string {
       for (const id of commandById(rest.kind)?.viewOnly ?? []) delete args[id];
       return { ...rest, args, ...(rest.inner ? { inner: strip(rest.inner) } : {}) } as Block;
     });
-  return serializeProject(program.map(({ collapsed: _folded, at: _at, ...script }) => ({ ...script, blocks: strip(script.blocks) })));
+  return serializeProject(program.map(({ collapsed: _folded, ...script }) => ({ ...script, blocks: strip(script.blocks) })));
 }
 
 /**

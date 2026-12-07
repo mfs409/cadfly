@@ -97,16 +97,6 @@ export interface Script {
    */
   inputs?: string;
 
-  /**
-   * The top-left coordinate of the script on the workspace, in meters from the
-   * workspace's top left. When it is absent, the script is placed for you:
-   * below the script before it in the program's list (the first one goes at the
-   * top left). It is optional because whoever makes a script without knowing
-   * coordinates (the "new script" button, `addScript`) cannot say where it goes:
-   * only the drawing of the scripts knows how tall the others are.
-   */
-  at?: Point;
-
   /** Should the details of this script be hidden? */
   collapsed?: boolean;
 

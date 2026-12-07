@@ -590,10 +590,9 @@ export function inlineUse(program: Program, useId: string): InlinedUse {
  * but the program that undo or redo brings back was copied before it, and would
  * otherwise undo it as well.
  *
- * For every script of `restored` that `current` also has (by id) the script's
- * place (`at`) and its fold are the ones in `current`, and for every block that
- * `current` also has the block's fold is. What `current` does
- * not have (a script or block that undo brings back) keeps what it had.
+ * For every script and block of `restored` that `current` also has (by id) the
+ * fold is the one in `current`. What `current` does not have (a script or block
+ * that undo brings back) keeps what it had.
  *
  * @param restored The program that is being put back.
  * @param current The program that it replaces.
@@ -612,8 +611,6 @@ export function carryViewState(restored: Program, current: Program): Program {
     const was = scripts.get(script.id);
     if (!was) continue;
     copyFold(script, was);
-    if (was.at) script.at = { ...was.at };
-    else delete script.at;
   }
   for (const block of allBlocks(next)) {
     const was = blocks.get(block.id);
@@ -801,7 +798,6 @@ export function addProgram(program: Program, other: Program, options: AddProgram
   };
   for (const script of added) renumber(script.blocks);
   for (const script of others) {
-    delete script.at; // where it floats was for the program it came from
     next.push({ ...script, id: freshScriptId(next) });
   }
   const buildBlocks = build?.blocks ?? [];

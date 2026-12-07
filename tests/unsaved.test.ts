@@ -13,10 +13,10 @@ const box = (extra: Partial<Block> = {}): Block => ({ id: "b1", kind: "box", arg
 const files = { "a.stl": "AAAA" };
 
 describe("the program as text, without how it is shown", () => {
-  test("where a script is, and whether it is folded, are not part of it", () => {
+  test("whether a script is folded is not part of it", () => {
     const plain: Program = [{ id: "s1", name: "build", blocks: [box()] }];
-    const moved: Program = [{ id: "s1", name: "build", at: { x: 4, y: 9 }, collapsed: true, blocks: [box()] }];
-    expect(contentText(moved)).toBe(contentText(plain));
+    const folded: Program = [{ id: "s1", name: "build", collapsed: true, blocks: [box()] }];
+    expect(contentText(folded)).toBe(contentText(plain));
   });
 
   test("a block's fold is not part of it", () => {
@@ -44,8 +44,8 @@ describe("has the project changed since it was saved", () => {
     expect(unsavedChanges(program, files, saved, files)).toBe(false);
   });
 
-  test("not when only how it is shown differs: moving or folding a script, folding a block", () => {
-    const shown: Program = [{ ...program[0], at: { x: 3, y: 3 }, collapsed: true, blocks: [box({ collapsed: true })] }];
+  test("not when only how it is shown differs: folding a script, folding a block", () => {
+    const shown: Program = [{ ...program[0], collapsed: true, blocks: [box({ collapsed: true })] }];
     expect(unsavedChanges(shown, files, saved, files)).toBe(false);
   });
 

@@ -133,14 +133,14 @@ describe("folding", () => {
 });
 
 describe("carrying blocks out of a script", () => {
-  const floating = (): Program => [{ id: "s1", name: "build", at: { x: 2, y: 3 }, collapsed: true, blocks: [blk("b1", "box"), blk("b2", "union", {}, [])] }];
+  const floating = (): Program => [{ id: "s1", name: "build", collapsed: true, blocks: [blk("b1", "box"), blk("b2", "union", {}, [])] }];
 
   test("blocks taken out and put into a holder keep nothing of the script they came from, so the program is valid", () => {
     const { program, blocks } = takeBlock(floating(), "b1");
     const next = insertBlocks(program, { parentId: "b2", index: 0 }, blocks);
     expect(findBlock(next, "b1")!.block).toEqual(blk("b1", "box"));
     expect(() => validateProgram(next)).not.toThrow();
-    expect(next[0]).toMatchObject({ at: { x: 2, y: 3 }, collapsed: true }); // the script itself is as it was
+    expect(next[0]).toMatchObject({ collapsed: true }); // the script itself is as it was
   });
 
   test("the blocks given are not changed", () => {
@@ -153,7 +153,7 @@ describe("carrying blocks out of a script", () => {
   test("picking a script up block by block and putting the blocks down again elsewhere makes a new script, and leaves build empty", () => {
     const first = takeBlock(floating(), "b1");
     const second = takeBlock(first.program, "b2");
-    expect(second.program).toEqual([{ id: "s1", name: "build", at: { x: 2, y: 3 }, collapsed: true, blocks: [] }]); // build stays, empty
+    expect(second.program).toEqual([{ id: "s1", name: "build", collapsed: true, blocks: [] }]); // build stays, empty
     const placed = insertBlocks(second.program, { newScript: true }, [...first.blocks, ...second.blocks]);
     expect(placed[1]).toEqual({ id: "s2", name: "script1", blocks: [blk("b1", "box"), blk("b2", "union", {}, [])] }); // shapes need a named script
   });
@@ -251,13 +251,11 @@ describe("taking and putting down scripts", () => {
     expect(columns(mid)).toEqual([["a1", "n", "a2"], ["b1"], ["c1", "c2"]]);
     const end = insertBlocks(three(), { scriptId: "s1", index: 2 }, [box("n")]);
     expect(columns(end)).toEqual([["a1", "a2", "n"], ["b1"], ["c1", "c2"]]);
-    expect(end[1].at).toEqual({ x: 0, y: 5 }); // b is still b
   });
 
   test("dropping above a script makes the new blocks its first, and the script keeps its place and its fold", () => {
     const next = insertBlocks(setScriptFold(three(), "s2", true), { scriptId: "s2", index: 0 }, [box("n")]);
     expect(columns(next)).toEqual([["a1", "a2"], ["n", "b1"], ["c1", "c2"]]);
-    expect(next[1].at).toEqual({ x: 0, y: 5 });
     expect(next[1].collapsed).toBe(true);
     expect(columns(insertBlocks(three(), { scriptId: "s1", index: 0 }, [box("n")]))[0]).toEqual(["n", "a1", "a2"]);
   });
@@ -280,7 +278,6 @@ describe("taking and putting down scripts", () => {
   test("removing the first block of a script leaves the script where it is", () => {
     const p = takeBlock(three(), "c1").program; // c1 goes
     expect(columns(p)).toEqual([["a1", "a2"], ["b1"], ["c2"]]);
-    expect(p[2].at).toEqual({ x: 6, y: 0 });
     const q = takeBlock(setScriptFold(three(), "s3", true), "c1").program;
     expect(q[2].collapsed).toBe(true);
   });
@@ -288,7 +285,7 @@ describe("taking and putting down scripts", () => {
   test("removing the last block of a named script leaves it, empty, and removing the last block of a global script removes it", () => {
     const p = takeBlock(three(), "b1").program;
     expect(columns(p)).toEqual([["a1", "a2"], [], ["c1", "c2"]]);
-    expect(p[1]).toEqual({ id: "s2", name: "b", at: { x: 0, y: 5 }, blocks: [] });
+    expect(p[1]).toEqual({ id: "s2", name: "b", blocks: [] });
     expect(takeBlock(oneScript([box("only")]), "only").program).toEqual(createEmptyProgram());
     const withGlobal: Program = [{ id: "s1", blocks: [set("g")] }, ...three()];
     expect(takeBlock(withGlobal, "g").program).toEqual(three());
@@ -314,7 +311,6 @@ describe("taking and putting down scripts", () => {
     expect(insertBlocks(createEmptyProgram(), { end: true }, [box("x"), box("y")])).toEqual(oneScript([box("x"), box("y")]));
     const p = insertBlocks([], { end: true }, [box("x"), box("y")]);
     expect(p).toEqual([{ id: "s1", name: "build", blocks: [box("x"), box("y")] }]);
-    expect(p[0].at).toBeUndefined();
     expect(insertBlocks(three(), { end: true }, [])).toEqual(three());
   });
 });
@@ -349,7 +345,7 @@ describe("making, removing and renaming named scripts", () => {
   });
 
   test("setScriptName renames a function, but not build, a global script, or onto a name that is used", () => {
-    expect(setScriptName(three(), "s2", "leg")[1]).toEqual({ id: "s2", name: "leg", at: { x: 0, y: 5 }, blocks: [box("b1")] });
+    expect(setScriptName(three(), "s2", "leg")[1]).toEqual({ id: "s2", name: "leg", blocks: [box("b1")] });
     expect(setScriptName(three(), "s2", "b")[1].name).toBe("b"); // to the same name is fine
     expect(() => setScriptName(three(), "s2", "c")).toThrow(/already a script called "c"/);
     expect(() => setScriptName(three(), "s2", "build")).toThrow(/already a script called "build"/);
@@ -375,7 +371,6 @@ describe("folding a script", () => {
     const folded = setScriptFold(p, "s3", true);
     expect(folded[2].collapsed).toBe(true);
     expect(folded[2].blocks).toEqual(p[2].blocks);
-    expect(folded[2].at).toEqual({ x: 6, y: 0 });
     expect(folded[0]).toEqual(p[0]);
     expect(p[2].collapsed).toBeUndefined(); // the original is untouched
     const open = setScriptFold(folded, "s3", false);
@@ -406,7 +401,7 @@ describe("wrapping and unwrapping blocks in the program", () => {
     const next = moveIntoNewHolder(p, ["c1", "a2"], holder());
     expect(columns(next)).toEqual([["a1"], ["b1"], ["h", "c2"]]);
     expect(ids(next[2].blocks[0].inner!)).toEqual(["c1", "a2"]);
-    expect(next[2]).toMatchObject({ at: { x: 6, y: 0 }, collapsed: true });
+    expect(next[2]).toMatchObject({ collapsed: true });
     expect(() => validateProgram(next)).not.toThrow();
     expect(columns(p)).toEqual([["a1", "a2"], ["b1"], ["c1", "c2"]]); // the program given is not changed
   });
@@ -414,7 +409,6 @@ describe("wrapping and unwrapping blocks in the program", () => {
   test("a named script whose only block is wrapped into a holder somewhere else stays, empty; a global script is gone", () => {
     const next = moveIntoNewHolder(three(), ["a1", "b1"], holder());
     expect(columns(next)).toEqual([["h", "a2"], [], ["c1", "c2"]]);
-    expect(next[1].at).toEqual({ x: 0, y: 5 });
     const withGlobal: Program = [{ id: "s1", blocks: [set("g")] }, ...three()];
     expect(columns(moveIntoNewHolder(withGlobal, ["a1", "g"], holder()))).toEqual([["h", "a2"], ["b1"], ["c1", "c2"]]);
   });
@@ -435,14 +429,13 @@ describe("wrapping and unwrapping blocks in the program", () => {
     expect(columns(wrapped)).toEqual([["a1", "a2"], ["b1"], ["h"]]);
     const next = takeOutOfHolder(wrapped, "h");
     expect(columns(next)).toEqual([["a1", "a2"], ["b1"], ["c1", "c2"]]);
-    expect(next[2].at).toEqual({ x: 6, y: 0 });
     const missing = takeOutOfHolder(wrapped, "zz");
     expect(missing).toEqual(wrapped);
     expect(missing).not.toBe(wrapped);
   });
 
   test("taking the contents out of an empty block that was alone in a function leaves the function, and removes a global script", () => {
-    const p: Program = [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", at: { x: 1, y: 1 }, blocks: [blk("h", "union", {}, { inner: [] })] }];
+    const p: Program = [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [blk("h", "union", {}, { inner: [] })] }];
     expect(columns(takeOutOfHolder(p, "h"))).toEqual([["a"], []]);
   });
 });
@@ -560,7 +553,7 @@ describe("making, renaming and removing scripts the way the editor does", () => 
 
 describe("dropping an empty holder above blocks wraps them", () => {
   const holder = (id = "h", kind = "transform") => blk(id, kind);
-  const three3 = (): Program => [{ id: "s1", name: "build", at: { x: 3, y: 4 }, collapsed: true, blocks: [box("a"), box("b"), box("c")] }];
+  const three3 = (): Program => [{ id: "s1", name: "build", collapsed: true, blocks: [box("a"), box("b"), box("c")] }];
 
   test("in the middle of a script, the holder takes the blocks from there to the end", () => {
     const p = three3();
@@ -576,7 +569,6 @@ describe("dropping an empty holder above blocks wraps them", () => {
     const next = dropBlocks(three3(), { scriptId: "s1", index: 0 }, [holder()]);
     expect(ids(next[0].blocks)).toEqual(["h"]);
     expect(ids(next[0].blocks[0].inner ?? [])).toEqual(["a", "b", "c"]);
-    expect(next[0].at).toEqual({ x: 3, y: 4 });
     expect(next[0].collapsed).toBe(true);
     expect(() => validateProgram(next)).not.toThrow();
   });

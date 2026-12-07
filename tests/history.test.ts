@@ -122,11 +122,11 @@ describe("files in the history", () => {
   });
 });
 
-describe("undo and redo leave what is folded, opened and moved as it is", () => {
+describe("undo and redo leave what is folded and opened as it is", () => {
   /** Two scripts: build with a holder (b1, holding b2) and a box (b3), and a function `leg` with a box (b4) */
   const start = (): Program => [
     { id: "s1", name: "build", blocks: [blk("b1", "union", {}, [box("b2")]), box("b3")] },
-    { id: "s2", name: "leg", at: { x: 5, y: 1 }, blocks: [box("b4")] },
+    { id: "s2", name: "leg", blocks: [box("b4")] },
   ];
 
   /**
@@ -195,7 +195,6 @@ describe("undo and redo leave what is folded, opened and moved as it is", () => 
     s.undo();
     expect(s.program).toHaveLength(2);
     expect(s.program[1].collapsed).toBe(true);
-    expect(s.program[1].at).toEqual({ x: 5, y: 1 });
     expect(findBlock(s.program, "b1")!.block.collapsed).toBe(true);
     s.redo();
     expect(s.program).toHaveLength(1);

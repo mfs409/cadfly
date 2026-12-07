@@ -239,7 +239,6 @@ describe("the assistant and scripts", () => {
     expect(program).toHaveLength(3);
     expect(ids(program[0].blocks).slice(0, 2)).toEqual(["a1", "a2"]);
     expect(program[0].blocks[2].kind).toBe("sphere");
-    expect(program.filter((s) => s.at)).toHaveLength(2);
   });
 
   test("append to an empty program puts the blocks in build", () => {
@@ -247,7 +246,6 @@ describe("the assistant and scripts", () => {
       const { program } = applyOps(start, [{ op: "append", blocks: "sphere r=2\nbox" }]);
       expect(program).toHaveLength(1);
       expect(program[0]).toMatchObject({ name: "build" });
-      expect(program[0].at).toBeUndefined();
       expect(program[0].blocks.map((b) => b.kind)).toEqual(["sphere", "box"]);
     }
   });
@@ -259,7 +257,6 @@ describe("the assistant and scripts", () => {
     expect(global).toHaveLength(4);
     expect(global[3]).toMatchObject({ id: "s4", blocks: [{ kind: "set" }] });
     expect(global[3].name).toBeUndefined();
-    expect(global[3].at).toBeUndefined();
     expect(() => applyOps(three(), [{ op: "append", blocks: "sphere", to: "globals" }])).toThrow(/only set blocks/);
     expect(() => applyOps(three(), [{ op: "append", blocks: "sphere", to: "nobody" }])).toThrow(/no script called "nobody" \(the scripts are build, b, c; or "globals"\)/);
   });
@@ -288,9 +285,8 @@ describe("the assistant and scripts", () => {
     expect(applyOps(three(), [{ op: "append", blocks: "box" }], { mode: early }).program[0].blocks).toHaveLength(3);
   });
 
-  test("deleting the first block of a script leaves the script's place, and deleting the last block of a function leaves it empty", () => {
+  test("deleting the first block of a script leaves the script, and deleting the last block of a function leaves it empty", () => {
     const { program } = applyOps(three(), [{ op: "delete", block: "c1" }]);
-    expect(program[2]).toMatchObject({ at: { x: 6, y: 0 } });
     expect(ids(program[2].blocks)).toEqual(["c2"]);
     const gone = applyOps(three(), [{ op: "delete", block: "b1" }]).program;
     expect(columns(gone)).toEqual([["a1", "a2"], [], ["c1", "c2"]]);
@@ -301,10 +297,10 @@ describe("the assistant and scripts", () => {
     expect(applyOps(createEmptyProgram(), [{ op: "clear" }]).changeLog).toEqual([]);
   });
 
-  test("wrapping a script's first block keeps the script's place and fold, and unwrapping gives the block back", () => {
+  test("wrapping a script's first block keeps the script's fold, and unwrapping gives the block back", () => {
     const folded = setScriptFold(three(), "s3", true);
     const wrapped = applyOps(folded, [{ op: "wrap", blocks: ["c1"], holder: "transform x=1" }]).program;
-    expect(wrapped[2]).toMatchObject({ at: { x: 6, y: 0 }, collapsed: true });
+    expect(wrapped[2]).toMatchObject({ collapsed: true });
     const holder = wrapped[2].blocks[0];
     expect(holder.kind).toBe("transform");
     expect(ids(holder.inner!)).toEqual(["c1"]);

@@ -371,7 +371,6 @@ describe("dropping blocks on open space", () => {
     started.editor.update();
     dragBlock(started.editor, "w", { x: 12, y: 7 });
     expect(started.program().map((x) => x.blocks.map((b) => b.id))).toEqual([["b"], ["w"]]);
-    expect(started.program()[1].at).toBeUndefined();
   });
 
   test("a block that is not a set block starts a named script too", () => {

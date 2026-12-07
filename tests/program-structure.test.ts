@@ -18,8 +18,8 @@ const sample = (): Program =>
 
 /** Three scripts: build, a function, and a global one */
 const scattered = (): Program => [
-  { id: "s1", name: "build", at: { x: 5, y: 0 }, blocks: [blk("r1", "box"), blk("r2", "box")] },
-  { id: "s2", name: "leg", inputs: "w", at: { x: 0, y: 3 }, blocks: [blk("low", "box")] },
+  { id: "s1", name: "build", blocks: [blk("r1", "box"), blk("r2", "box")] },
+  { id: "s2", name: "leg", inputs: "w", blocks: [blk("low", "box")] },
   { id: "s3", blocks: [blk("top", "set")] },
 ];
 

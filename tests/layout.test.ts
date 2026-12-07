@@ -446,12 +446,6 @@ describe("the layout of scripts", () => {
     expect(at("c1").y).toBeGreaterThan(at("b1").y + at("b1").h);
   });
 
-  test("a script's own place plays no part in where it goes", () => {
-    const placed = three().map((s, i) => ({ ...s, at: { x: 7 * i, y: 3 - i } }));
-    const where = (p: Program) => lay(p).blocks.map((b) => [b.block.id, b.bounds.x, b.bounds.y]);
-    expect(where(placed)).toEqual(where(three()));
-  });
-
   test("a script with no place goes below the script before it, and the first is at the corner", () => {
     const l = lay([{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [box("b")] }, { id: "s3", name: "g", blocks: [box("c"), box("d")] }]);
     const at = (id: string) => l.blocks.find((b) => b.block.id === id)!.bounds;
@@ -511,7 +505,7 @@ describe("the layout of scripts", () => {
   });
 
   test("points inside a holder name the holder, not a script", () => {
-    const p: Program = [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", at: { x: 0, y: 3 }, blocks: [blk("m", "transform", {}, { inner: [box("c")] })] }];
+    const p: Program = [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [blk("m", "transform", {}, { inner: [box("c")] })] }];
     const inside = lay(p).dropPoints.filter((a) => "parentId" in a && a.parentId === "m");
     expect(inside.map((a) => [Object.keys(a).includes("script"), a.index])).toEqual([[false, 0], [false, 1]]);
   });
@@ -873,10 +867,10 @@ describe("picking up one block", () => {
     expect(columns(program)).toEqual([["a1"], ["b1"], ["c1", "c2"]]);
   });
 
-  test("the first block of a script comes out alone, and the rest of the script keeps the script's place", () => {
+  test("the first block of a script comes out alone, and the rest of the script stays", () => {
     const { program, blocks } = takeBlock(three(), "c1");
     expect(ids(blocks)).toEqual(["c1"]);
-    expect(program[2]).toEqual({ id: "s3", name: "c", inputs: "w", at: { x: 6, y: 0 }, blocks: [box("c2")] });
+    expect(program[2]).toEqual({ id: "s3", name: "c", inputs: "w", blocks: [box("c2")] });
   });
 
   test("a holder comes out with what is inside it", () => {

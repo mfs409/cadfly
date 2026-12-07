@@ -25,7 +25,7 @@ const kernel = await sharedKernel();
 /** The keys a block may have; any other key means an operation left something behind. */
 const BLOCK_KEYS = new Set(["id", "kind", "args", "inner", "hidden", "disabled", "collapsed"]);
 /** The keys a script may have. */
-const SCRIPT_KEYS = new Set(["id", "name", "inputs", "at", "collapsed", "blocks"]);
+const SCRIPT_KEYS = new Set(["id", "name", "inputs", "collapsed", "blocks"]);
 
 /** Every key that a block or script has but should not, with where it is. */
 function strayKeys(program: Program): string[] {
