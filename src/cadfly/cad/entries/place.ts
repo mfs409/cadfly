@@ -6,14 +6,14 @@
  * Each entry is the whole definition of one block, as a `CommandDef`.
  */
 
-import { type Flat, ProbeShape, type Solid, type Vec3 } from "../../../geometry/kernel";
-import { Alignment, type Axis, Side, align, alignmentNamed, placeAgainst, sideNamed } from "../../../geometry/arrange";
-import { FinishError, OpenSide, finishEdges, hollow, openSideNamed } from "../../../geometry/finish";
-import { BlockArgs, type Overlay, ProgramError } from "../../env";
-import { Category, isFlat } from "../../types";
+import { type Flat, ProbeShape, type Solid, type Vec3 } from "../../geometry/kernel";
+import { Alignment, type Axis, Side, align, alignmentNamed, placeAgainst, sideNamed } from "../../geometry/arrange";
+import { FinishError, OpenSide, finishEdges, hollow, openSideNamed } from "../../geometry/finish";
+import { BlockArgs, type Overlay, ProgramError } from "../../language/env";
+import { Category, isFlat } from "../../language/types";
 import { expr, flag, choice, singlePiece, merged, mergedSolid, solidOnly, baseAndRest, WhenBaseHidden } from "../helpers";
-import { SHAPES } from "../types";
-import type { CommandEntry } from "../../../cad/meaning";
+import { SHAPES } from "../../language/commands/types";
+import type { CommandEntry } from "../meaning";
 
 /** The position of each axis name in an (x, y, z) triple */
 const AXIS_INDEX: Record<string, Axis> = { x: 0, y: 1, z: 2 };

@@ -7,14 +7,14 @@
  * A helper that only one palette tab uses stays with that tab's commands.
  */
 
-import type { Flat, Solid, Vec3 } from "../../geometry/kernel";
-import { FontError } from "../../geometry/fonts";
-import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../../geometry/sketch";
-import { BlockArgs, Env, ProgramError } from "../env";
-import { type Block, type FlatPiece, type Param, type Shape, isFlat } from "../types";
-import { meaningOf } from "../../cad/meaning";
-import { commandById } from "./lookup";
-import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "./types";
+import type { Flat, Solid, Vec3 } from "../geometry/kernel";
+import { FontError } from "../geometry/fonts";
+import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../geometry/sketch";
+import { commandById } from "../language/commands/lookup";
+import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "../language/commands/types";
+import { BlockArgs, Env, ProgramError } from "../language/env";
+import { type Block, type FlatPiece, type Param, type Shape, isFlat } from "../language/types";
+import { meaningOf } from "./meaning";
 
 /** A field that holds a number, or arithmetic using variables */
 export function expr(id: string, label: string, def: string): Param {

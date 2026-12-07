@@ -1,10 +1,10 @@
 import { Category, type Param } from "../types";
-import { codeEntries } from "./entries/code";
-import { shapesEntries } from "./entries/shapes";
-import { sketchEntries } from "./entries/sketch";
-import { placeEntries } from "./entries/place";
-import { combineEntries } from "./entries/combine";
-import { drawFlat, merged } from "./helpers";
+import { codeEntries } from "../../cad/entries/code";
+import { shapesEntries } from "../../cad/entries/shapes";
+import { sketchEntries } from "../../cad/entries/sketch";
+import { placeEntries } from "../../cad/entries/place";
+import { combineEntries } from "../../cad/entries/combine";
+import { drawFlat, merged } from "../../cad/helpers";
 import { BlockSet, blankBlock, blockWith, commandById, installBlockSet } from "./lookup";
 import { type CommandEntry, type CommandMeaning, installMeanings, meaningOf } from "../../cad/meaning";
 import { BlockColor, type CommandDef } from "./types";

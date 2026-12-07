@@ -4,13 +4,13 @@
  * Each entry is the whole definition of one block, as a `CommandDef`.
  */
 
-import type { Solid } from "../../../geometry/kernel";
-import { ProgramError } from "../../env";
-import { Category, type FlatPiece, isFlat } from "../../types";
+import type { Solid } from "../../geometry/kernel";
+import { ProgramError } from "../../language/env";
+import { Category, type FlatPiece, isFlat } from "../../language/types";
 import { caption, singlePiece, merged, baseAndRest, WhenBaseHidden } from "../helpers";
-import { SHAPES } from "../types";
-import type { CommandEntry } from "../../../cad/meaning";
-import { commandById } from "../lookup";
+import { SHAPES } from "../../language/commands/types";
+import type { CommandEntry } from "../meaning";
+import { commandById } from "../../language/commands/lookup";
 
 /**
  * The commands of the Combine tab, in the order of the palette within the

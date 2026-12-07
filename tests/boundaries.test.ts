@@ -60,27 +60,12 @@ function leaks(layer: (file: string) => boolean, allowed: (file: string) => bool
  * and the expression language and result types that the program model uses.
  */
 const KNOWN_CORE_LEAKS: string[] = [
-  "language/commands/entries/code.ts -> cad/meaning.ts",
-  "language/commands/entries/combine.ts -> cad/meaning.ts",
-  "language/commands/entries/combine.ts -> geometry/kernel.ts",
-  "language/commands/entries/place.ts -> cad/meaning.ts",
-  "language/commands/entries/place.ts -> geometry/arrange.ts",
-  "language/commands/entries/place.ts -> geometry/finish.ts",
-  "language/commands/entries/place.ts -> geometry/kernel.ts",
-  "language/commands/entries/shapes.ts -> cad/meaning.ts",
-  "language/commands/entries/shapes.ts -> geometry/kernel.ts",
-  "language/commands/entries/shapes.ts -> geometry/polyhedron.ts",
-  "language/commands/entries/shapes.ts -> geometry/stl.ts",
-  "language/commands/entries/sketch.ts -> cad/meaning.ts",
-  "language/commands/entries/sketch.ts -> geometry/fonts.ts",
-  "language/commands/entries/sketch.ts -> geometry/kernel.ts",
-  "language/commands/entries/sketch.ts -> geometry/sketch.ts",
-  "language/commands/entries/sketch.ts -> geometry/sweep.ts",
-  "language/commands/entries/sketch.ts -> geometry/vec.ts",
-  "language/commands/helpers.ts -> cad/meaning.ts",
-  "language/commands/helpers.ts -> geometry/fonts.ts",
-  "language/commands/helpers.ts -> geometry/kernel.ts",
-  "language/commands/helpers.ts -> geometry/sketch.ts",
+  "language/commands/index.ts -> cad/entries/code.ts",
+  "language/commands/index.ts -> cad/entries/combine.ts",
+  "language/commands/index.ts -> cad/entries/place.ts",
+  "language/commands/index.ts -> cad/entries/shapes.ts",
+  "language/commands/index.ts -> cad/entries/sketch.ts",
+  "language/commands/index.ts -> cad/helpers.ts",
   "language/commands/index.ts -> cad/meaning.ts",
   "language/env.ts -> cad/files.ts",
   "language/env.ts -> geometry/kernel.ts",
@@ -103,11 +88,11 @@ function usesInstalledSet(file: string): boolean {
  * removed from this list, until the installed set can go.
  */
 const KNOWN_INSTALLED_SET_USERS = [
-  "language/commands/entries/code.ts",
-  "language/commands/entries/combine.ts",
-  "language/commands/entries/shapes.ts",
-  "language/commands/entries/sketch.ts",
-  "language/commands/helpers.ts",
+  "cad/entries/code.ts",
+  "cad/entries/combine.ts",
+  "cad/entries/shapes.ts",
+  "cad/entries/sketch.ts",
+  "cad/helpers.ts",
   "language/run.ts",
 ];
 

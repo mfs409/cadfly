@@ -6,17 +6,17 @@
  * Each entry is the whole definition of one block, as a `CommandDef`.
  */
 
-import type { Flat, Solid, Vec2, Vec3 } from "../../../geometry/kernel";
-import { FONT_NAMES, textShapes } from "../../../geometry/fonts";
-import { PlaneName, onPlane, planeNamed } from "../../../geometry/sketch";
-import { loft, sweep, SweepError } from "../../../geometry/sweep";
-import { polygonArea } from "../../../geometry/vec";
-import { BlockArgs, Env, ProgramError } from "../../env";
-import { type Block, Category, type FlatPiece, type Shape, isFlat } from "../../types";
+import type { Flat, Solid, Vec2, Vec3 } from "../../geometry/kernel";
+import { FONT_NAMES, textShapes } from "../../geometry/fonts";
+import { PlaneName, onPlane, planeNamed } from "../../geometry/sketch";
+import { loft, sweep, SweepError } from "../../geometry/sweep";
+import { polygonArea } from "../../geometry/vec";
+import { BlockArgs, Env, ProgramError } from "../../language/env";
+import { type Block, Category, type FlatPiece, type Shape, isFlat } from "../../language/types";
 import { expr, caption, text, flag, choice, makesPoints, piecesIn, verticesOf, merged } from "../helpers";
-import { FLAT_SHAPES } from "../types";
-import type { CommandEntry } from "../../../cad/meaning";
-import { commandById, blankBlock, blockWith } from "../lookup";
+import { FLAT_SHAPES } from "../../language/commands/types";
+import type { CommandEntry } from "../meaning";
+import { commandById, blankBlock, blockWith } from "../../language/commands/lookup";
 
 /** The planes a sketch can be drawn on, as the choices of a block's `plane` */
 const PLANES: PlaneName[] = Object.values(PlaneName);
