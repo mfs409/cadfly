@@ -55,24 +55,14 @@ function leaks(layer: (file: string) => boolean, allowed: (file: string) => bool
 
 /**
  * The core's imports of other layers that are still there, to be taken out and
- * removed from this list. They are of three kinds: the shape-making meaning of
- * each block kind (its `make` and `run`), the machinery that runs a program,
- * and the expression language and result types that the program model uses.
+ * removed from this list. They are of three kinds: the file check, which knows
+ * about the STL files a project carries, the modes, which are written against
+ * CADFly's own list of kinds, and the result types that the program model
+ * holds.
  */
 const KNOWN_CORE_LEAKS: string[] = [
-  "language/commands/index.ts -> cad/entries/code.ts",
-  "language/commands/index.ts -> cad/entries/combine.ts",
-  "language/commands/index.ts -> cad/entries/place.ts",
-  "language/commands/index.ts -> cad/entries/shapes.ts",
-  "language/commands/index.ts -> cad/entries/sketch.ts",
-  "language/commands/index.ts -> cad/helpers.ts",
-  "language/commands/index.ts -> cad/meaning.ts",
-  "language/env.ts -> cad/files.ts",
-  "language/env.ts -> geometry/kernel.ts",
   "language/format.ts -> cad/files.ts",
-  "language/run.ts -> cad/files.ts",
-  "language/run.ts -> geometry/clearance.ts",
-  "language/run.ts -> geometry/kernel.ts",
+  "language/modes.ts -> cad/blocks.ts",
   "language/types.ts -> geometry/kernel.ts",
 ];
 
@@ -93,12 +83,11 @@ const KNOWN_INSTALLED_SET_USERS = [
   "cad/entries/shapes.ts",
   "cad/entries/sketch.ts",
   "cad/helpers.ts",
-  "language/run.ts",
 ];
 
 /**
- * The files outside the page's own that name CADFly's block set directly: the
- * examples, which are written for it, and the menu that adds one. The editor,
+ * The files outside `app/` and `cad/` that name CADFly's block set directly:
+ * the examples, which are written for it, and the menu that adds one. The editor,
  * the layout, the edit functions and the assistant are given a set instead.
  */
 const KNOWN_BLOCKS_USERS = ["assistant/workedExamples.ts", "examples/read.ts", "ui/menus.ts"];
@@ -122,7 +111,7 @@ describe("the layers of the block editor", () => {
   });
 
   test("only the page's own files, and those listed, name CADFly's block set", () => {
-    const users = [...FILES].filter((f) => !f.startsWith("app/") && !f.startsWith("language/commands/") && /\bBLOCKS\b/.test(readFileSync(join(SOURCE, f), "utf8"))).sort();
+    const users = [...FILES].filter((f) => !f.startsWith("app/") && !f.startsWith("cad/") && /\bBLOCKS\b/.test(readFileSync(join(SOURCE, f), "utf8"))).sort();
     expect(users).toEqual(KNOWN_BLOCKS_USERS);
   });
 });

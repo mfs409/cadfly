@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { LOAD_TIMEOUT_MS, LoadError, MAX_PROJECT_TEXT_BYTES, fetchProjectText } from "../src/cadfly/fetchProject";
 import { parseProject, serializeProject } from "../src/cadfly/language/format";
 import { createEmptyProgram } from "../src/cadfly/language/program";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Getting a project's text from a web address, against a fake `fetch`: the

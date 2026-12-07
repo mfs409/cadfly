@@ -12,9 +12,9 @@ For facts about a library's API (Pixi.js, three.js, Vue, manifold-3d), read its 
 Everything the app is lives in `src/cadfly/`.
 
 - `language/`: the block language.
-  The program types, running a program, what each kind of block is (`commands/`: its word, fields and nesting), the expression language, variable scopes, the `.cadfly` file format, the editing operations, and the modes (which kinds of block are offered).
+  The program types, what each kind of block is (`commands/`: its word, fields and nesting), the expression language, the names a program may use, the `.cadfly` file format, the editing operations, and the modes (which kinds of block are offered).
 - `cad/`: CADFly's side of the block language, which is being moved out of `language/`.
-  What each kind of block builds (`entries/`, `helpers.ts`, `meaning.ts`) and the STL files a project carries.
+  Running a program (`run.ts`, `env.ts` with its variable scopes), what each kind of block builds (`entries/`, `helpers.ts`, `meaning.ts`), the table that puts the kinds in order (`blocks.ts`), and the STL files a project carries.
   `tests/boundaries.test.ts` says which layers may import which, and lists what is still in the wrong place.
 - `geometry/`: shape-making that knows nothing about blocks.
   The wrapper around manifold-3d, sketches, sweeps and lofts, finishing (shell, round, fillet), polyhedra, text, STL reading and writing, and the zip writer.

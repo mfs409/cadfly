@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { commandById, BLOCKS } from "../src/cadfly/language/commands";
+import { commandById } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { findBlock, createEmptyProgram } from "../src/cadfly/language/program";
 import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, ScriptRole, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "../src/cadfly/ui/layout";
 import type { Block, Point, Program } from "../src/cadfly/language/types";

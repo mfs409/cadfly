@@ -3,7 +3,7 @@ import { createEmptyProgram } from "../src/cadfly/language/program";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { contentText, unsavedChanges } from "../src/cadfly/unsaved";
 import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Whether the project has changed since it was saved. How the blocks are shown

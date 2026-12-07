@@ -8,7 +8,7 @@ import { findBlock } from "../src/cadfly/language/program";
 import type { Param, Program } from "../src/cadfly/language/types";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * What a tap does in the editor: which change to the program each kind of tap

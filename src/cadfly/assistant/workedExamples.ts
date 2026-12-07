@@ -1,4 +1,4 @@
-import { BLOCKS } from "../language/commands";
+import { BLOCKS } from "../cad/blocks";
 import type { Program } from "../language/types";
 import { type Op, applyOps } from "./ops";
 

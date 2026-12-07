@@ -5,7 +5,7 @@
  */
 
 import type { Solid } from "../../geometry/kernel";
-import { ProgramError } from "../../language/env";
+import { ProgramError } from "../env";
 import { Category, type FlatPiece, isFlat } from "../../language/types";
 import { caption, singlePiece, merged, baseAndRest, WhenBaseHidden } from "../helpers";
 import { SHAPES } from "../../language/commands/types";

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { box } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Flat shapes: sketches that are not extruded yet can be drawn, combined, moved

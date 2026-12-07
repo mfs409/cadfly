@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { COMMANDS, blankBlock, canDisable, canHide, commandById, meaningOf, BLOCKS } from "../src/cadfly/language/commands";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { blankBlock, canDisable, canHide, commandById } from "../src/cadfly/language/commands";
+import { COMMANDS, meaningOf, BLOCKS } from "../src/cadfly/cad/blocks";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";

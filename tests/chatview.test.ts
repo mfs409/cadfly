@@ -10,7 +10,7 @@ import { type Message, newMessage } from "../src/cadfly/ui/chat/conversation";
 import { Mood } from "../src/cadfly/ui/wordlook";
 import { writeStored } from "../src/cadfly/ui/storage";
 import { ScriptedBackend } from "./helpers/scripted";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * What the assistant shows a page made of page elements: plain data for the

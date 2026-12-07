@@ -1,4 +1,5 @@
-import { type BlockSet, COMMANDS, type CommandDef, canDisable, canHide } from "./commands";
+import { COMMANDS } from "../cad/blocks";
+import { type BlockSet, type CommandDef, canDisable, canHide } from "./commands";
 import { allBlocks, canStartNamedScript } from "./program";
 import type { Block, Program } from "./types";
 

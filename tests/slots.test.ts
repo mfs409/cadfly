@@ -3,7 +3,7 @@ import { setScriptFold } from "../src/cadfly/language/edit";
 import type { Program, Script } from "../src/cadfly/language/types";
 import { type ProgramLayout, type Rect, layoutProgram, nearestSlot, newScriptMarker, scriptSlots } from "../src/cadfly/ui/layout";
 import { box } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The places a moving script may be put down: the gaps between the scripts in

@@ -5,12 +5,12 @@ import { sharedKernel } from "./helpers/kernel";
 import { parseProject, serializeProject, validateProgram } from "../src/cadfly/language/format";
 import { dropBlocks, takeBlock } from "../src/cadfly/language/edit";
 import { acceptsInScript, allBlocks, canHold, canHoldInScript } from "../src/cadfly/language/program";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { applyOps, type Op } from "../src/cadfly/assistant/ops";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { acceptingPoints, layoutProgram } from "../src/cadfly/ui/layout";
 import { randomEdit, seeded } from "./helpers/randomEdits";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * That every project the app can make is a file the app can open again: saving

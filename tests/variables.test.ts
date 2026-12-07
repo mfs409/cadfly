@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import type { Block, Script } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { programView } from "../src/cadfly/assistant/prompt";
 import { box, set, three } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** Variables, globals, scripts and `use` when a program runs. */
 

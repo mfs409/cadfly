@@ -6,7 +6,7 @@
  */
 
 import { evaluateExpr, ExprError } from "../../language/expr";
-import { ProgramError } from "../../language/env";
+import { ProgramError } from "../env";
 import { inputNames, splitValues } from "../../language/names";
 import { BUILD, Category, isFlat } from "../../language/types";
 import { chosenBranch, expr, text, merged, mergedSolid } from "../helpers";

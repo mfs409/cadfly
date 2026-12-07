@@ -1,6 +1,7 @@
 import { EXAMPLES } from "../../src/cadfly/examples";
 import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
-import { COMMANDS, commandById, BLOCKS } from "../../src/cadfly/language/commands";
+import { commandById } from "../../src/cadfly/language/commands";
+import { COMMANDS, BLOCKS } from "../../src/cadfly/cad/blocks";
 import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "../../src/cadfly/language/program";
 import type { Block, Program } from "../../src/cadfly/language/types";
 import { canDisable, canHide } from "../../src/cadfly/language/commands/types";

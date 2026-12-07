@@ -1,4 +1,4 @@
-import { BLOCKS } from "../language/commands";
+import { BLOCKS } from "../cad/blocks";
 import type { Program } from "../language/types";
 import type { Checker } from "../assistant/assistant";
 import { RunPurpose, RunStopped, type BuildingEngine, stoppedProblem } from "../engine";

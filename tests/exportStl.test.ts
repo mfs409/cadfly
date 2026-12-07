@@ -3,10 +3,10 @@ import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { exportFile, exportParts } from "../src/cadfly/exportStl";
 import { sharedKernel } from "./helpers/kernel";
 import { readStl } from "../src/cadfly/geometry/stl";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { exampleById } from "../src/cadfly/examples";
 import { buffersOf, snapshotOf } from "../src/cadfly/snapshot";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * What an STL export writes and which shapes count as parts, including hidden

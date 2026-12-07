@@ -5,11 +5,11 @@ import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { answerSchema } from "../src/cadfly/assistant/schema";
 import { sharedKernel } from "./helpers/kernel";
 import { findBlock } from "../src/cadfly/language/program";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { blk } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The assistant's conversation with a model: asking, being told what went wrong

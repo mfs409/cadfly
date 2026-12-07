@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { COMMANDS, commandById } from "../src/cadfly/language/commands";
+import { commandById } from "../src/cadfly/language/commands";
+import { COMMANDS } from "../src/cadfly/cad/blocks";
 import { modeByName, offeredKinds } from "../src/cadfly/language/modes";
 import { Category } from "../src/cadfly/language/types";
 import { CATEGORIES, categoryNamed, visibleTabs } from "../src/cadfly/ui/palette";

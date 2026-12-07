@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
-import { commandById, BLOCKS } from "../src/cadfly/language/commands";
+import { commandById } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";

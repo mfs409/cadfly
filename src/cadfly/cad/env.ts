@@ -1,17 +1,16 @@
-import { ExprError, RESERVED, ValueKind, evaluateExpr } from "./expr";
-import { VARIABLE_NAME } from "./names";
 import type { Kernel, Solid, Vec3 } from "../geometry/kernel";
-import type { StlFiles } from "../cad/files";
-import type { Block, Param, Problem, Script, Shape } from "./types";
+import { ExprError, RESERVED, ValueKind, evaluateExpr } from "../language/expr";
+import { VARIABLE_NAME } from "../language/names";
+import type { Block, Param, Problem, Script, Shape } from "../language/types";
+import type { StlFiles } from "./files";
 
 /**
  * What a running program carries with it. `Env` holds the variables and
  * scripts, the project's files, what has been found to draw, and the geometry
  * kernel. `Scope` is a chain of variable tables, so that a block that holds
  * others can set variables of its own. `BlockArgs` reads the fields of the
- * block that is running. This file also has the error that stops a run, the
- * rules for names and lists in fields, and the conversion of any failure into a
- * problem the editor can show.
+ * block that is running. This file also has the error that stops a run, and the
+ * conversion of any failure into a problem the editor can show.
  */
 
 /**

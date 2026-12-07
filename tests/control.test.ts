@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { createBlock } from "../src/cadfly/language/edit";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import type { Block } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** The repeat and if/else blocks when a program runs. */
 

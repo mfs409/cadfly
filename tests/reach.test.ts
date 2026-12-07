@@ -4,7 +4,7 @@ import type { Program } from "../src/cadfly/language/types";
 import { DEFAULT_METRICS, HitKind, PartKind, type Rect, ScriptHeaderKind, grownRects, hit, layoutProgram, metricsForTouch, nearestReaching } from "../src/cadfly/ui/layout";
 import { blk, box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * How far something to touch reaches when it is smaller than a finger: the rule

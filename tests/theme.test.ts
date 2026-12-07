@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
-import { BlockColor, CATEGORY_COLORS, COMMANDS } from "../src/cadfly/language/commands";
+import { BlockColor } from "../src/cadfly/language/commands";
+import { CATEGORY_COLORS, COMMANDS } from "../src/cadfly/cad/blocks";
 import {
   BLOCK_COLOR_NAMES,
   FIELD_COLOR_NAMES,

@@ -1,5 +1,5 @@
 import { type NewBlock, parseBlocks } from "../assistant/blocktext";
-import { BLOCKS } from "../language/commands";
+import { BLOCKS } from "../cad/blocks";
 import { BUILD, type Block, type Program } from "../language/types";
 import type { Example, ExampleSpec, ScriptText } from "./types";
 

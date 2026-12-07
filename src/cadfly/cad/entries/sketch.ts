@@ -11,7 +11,7 @@ import { FONT_NAMES, textShapes } from "../../geometry/fonts";
 import { PlaneName, onPlane, planeNamed } from "../../geometry/sketch";
 import { loft, sweep, SweepError } from "../../geometry/sweep";
 import { polygonArea } from "../../geometry/vec";
-import { BlockArgs, Env, ProgramError } from "../../language/env";
+import { BlockArgs, Env, ProgramError } from "../env";
 import { type Block, Category, type FlatPiece, type Shape, isFlat } from "../../language/types";
 import { expr, caption, text, flag, choice, makesPoints, piecesIn, verticesOf, merged } from "../helpers";
 import { FLAT_SHAPES } from "../../language/commands/types";

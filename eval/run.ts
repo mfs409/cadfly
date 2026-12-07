@@ -17,9 +17,9 @@ import type { ChatBackend, GenerateRequest } from "../src/cadfly/assistant/backe
 import { GEMINI_BUDGET, GeminiBackend, GeminiError } from "../src/cadfly/assistant/gemini";
 import { installFonts } from "../src/cadfly/geometry/fonts";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { CASES, type Outcome } from "./cases";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** The command line, without the program name. */
 const args = process.argv.slice(2);

@@ -1,4 +1,4 @@
-import { BLOCKS } from "../language/commands";
+import { BLOCKS } from "../cad/blocks";
 import { PROJECT_EXTENSION, isProjectFileName, parseProject } from "../language/format";
 import type { StlFiles } from "../cad/files";
 import type { Program } from "../language/types";

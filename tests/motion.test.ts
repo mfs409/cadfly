@@ -7,9 +7,9 @@ import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
 import { allBlocks } from "../src/cadfly/language/program";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The motion examples: each builds, its moving parts are separate bodies with

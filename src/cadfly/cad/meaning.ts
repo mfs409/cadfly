@@ -11,7 +11,7 @@
 
 import type { SketchShape } from "../geometry/sketch";
 import type { CommandDef } from "../language/commands/types";
-import { BlockArgs, Env, type Overlay } from "../language/env";
+import { BlockArgs, Env, type Overlay } from "./env";
 import type { Shape } from "../language/types";
 
 /** What a command does when a program runs. */

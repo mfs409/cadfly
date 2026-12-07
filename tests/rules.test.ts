@@ -5,7 +5,7 @@ import { modeByName } from "../src/cadfly/language/modes";
 import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, sameValue, scrollNeedsDrawing, valueToKeep } from "../src/cadfly/ui/rules";
 import { blk, box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The small decisions the interface makes, as plain functions: whether a

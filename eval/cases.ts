@@ -1,12 +1,12 @@
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import type { Vec3 } from "../src/cadfly/geometry/kernel";
-import type { RunResult } from "../src/cadfly/language/run";
+import type { RunResult } from "../src/cadfly/cad/run";
 import { allBlocks, isBlank } from "../src/cadfly/language/program";
 import type { Program } from "../src/cadfly/language/types";
 import { type StlFiles, addStlFile } from "../src/cadfly/cad/files";
 import { writeStl } from "../src/cadfly/geometry/stl";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The requests that the evaluation puts to a model, and the checks that say whether each answer is what was asked for.

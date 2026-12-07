@@ -1,11 +1,13 @@
 import type { Flat, Kernel, Solid } from "../geometry/kernel";
-import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";
 import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
-import { RESERVED } from "./expr";
-import { MAX_BUILT_BLOCKS, commandById, meaningOf } from "./commands";
-import { allBlocks } from "./program";
-import type { StlFiles } from "../cad/files";
-import { BUILD, type Block, type Problem, type Program, type Shape, isFlat } from "./types";
+import { MAX_BUILT_BLOCKS } from "../language/commands";
+import { RESERVED } from "../language/expr";
+import { allBlocks } from "../language/program";
+import { BUILD, type Block, type Problem, type Program, type Shape, isFlat } from "../language/types";
+import { BLOCKS } from "./blocks";
+import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";
+import type { StlFiles } from "./files";
+import { meaningOf } from "./meaning";
 
 /**
  * Running a program: setting the globals, then building the blocks of `build`
@@ -122,7 +124,7 @@ const FLAT_THICKNESS = 0.2;
  * @param block The block to build.
  */
 function makeShape(env: Env, block: Block): Shape | null {
-  const def = commandById(block.kind);
+  const def = BLOCKS.command(block.kind);
   if (!def) throw new ProgramError(block.id, `unknown block: ${block.kind}`);
   if (def.piece) throw new ProgramError(block.id, `a ${def.word} block belongs inside another block`);
   if (++env.blocksBuilt > MAX_BUILT_BLOCKS) throw new ProgramError(block.id, `the program has built more than ${MAX_BUILT_BLOCKS} blocks: check how many times it repeats`);
@@ -151,7 +153,7 @@ function makeShape(env: Env, block: Block): Shape | null {
     }
     // everything inside has its eye shut: nothing to work on, which is not a
     // mistake (what the shapes inside drew is still moved, below)
-    const nothing = def.buildsInner && !kids.length && (block.inner ?? []).some((k) => k.hidden === true && commandById(k.kind)?.shape);
+    const nothing = def.buildsInner && !kids.length && (block.inner ?? []).some((k) => k.hidden === true && BLOCKS.command(k.kind)?.shape);
     const made = nothing ? null : meaning.make(env, args, kids);
     // the points and faces that were drawn for the shapes inside: a block that
     // moves its contents moves them too, and a hidden block has none
@@ -227,11 +229,11 @@ function labelOf(block: Block): string {
   // an if with an else is not called after what is in its first branch: which
   // branch is built is not what it is
   if (block.kind === "if" && (block.inner ?? []).some((k) => k.kind === "else" && k.inner?.length)) return "if";
-  const named = commandById(block.kind)?.params.find((p) => p.type.kind === "caption");
+  const named = BLOCKS.command(block.kind)?.params.find((p) => p.type.kind === "caption");
   const own = String(block.args[named?.id ?? ""] ?? "").trim();
   if (own) return own;
   // the pieces drawn inside an extrude are not what it is called
-  const inside = (block.inner ?? []).filter((b) => commandById(b.kind)?.shape && !meaningOf(b.kind)?.sketch);
+  const inside = (block.inner ?? []).filter((b) => BLOCKS.command(b.kind)?.shape && !meaningOf(b.kind)?.sketch);
   return inside.length === 1 ? labelOf(inside[0]) : block.kind;
 }
 
@@ -252,7 +254,7 @@ function runGlobals(env: Env, program: Program) {
   // the first global script to set each name owns it
   const owner = new Map<string, number>();
   /** The name a `set` block sets, or nothing for any other block. */
-  const nameOf = (block: Block) => (block.kind === "set" ? new BlockArgs(env, block, commandById("set")!).text("name") : "");
+  const nameOf = (block: Block) => (block.kind === "set" ? new BlockArgs(env, block, BLOCKS.command("set")!).text("name") : "");
   program.forEach((script, i) => {
     if (script.name !== undefined) return;
     for (const block of script.blocks) if (block.kind === "set" && !owner.has(nameOf(block))) owner.set(nameOf(block), i);
@@ -262,7 +264,7 @@ function runGlobals(env: Env, program: Program) {
     const own = new Scope();
     env.inScope(own, () => {
       for (const block of script.blocks) {
-        if (block.kind !== "set") throw new ProgramError(block.id, `a ${commandById(block.kind)?.word ?? block.kind} block cannot be in a global script (only set blocks can)`);
+        if (block.kind !== "set") throw new ProgramError(block.id, `a ${BLOCKS.command(block.kind)?.word ?? block.kind} block cannot be in a global script (only set blocks can)`);
         const name = nameOf(block);
         if (owner.get(name) !== i) throw new ProgramError(block.id, `"${name}" is already set by another global script: a global is set in only one script`);
         try {

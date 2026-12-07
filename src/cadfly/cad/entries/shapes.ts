@@ -8,7 +8,7 @@
 import type { Solid, Vec3 } from "../../geometry/kernel";
 import { PolyhedronError, hullFaces, parseCorners, polyhedronSolid } from "../../geometry/polyhedron";
 import { meshOfFile } from "../../geometry/stl";
-import { BlockArgs, Env, ProgramError } from "../../language/env";
+import { BlockArgs, Env, ProgramError } from "../env";
 import { type Block, Category, type Param } from "../../language/types";
 import { expr, caption, text, flag, verticesOf } from "../helpers";
 import type { CommandEntry } from "../meaning";

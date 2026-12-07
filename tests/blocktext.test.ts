@@ -3,7 +3,7 @@ import { BlockTextError, parseBlocks } from "../src/cadfly/assistant/blocktext";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { programView } from "../src/cadfly/assistant/prompt";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** Reading and writing the block text that the model is shown and writes. */
 

@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { shapeToContour } from "../src/cadfly/geometry/sketch";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** Rounded corners, and twisted and tapered extrusions. */
 

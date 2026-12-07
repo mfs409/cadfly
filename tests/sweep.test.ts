@@ -3,8 +3,8 @@ import { applyOps } from "../src/cadfly/assistant/ops";
 import { sharedKernel } from "./helpers/kernel";
 import { createBlock } from "../src/cadfly/language/edit";
 import { oneScript } from "./helpers/script-helpers";
-import { runProgram } from "../src/cadfly/language/run";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** Lofts and sweeps. */
 

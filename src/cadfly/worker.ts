@@ -3,7 +3,7 @@ import { installGoogleFont } from "./geometry/fonts";
 import type { Kernel } from "./geometry/kernel";
 import { keepOnlyMeshesNamed } from "./geometry/stl";
 import type { StlFiles } from "./cad/files";
-import { runProgram } from "./language/run";
+import { runProgram } from "./cad/run";
 import type { FromWorker, ToWorker } from "./protocol";
 import { buffersOf, snapshotOf } from "./snapshot";
 

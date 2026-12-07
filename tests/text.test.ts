@@ -2,9 +2,9 @@ import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { parseBlocks } from "../src/cadfly/assistant/blocktext";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { box } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** The text block and the fonts it uses. */
 

@@ -5,9 +5,9 @@ import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from
 import { readExample } from "../src/cadfly/examples/read";
 import { cSocketBallJoint } from "../src/cadfly/examples/ballJoints";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The C-shaped ball socket: two separate bodies, the ball centered in the cavity

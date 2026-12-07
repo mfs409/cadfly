@@ -14,7 +14,7 @@ import { type BlockLayout, type Measure, PartKind, type Rect, ScriptHeaderKind, 
 import type { ModeSpec } from "../../src/cadfly/language/modes";
 import type { Theme } from "../../src/cadfly/ui/theme";
 import { theme } from "./theme";
-import { BLOCKS } from "../../src/cadfly/language/commands";
+import { BLOCKS } from "../../src/cadfly/cad/blocks";
 
 /**
  * What `programToSvg` needs besides the program. The picture is the blocks as

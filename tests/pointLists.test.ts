@@ -4,12 +4,12 @@ import { sharedKernel } from "./helpers/kernel";
 import { dropBlocks, takeOutOfHolder } from "../src/cadfly/language/edit";
 import { validateProgram } from "../src/cadfly/language/format";
 import { accepts, blocksToWrap, canHold, canHoldInScript, findBlock, pointListOf, pointLists } from "../src/cadfly/language/program";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import type { Block } from "../src/cadfly/language/types";
 import { PartKind, acceptingPoints, layoutProgram } from "../src/cadfly/ui/layout";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Making the points of an outline, a solid's corners and a sweep's path with

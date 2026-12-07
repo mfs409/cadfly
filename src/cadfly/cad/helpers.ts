@@ -12,7 +12,7 @@ import { FontError } from "../geometry/fonts";
 import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../geometry/sketch";
 import { commandById } from "../language/commands/lookup";
 import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "../language/commands/types";
-import { BlockArgs, Env, ProgramError } from "../language/env";
+import { BlockArgs, Env, ProgramError } from "./env";
 import { type Block, type FlatPiece, type Param, type Shape, isFlat } from "../language/types";
 import { meaningOf } from "./meaning";
 

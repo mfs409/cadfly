@@ -9,7 +9,7 @@ import type { Surface } from "../src/cadfly/ui/surface";
 import { box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 import { theme } from "./helpers/theme";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /*
  * The editor as a whole, on a stand-in for the canvas: that drawing is asked

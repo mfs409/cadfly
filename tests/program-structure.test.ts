@@ -3,7 +3,7 @@ import { accepts, acceptsInScript, allBlocks, blocksWithin, findBuildIndex, canS
 import type { Block, Program } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { blk } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Questions about a program's structure: finding blocks and scripts, their ids,

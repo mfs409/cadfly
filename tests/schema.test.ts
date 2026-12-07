@@ -2,7 +2,7 @@ import Ajv from "ajv";
 import { describe, expect, test } from "vitest";
 import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
 import { answerSchema } from "../src/cadfly/assistant/schema";
-import { COMMANDS } from "../src/cadfly/language/commands";
+import { COMMANDS } from "../src/cadfly/cad/blocks";
 
 /** The reply schema the model must follow. */
 

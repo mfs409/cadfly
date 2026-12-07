@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { readoutLine, readoutText } from "../src/cadfly/ui/view/show";
 import { snapshotOf } from "../src/cadfly/snapshot";
 import { MAX_STEPS, OVERLAP_VOLUME, overlapVolume, sweepOverlap, sweepOverlapOfMeshes, swingAngles, turnAbout, TurnAxis, turnAxisNamed } from "../src/cadfly/geometry/clearance";
 import { centerOf, describeSweep, readSweep, solidsShowing, testedAgainst, whyNoJointTest } from "../src/cadfly/ui/view/jointTest";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The overlap check: when a run is asked to check, the later one of two

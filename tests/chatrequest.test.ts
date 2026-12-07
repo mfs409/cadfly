@@ -10,7 +10,7 @@ import { type RequestParts, sendMessage, stopRequest } from "../src/cadfly/ui/ch
 import { type ChatState, RequestKind, isWorking, newChatState } from "../src/cadfly/ui/chat/state";
 import { Mood } from "../src/cadfly/ui/wordlook";
 import { ScriptedBackend } from "./helpers/scripted";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Asking the model and showing what comes back: the messages that are added,

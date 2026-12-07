@@ -5,10 +5,10 @@ import type { Program } from "../src/cadfly/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { setScriptFold } from "../src/cadfly/language/edit";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";
 import type { ModeSpec } from "../src/cadfly/language/modes";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** A mode that offers one kind of block, and has no switches and no scripts */
 const only = (kind: string): ModeSpec => ({ blocks: [kind], switches: false, scripts: false });

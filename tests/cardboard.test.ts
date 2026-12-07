@@ -6,9 +6,9 @@ import { readExample } from "../src/cadfly/examples/read";
 import { cardboardCornerClip, cardboardTClip } from "../src/cadfly/examples/cardboard";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The two cardboard clips: each example prints a row of four clips whose slots

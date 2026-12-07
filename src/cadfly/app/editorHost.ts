@@ -1,4 +1,4 @@
-import { BLOCKS } from "../language/commands";
+import { BLOCKS } from "../cad/blocks";
 import { fillFaces, inlineUse } from "../language/edit";
 import type { RunSnapshot } from "../snapshot";
 import type { EditorHost } from "../ui/editor";

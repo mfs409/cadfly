@@ -1,4 +1,4 @@
-import { COMMANDS } from "../language/commands";
+import { COMMANDS } from "../cad/blocks";
 
 /**
  * The JSON Schema that every answer from the model must match, built from the

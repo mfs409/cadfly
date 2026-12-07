@@ -1,4 +1,5 @@
-import { type BlockColor, CATEGORY_COLORS, COMMANDS, type CommandDef } from "../language/commands";
+import { CATEGORY_COLORS, COMMANDS } from "../cad/blocks";
+import type { BlockColor, CommandDef } from "../language/commands";
 import { Category } from "../language/types";
 import { type ModeSpec, offers } from "../language/modes";
 

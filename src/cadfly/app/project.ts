@@ -2,7 +2,7 @@ import { describeSource, loadTarget, projectNameOf, withoutLoadParam } from "../
 import { LoadError, fetchProjectText } from "../fetchProject";
 import { keepOnlyMeshesNamed } from "../geometry/stl";
 import { History, type ProjectState, copyForHistory, replacingFileData, sameFileNames } from "../history";
-import { BLOCKS } from "../language/commands";
+import { BLOCKS } from "../cad/blocks";
 import { carryViewState } from "../language/edit";
 import type { StlFiles } from "../cad/files";
 import { parseProject, serializeProject } from "../language/format";

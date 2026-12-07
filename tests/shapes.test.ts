@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { commandById, BLOCKS } from "../src/cadfly/language/commands";
+import { commandById } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import type { Block, Program, Script } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";

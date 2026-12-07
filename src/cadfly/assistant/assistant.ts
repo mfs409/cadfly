@@ -1,7 +1,7 @@
 import type { Kernel } from "../geometry/kernel";
 import { type StlFiles, summarizeStlFiles } from "../cad/files";
 import type { Problem, Program } from "../language/types";
-import { runProgram } from "../language/run";
+import { runProgram } from "../cad/run";
 import type { ChatBackend, ChatMessage } from "./backend";
 import { type Op, OpError, applyOps } from "./ops";
 import { type BuiltPrompt, DEFAULT_BUDGET, type PromptBudget, type PromptState, type Turn, buildMessages, estimateTokens } from "./prompt";

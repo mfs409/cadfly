@@ -1,5 +1,5 @@
 import type { MeshData, Vec2, Vec3 } from "./geometry/kernel";
-import type { RunResult } from "./language/run";
+import type { RunResult } from "./cad/run";
 import type { Problem } from "./language/types";
 
 /**

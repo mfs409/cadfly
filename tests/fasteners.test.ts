@@ -6,9 +6,9 @@ import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, TurnAxis } from "../src/ca
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The fastener examples: each builds, the parts that must stay apart do

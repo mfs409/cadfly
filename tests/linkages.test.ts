@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { overlapVolume } from "../src/cadfly/geometry/clearance";
 import { sharedKernel } from "./helpers/kernel";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
 import { readExample } from "../src/cadfly/examples/read";
 import { chainLinks, fourBarLinkage, genevaDrive, livingHinge, universalJoint } from "../src/cadfly/examples/linkages";

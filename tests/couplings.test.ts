@@ -6,9 +6,9 @@ import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance"
 import type { Kernel, Solid, Vec3 } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The coupling examples: each builds as the separate bodies it is meant to be,

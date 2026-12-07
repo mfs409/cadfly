@@ -6,9 +6,9 @@ import { readExample } from "../src/cadfly/examples/read";
 import * as joints from "../src/cadfly/examples/ballJoints";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "../src/cadfly/language/types";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The two snap-together ball joints (the ball stud mount and the limited ball

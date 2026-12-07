@@ -4,8 +4,8 @@ import { type Kernel, ProbeShape } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { accepts, acceptsInScript } from "../src/cadfly/language/program";
 import { FinishError, OpenSide, finishCounts, finishEdges, hollow, openSideNamed } from "../src/cadfly/geometry/finish";
-import { runProgram } from "../src/cadfly/language/run";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Finishing solids: hollowing, rounding, beveling and filleting, their size

@@ -27,7 +27,7 @@ import { HitKind, layoutProgram, scriptSlots } from "../src/cadfly/ui/layout";
 import type { Program } from "../src/cadfly/language/types";
 import { box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The states of a finger or the mouse on the editor (pressing, carrying, moving

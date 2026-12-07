@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { sharedKernel } from "./helpers/kernel";
-import { COMMANDS, BLOCKS } from "../src/cadfly/language/commands";
+import { COMMANDS, BLOCKS } from "../src/cadfly/cad/blocks";
 import { BlockFlag, createBlock, fillFaces, insertBlocks, setArg, setFlag, setScriptFold, takeBlock, addScript, dropBlocks, moveScriptTo, removeScript, setScriptInputs, setScriptName, takeOutOfHolder, moveIntoNewHolder, unfoldTo } from "../src/cadfly/language/edit";
 import { allBlocks, blocksWithin, findBlock, findScript, blocksToWrap, createEmptyProgram, freshScriptName } from "../src/cadfly/language/program";
 import { validateProgram } from "../src/cadfly/language/format";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import type { Block, Program } from "../src/cadfly/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";

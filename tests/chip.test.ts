@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { ChipAction, canSelect, chipActionAt, chipButtons, chipObstacles } from "../src/cadfly/ui/editor/chip";
 import { type BlockLayout, PartKind } from "../src/cadfly/ui/layout";
 import { TEST_FRAME } from "./helpers/frame";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The bar of buttons over a tapped block: which buttons it has, where they go,

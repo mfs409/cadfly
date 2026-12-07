@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { buffersOf, combinedMesh, snapshotOf } from "../src/cadfly/snapshot";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** A run as plain data for the page, and the same triangles not being sent twice. */
 

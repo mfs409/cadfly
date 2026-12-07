@@ -10,7 +10,7 @@ import { layoutProgram } from "../src/cadfly/ui/layout";
 import { blk } from "./helpers/blocks";
 import { TEST_FRAME } from "./helpers/frame";
 import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/language/commands";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * What a drag does with the blocks it carries, where they can be dropped: onto
