@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { evaluateExpr } from "../src/cadfly/geometry/expr";
+import { evaluateExpr } from "../src/cadfly/language/expr";
 import { Scope } from "../src/cadfly/language/env";
 
 /** The chain of variable scopes that a run works in. */

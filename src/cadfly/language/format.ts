@@ -1,4 +1,4 @@
-import { RESERVED } from "../geometry/expr";
+import { RESERVED } from "./expr";
 import { type BlockSet, canDisable, canHide } from "./commands";
 import { VARIABLE_NAME, inputNames } from "./names";
 import { accepts, acceptsInScript, allBlocks, pointListOf } from "./program";

@@ -60,7 +60,6 @@ function leaks(layer: (file: string) => boolean, allowed: (file: string) => bool
  * and the expression language and result types that the program model uses.
  */
 const KNOWN_CORE_LEAKS: string[] = [
-  "language/commands/entries/code.ts -> geometry/expr.ts",
   "language/commands/entries/combine.ts -> geometry/kernel.ts",
   "language/commands/entries/place.ts -> geometry/arrange.ts",
   "language/commands/entries/place.ts -> geometry/finish.ts",
@@ -77,15 +76,10 @@ const KNOWN_CORE_LEAKS: string[] = [
   "language/commands/helpers.ts -> geometry/kernel.ts",
   "language/commands/helpers.ts -> geometry/sketch.ts",
   "language/commands/meaning.ts -> geometry/sketch.ts",
-  "language/edit.ts -> geometry/expr.ts",
-  "language/env.ts -> geometry/expr.ts",
   "language/env.ts -> geometry/kernel.ts",
   "language/files.ts -> geometry/kernel.ts",
   "language/files.ts -> geometry/stl.ts",
-  "language/format.ts -> geometry/expr.ts",
-  "language/names.ts -> geometry/expr.ts",
   "language/run.ts -> geometry/clearance.ts",
-  "language/run.ts -> geometry/expr.ts",
   "language/run.ts -> geometry/kernel.ts",
   "language/types.ts -> geometry/kernel.ts",
 ];

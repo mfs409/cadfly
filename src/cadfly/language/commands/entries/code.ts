@@ -5,7 +5,7 @@
  * Each entry is the whole definition of one block, as a `CommandDef`.
  */
 
-import { evaluateExpr, ExprError } from "../../../geometry/expr";
+import { evaluateExpr, ExprError } from "../../expr";
 import { ProgramError } from "../../env";
 import { inputNames, splitValues } from "../../names";
 import { BUILD, Category, isFlat } from "../../types";

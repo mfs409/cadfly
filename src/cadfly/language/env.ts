@@ -1,4 +1,4 @@
-import { ExprError, RESERVED, ValueKind, evaluateExpr } from "../geometry/expr";
+import { ExprError, RESERVED, ValueKind, evaluateExpr } from "./expr";
 import { VARIABLE_NAME } from "./names";
 import type { Kernel, Solid, Vec3 } from "../geometry/kernel";
 import type { StlFiles } from "./files";

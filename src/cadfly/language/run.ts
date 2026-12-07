@@ -1,7 +1,7 @@
 import type { Flat, Kernel, Solid } from "../geometry/kernel";
 import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";
 import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
-import { RESERVED } from "../geometry/expr";
+import { RESERVED } from "./expr";
 import { MAX_BUILT_BLOCKS, commandById, meaningOf } from "./commands";
 import { allBlocks } from "./program";
 import type { StlFiles } from "./files";

@@ -1,4 +1,4 @@
-import { RESERVED } from "../geometry/expr";
+import { RESERVED } from "./expr";
 
 /**
  * The names a program is made of: what a variable or an input may be called,

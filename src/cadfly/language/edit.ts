@@ -1,4 +1,4 @@
-import { RESERVED } from "../geometry/expr";
+import { RESERVED } from "./expr";
 import type { BlockSet } from "./commands";
 import { VARIABLE_NAME, inputNames, splitValues } from "./names";
 import { allBlocks, blocksToWrap, blocksWithin, canHold, canHoldInScript, canStartScript, findBlock, findBuildIndex, findScript, freshScriptId, freshScriptName, idCounter, isGlobalScript, pointLists, type BlockLocation, type InsertPoint } from "./program";
