@@ -81,9 +81,9 @@ describe("starting", () => {
 
 describe("while it goes on", () => {
   test("carried blocks follow the pointer and are aimed at where they would land", () => {
-    const g = aimedAt(carriedTo(carrying(), { x: 7, y: 2 }), { newScriptAt: { x: 1, y: 2 } });
+    const g = aimedAt(carriedTo(carrying(), { x: 7, y: 2 }), { newScript: true });
     expect(g.kind === GestureKind.Carrying && g.drag.pointer).toEqual({ x: 7, y: 2 });
-    expect(g.kind === GestureKind.Carrying && g.drag.newScriptAt).toEqual({ x: 1, y: 2 });
+    expect(g.kind === GestureKind.Carrying && g.drag.newScript).toBe(true);
     expect(g.kind === GestureKind.Carrying && g.drag.snap).toBeUndefined();
     // the blocks and the program they came from stay as they were
     expect(g.kind === GestureKind.Carrying && g.drag.startedFrom).toBe(program);

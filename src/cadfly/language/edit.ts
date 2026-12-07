@@ -1,8 +1,8 @@
 import { RESERVED } from "../geometry/expr";
 import { blankBlock, blockWith, commandById } from "./commands";
 import { VARIABLE_NAME, inputNames, splitValues } from "./env";
-import { allBlocks, blocksToWrap, blocksWithin, canHold, canHoldInScript, findBlock, findBuildIndex, findScript, freshScriptId, idCounter, isGlobalScript, pointLists, type BlockLocation, type InsertPoint } from "./program";
-import { BUILD, type Block, type Point, type Program, type Script } from "./types";
+import { allBlocks, blocksToWrap, blocksWithin, canHold, canHoldInScript, canStartScript, findBlock, findBuildIndex, findScript, freshScriptId, freshScriptName, idCounter, isGlobalScript, pointLists, type BlockLocation, type InsertPoint } from "./program";
+import { BUILD, type Block, type Program, type Script } from "./types";
 
 /**
  * This file implements all of the operations that restructure a Program.  Every
@@ -144,8 +144,8 @@ export function insertBlocks(program: Program, point: InsertPoint, blocks: Block
     if (!script) throw new Error("no such script to put them in");
     script.blocks.splice(point.index, 0, ...placed);
   } else {
-    const { at } = point.newScript;
-    next.push({ id: freshScriptId(next), ...(at ? { at: roundedPlace(at) } : {}), blocks: placed });
+    // blocks that are all `set` can be a global script; others need a named one
+    next.push({ id: freshScriptId(next), ...(canStartScript(placed) ? {} : { name: freshScriptName(next) }), blocks: placed });
   }
   return next;
 }
@@ -238,13 +238,6 @@ export function unfoldTo(program: Program, blockId: string): Program {
   return next;
 }
 
-/** A place on the workspace, rounded to 2 decimals and not less than 0 */
-function roundedPlace(at: Point): Point {
-  /** Round to 2 decimals, and not below 0. */
-  const round = (v: number) => Math.max(0, Math.round(v * 100) / 100);
-  return { x: round(at.x), y: round(at.y) };
-}
-
 /**
  * Fold a script (or open it again): only its first block and a strip for
  * the rest are shown. Nothing else changes.
@@ -314,10 +307,9 @@ function checkScriptName(program: Program, name: string, renamingId?: string): v
  * @param program The program (not changed).
  * @param name The script's name.
  * @param inputs The names of its inputs, as text: "w, h" (default: none).
- * @param at Where it floats (default: below the other scripts).
  * @returns A new program with the script at the end of its list.
  */
-export function addScript(program: Program, name: string, inputs = "", at?: Point): Program {
+export function addScript(program: Program, name: string, inputs = ""): Program {
   checkScriptName(program, name);
   inputNames(inputs);
   const next = structuredClone(program);
@@ -325,7 +317,6 @@ export function addScript(program: Program, name: string, inputs = "", at?: Poin
     id: freshScriptId(next),
     name,
     ...(inputs.trim() ? { inputs: inputs.trim() } : {}),
-    ...(at ? { at: { x: Math.max(0, at.x), y: Math.max(0, at.y) } } : {}),
     blocks: [],
   });
   return next;

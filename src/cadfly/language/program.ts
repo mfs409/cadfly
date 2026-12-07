@@ -1,5 +1,5 @@
 import { POINT_HOLDERS, POINT_LIST_FLOW, commandById } from "./commands";
-import { BUILD, type Block, type Point, type Program, type Script } from "./types";
+import { BUILD, type Block, type Program, type Script } from "./types";
 
 /**
  * Functions for working with programs.  These won't modify a program, but might
@@ -79,14 +79,13 @@ export type ListPoint = { parentId: string; index: number } | { scriptId: string
 /**
  * A place within a program where blocks can be put. There are three kinds:
  * - A place in a list of blocks, inside a block or in a script
- * - A new global script, which is added to the end of the program's list.  Its
- *   `at` is where it floats; with no `at` it has no place of its
- *   own, and is drawn below the script before it. (Only `set` blocks may start
- *   one.)
+ * - A new script, which is added to the end of the program's list: a global
+ *   one when every block is `set`, and otherwise a named one, which gets a name
+ *   nobody has.
  * - The end of the `build` script, which is where blocks that are simply added
  *   to the program go. If there is no `build` yet, one is made.
  */
-export type InsertPoint = ListPoint | { newScript: { at?: Point } } | { end: true };
+export type InsertPoint = ListPoint | { newScript: true } | { end: true };
 
 /**
  * The blocks that a holder dropped at `point` would wrap: when exactly one
@@ -274,9 +273,22 @@ export function acceptsInScript(script: Script, kind: string): boolean {
   return script.name === undefined ? kind === "set" : !def.piece;
 }
 
+/** A script with a name, for asking what a named script takes */
+const NAMED_PROBE: Script = { id: "", name: "script", blocks: [] };
+
 /**
- * Can these blocks start a new global script, which is what dropping them in
- * empty space does? Only if there are some, and every one is a `set`.
+ * Can these blocks start a new named script, which is what dropping them in
+ * empty space does? Only if there are some, and a script takes every one.
+ *
+ * @param blocks The blocks, with the blocks inside them.
+ */
+export function canStartNamedScript(blocks: Block[]): boolean {
+  return blocks.length > 0 && canHoldInScript(blocks, NAMED_PROBE);
+}
+
+/**
+ * Can these blocks start a new global script? Only if there are some, and
+ * every one is a `set`.
  */
 export function canStartScript(blocks: Block[]): boolean {
   return blocks.length > 0 && blocks.every((b) => b.kind === "set");

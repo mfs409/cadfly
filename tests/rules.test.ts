@@ -3,7 +3,7 @@ import type { Program } from "../src/cadfly/language/types";
 import { layoutProgram } from "../src/cadfly/ui/layout";
 import { modeByName } from "../src/cadfly/language/modes";
 import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, sameValue, scrollNeedsDrawing, valueToKeep } from "../src/cadfly/ui/rules";
-import { box, set } from "./helpers/blocks";
+import { blk, box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 
 /**
@@ -29,7 +29,6 @@ describe("where carried blocks would land", () => {
   const measure = (t: string) => t.length * 0.1;
   const program = (): Program => oneScript([box("a"), box("b")]);
   const layout = (p: Program) => layoutProgram(p, { x: 1, y: 2, width: 8, measure });
-  const origin = { x: 1, y: 2 };
   const builder = modeByName("Builder");
   const firstSteps = modeByName("First steps");
 
@@ -37,34 +36,35 @@ describe("where carried blocks would land", () => {
     const p = program();
     const l = layout(p);
     const target = l.dropPoints[1];
-    const plan = dropPlan(l, p, [box("c")], { x: target.x + 0.1, y: target.y + 0.1 }, true, origin, builder, 0.9);
+    const plan = dropPlan(l, p, [box("c")], { x: target.x + 0.1, y: target.y + 0.1 }, true, builder, 0.9);
     expect(plan.snap).toMatchObject({ scriptId: "s1", index: 1 });
-    expect(plan.newScriptAt).toBeUndefined();
+    expect(plan.newScript).toBeUndefined();
   });
 
-  test("far from every drop point, a set block starts a script of its own where it is, in a mode that has scripts", () => {
+  test("far from every drop point, a set block starts a script of its own, in a mode that has scripts", () => {
     const p = program();
-    const plan = dropPlan(layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, origin, builder, 0.9);
+    const plan = dropPlan(layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, builder, 0.9);
     expect(plan.snap).toBeUndefined();
-    expect(plan.newScriptAt).toEqual({ x: 29, y: 28 });
+    expect(plan.newScript).toBe(true);
   });
 
-  test("any other block far from everything goes nowhere, and so does a set block in a mode with no scripts", () => {
+  test("any other block far from everything starts a script too, in a mode that has scripts, and goes nowhere in one that has none", () => {
     const p = program();
-    expect(dropPlan(layout(p), p, [box("c")], { x: 30, y: 30 }, true, origin, builder, 0.9)).toEqual({});
-    expect(dropPlan(layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, origin, firstSteps, 0.9)).toEqual({});
+    expect(dropPlan(layout(p), p, [box("c")], { x: 30, y: 30 }, true, builder, 0.9)).toEqual({ newScript: true });
+    expect(dropPlan(layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, firstSteps, 0.9)).toEqual({});
+    expect(dropPlan(layout(p), p, [box("c")], { x: 30, y: 30 }, true, firstSteps, 0.9)).toEqual({});
   });
 
-  test("a place left of or above the workspace's corner is not negative", () => {
+  test("a block that no script takes, such as a vertex, goes nowhere", () => {
     const p = program();
-    expect(dropPlan(layout(p), p, [set("w", "5")], { x: -20, y: -20 }, true, origin, builder, 0.9).newScriptAt).toEqual({ x: 0, y: 0 });
+    expect(dropPlan(layout(p), p, [blk("v", "vertex")], { x: 30, y: 30 }, true, builder, 0.9)).toEqual({});
   });
 
   test("a pointer outside the workspace lands nowhere, even right on a drop point", () => {
     const p = program();
     const l = layout(p);
     const target = l.dropPoints[0];
-    expect(dropPlan(l, p, [box("c")], { x: target.x, y: target.y }, false, origin, builder, 0.9)).toEqual({});
+    expect(dropPlan(l, p, [box("c")], { x: target.x, y: target.y }, false, builder, 0.9)).toEqual({});
   });
 });
 

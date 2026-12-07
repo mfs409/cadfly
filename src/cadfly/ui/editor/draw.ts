@@ -1,6 +1,6 @@
 import { blocksToWrap, hasBlocks } from "../../language/program";
 import type { Block, Program } from "../../language/types";
-import { type BlockLayout, type Part, PartKind, type ProgramLayout, type Rect, ScriptHeaderKind, ScriptRole, blockOutline, layoutProgram, metricsForTouch } from "../layout";
+import { type BlockLayout, type Part, PartKind, type ProgramLayout, type Rect, ScriptHeaderKind, ScriptRole, blockOutline, layoutProgram, metricsForTouch, newScriptMarker } from "../layout";
 import { Icon } from "../icons";
 import type { PiecePool, ShapePool } from "../pool";
 import type { BlockColors, Theme } from "../theme";
@@ -279,11 +279,8 @@ export function draw(ctx: EditorContext) {
   // where the carried blocks would land
   if (g.kind === GestureKind.Carrying) {
     drawSnap(ctx, g.drag.programWithout);
-    if (g.drag.newScriptAt && carried) {
-      const w = Math.max(...carried.blocks.map((b) => b.bounds.w), 1);
-      const h = carried.bottom - (g.drag.pointer.y + g.drag.grabOffset.dy);
-      world.draw({ x: workArea(frame).x + g.drag.newScriptAt.x, y: workArea(frame).y + g.drag.newScriptAt.y, w, h, fill: c.newScriptFill, line: c.newScriptLine, lineWidth: 0.03, boxZ: zIndex(3) });
-    }
+    const marker = g.drag.newScript ? newScriptMarker(st.layout) : undefined;
+    if (marker) world.draw({ ...marker, fill: c.newScriptLine, boxZ: zIndex(3) });
   }
 
   // the script that is being moved: a bar where it would be put, and its header at the pointer

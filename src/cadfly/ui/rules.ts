@@ -5,8 +5,8 @@ import { type ModeSpec, canDropFree } from "../language/modes";
 /**
  * Small decisions the interface makes, written as plain functions of plain
  * values so that they can be checked without a screen: whether a gesture has
- * gone stale, where carried blocks would land, whether a moved script has
- * really moved, and what a field edit leaves in the field.
+ * gone stale, where carried blocks would land, and what a field edit leaves in
+ * the field.
  */
 
 /**
@@ -28,17 +28,17 @@ export interface DropPlan {
   /** The drop point they would snap to, if one is near enough and takes them */
   snap?: DropPoint;
   /**
-   * Where they would start a new script of their own, in the workspace (meters
-   * from its top left), when there is nothing to snap to and the mode lets them
+   * Would they start a new script of their own, at the end of the program's
+   * scripts? They would when there is nothing to snap to and the mode lets them.
    */
-  newScriptAt?: Point;
+  newScript?: boolean;
 }
 
 /**
  * Work out where carried blocks would land: on the nearest drop point that
  * takes all of them, if one is near enough, and otherwise, if they may start a
- * script, in open space right where they are. Nothing lands when the pointer is
- * outside the workspace.
+ * script, in open space, as a new script at the end. Nothing lands when the
+ * pointer is outside the workspace.
  *
  * @param layout The layout of the program the blocks are being dragged over.
  * @param program That program (the one without the carried blocks).
@@ -46,11 +46,10 @@ export interface DropPlan {
  * @param corner Where the top left of the blocks is, in the workspace.
  * @param pointerInWorkspace Is the pointer over the part of the screen that
  *                           shows the program?
- * @param workOrigin Where the workspace's top left is.
  * @param mode The mode in use, if any.
  * @param snapDistance How near a drop point has to be to count.
  */
-export function dropPlan(layout: ProgramLayout, program: Program, blocks: Block[], corner: Point, pointerInWorkspace: boolean, workOrigin: Point, mode: ModeSpec | undefined, snapDistance: number): DropPlan {
+export function dropPlan(layout: ProgramLayout, program: Program, blocks: Block[], corner: Point, pointerInWorkspace: boolean, mode: ModeSpec | undefined, snapDistance: number): DropPlan {
   if (!pointerInWorkspace) return {};
   const snap = nearestPoint(
     acceptingPoints(layout, program, blocks),
@@ -60,7 +59,7 @@ export function dropPlan(layout: ProgramLayout, program: Program, blocks: Block[
   );
   if (snap) return { snap };
   if (!canDropFree(mode, blocks)) return {};
-  return { newScriptAt: { x: Math.max(0, corner.x - workOrigin.x), y: Math.max(0, corner.y - workOrigin.y) } };
+  return { newScript: true };
 }
 
 /**
@@ -210,4 +209,14 @@ export function sameValue(a: unknown, b: unknown): boolean {
  */
 export function deletedMessage(count: number): string {
   return count === 1 ? "Deleted a block." : `Deleted ${count} blocks.`;
+}
+
+/**
+ * What to tell the person after dropped blocks started a new script, which goes
+ * at the end of the scripts and may be out of sight.
+ *
+ * @param name The script's name, or nothing for a script that has none.
+ */
+export function newScriptMessage(name: string | undefined): string {
+  return name === undefined ? "Started a new script at the end." : `Started a new script, ${name}, at the end.`;
 }

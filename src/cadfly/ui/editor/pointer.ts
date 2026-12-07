@@ -1,12 +1,12 @@
 import { commandById } from "../../language/commands";
-import { createBlock, dropBlocks as dropIntoProgram, insertBlocks, moveScriptTo, takeBlock } from "../../language/edit";
+import { createBlock, dropBlocks as dropIntoProgram, insertBlocks, moveScriptTo, setScriptFold, takeBlock } from "../../language/edit";
 import { blocksWithin, findBlock } from "../../language/program";
 import type { Point, Program } from "../../language/types";
 import { HitKind, hit } from "../layout";
 import { allowsScripts } from "../../language/modes";
-import { deletedMessage, dropPlan, isStale, sameValue } from "../rules";
+import { deletedMessage, dropPlan, isStale, newScriptMessage, sameValue } from "../rules";
 import type { Actions } from "./actions";
-import { PALETTE_GRAB, SNAP, inWorkspace, overTrash, workArea } from "./geometry";
+import { PALETTE_GRAB, PROBLEM_REVEAL, SNAP, inWorkspace, overTrash } from "./geometry";
 import {
   type Drag,
   type Gesture,
@@ -59,7 +59,7 @@ export function retarget(ctx: EditorContext) {
   const d = g.drag;
   const corner = { x: d.pointer.x + d.grabOffset.dx, y: d.pointer.y + d.grabOffset.dy + st.scrollY };
   // near nothing to join, a drop in the workspace starts a global script of its own, right there, if that is allowed; otherwise the blocks go back
-  st.gesture = aimedAt(g, dropPlan(st.layout, d.programWithout, d.blocks, corner, inWorkspace(d.pointer, ctx.frame()) && !overTrash(d.pointer, ctx.minTarget(), ctx.frame()), workArea(ctx.frame()), host.mode?.(), SNAP));
+  st.gesture = aimedAt(g, dropPlan(st.layout, d.programWithout, d.blocks, corner, inWorkspace(d.pointer, ctx.frame()) && !overTrash(d.pointer, ctx.minTarget(), ctx.frame()), host.mode?.(), SNAP));
 }
 
 /**
@@ -182,22 +182,45 @@ export class PointerHandlers {
   private dropBlocks(d: Drag, p: Point) {
     let next: Program | undefined;
     let thrownAway = false;
+    let startedScript = false;
     if (isStale(d.startedFrom, this.host.program())) next = undefined;
     else if (overTrash(p, this.ctx.minTarget(), this.ctx.frame())) {
       // carried onto the trash: thrown away
       next = d.programWithout;
       thrownAway = true;
     }
-    else if (d.snap) next = dropIntoProgram(d.programWithout, d.snap, d.blocks);
-    else if (d.newScriptAt) next = insertBlocks(d.programWithout, { newScript: { at: d.newScriptAt } }, d.blocks);
+    else if (d.snap) {
+      next = dropIntoProgram(d.programWithout, d.snap, d.blocks);
+      // blocks put at the end of a folded script open it, so that they are seen to have gone in
+      if ("scriptId" in d.snap) next = setScriptFold(next, d.snap.scriptId, false);
+    }
+    else if (d.newScript) {
+      next = insertBlocks(d.programWithout, { newScript: true }, d.blocks);
+      startedScript = true;
+    }
     // dropped nowhere: put back as it was
     if (next && !sameValue(next, this.host.program())) {
       this.host.change(next);
+      if (startedScript) this.showNewScript();
       if (thrownAway) {
         const count = blocksWithin(d.blocks).length;
         this.host.notify?.(deletedMessage(count), false, true);
       }
     } else this.ctx.render();
+  }
+
+  /**
+   * Bring the script that dropped blocks started into view and say so: it goes
+   * at the end of the order, which can be far from where the blocks were put
+   * down.
+   */
+  private showNewScript() {
+    const added = this.host.program().at(-1);
+    const frame = this.st.layout.scripts.find((s) => s.scriptId === added?.id)?.frame;
+    // a program with one script has no frame: its blocks are what there is to show
+    const rect = frame ?? this.st.layout.blocks.find((b) => b.block.id === added?.blocks[0]?.id)?.bounds;
+    if (rect) this.ctx.reveal(rect, PROBLEM_REVEAL);
+    this.host.notify?.(newScriptMessage(added?.name), false);
   }
 
   /**

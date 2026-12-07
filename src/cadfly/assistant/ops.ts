@@ -222,7 +222,7 @@ function doAppend(ctx: OpContext, op: Extract<Op, { op: "append" }>): void {
     if (!allowsScripts(ctx.mode)) throw new OpError(`${label}: there are no scripts besides build to add to now`);
     if (to === "globals") {
       if (!canStartScript(blocks)) throw new OpError(`${label}: only set blocks can go in the globals`);
-      ctx.program = insertBlocks(ctx.program, { newScript: {} }, blocks);
+      ctx.program = insertBlocks(ctx.program, { newScript: true }, blocks);
     } else {
       const script = ctx.program.find((sc) => sc.name === to);
       if (!script) throw new OpError(`${label}: there is no script called "${to}" (the scripts are ${ctx.program.flatMap((sc) => (sc.name === undefined ? [] : [sc.name])).join(", ")}; or "globals")`);

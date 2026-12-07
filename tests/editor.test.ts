@@ -6,7 +6,7 @@ import { Editor, type EditorHost } from "../src/cadfly/ui/editor";
 import { scriptSlots } from "../src/cadfly/ui/layout";
 import { PiecePool } from "../src/cadfly/ui/pool";
 import type { Surface } from "../src/cadfly/ui/surface";
-import { box } from "./helpers/blocks";
+import { box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 import { theme } from "./helpers/theme";
 
@@ -19,6 +19,8 @@ import { theme } from "./helpers/theme";
 
 /** What a test needs to drive an editor and look at what it did. */
 interface Setup {
+  /** What the editor told the person, in order. */
+  told: () => string[];
   /** The editor being checked. */
   editor: Editor;
   /** The program the host holds now. */
@@ -36,7 +38,9 @@ interface Setup {
 /** An editor over a stand-in for the surface, holding this program. */
 function setup(start: Program): Setup {
   let current = start;
-  const host: EditorHost = { program: () => current, change: (next) => void (current = next), problem: () => undefined };
+  let told: string[] = [];
+  // as the page does, the editor is told of a change at once
+  const host: EditorHost = { program: () => current, change: (next) => void ((current = next), editor?.update()), problem: () => undefined, notify: (message) => void told.push(message) };
   const listeners = new Map<string, Set<unknown>>(); // cast: the listeners are only counted
   const canvas = document.createElement("canvas");
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720, x: 0, y: 0, toJSON: () => ({}) });
@@ -59,8 +63,8 @@ function setup(start: Program): Setup {
     onFrame: (f: (seconds: number) => void) => (frames.push(f), () => void unsubscribed++),
     onResize: () => () => void unsubscribed++,
   } as unknown as Surface; // cast: only what the editor reads of a surface
-  const editor = new Editor(host, surface, theme);
-  return { editor, program: () => current, setProgram: (next) => void (current = next), frame: () => frames.forEach((f) => f(0.016)), listeners, unsubscribed: () => unsubscribed };
+  const editor: Editor = new Editor(host, surface, theme);
+  return { editor, told: () => told, program: () => current, setProgram: (next) => void (current = next), frame: () => frames.forEach((f) => f(0.016)), listeners, unsubscribed: () => unsubscribed };
 }
 
 /** The parts of an editor that tests reach into. */
@@ -347,5 +351,70 @@ describe("moving a script by its header", () => {
     const before = program();
     drag(editor, headerOf(editor, "s1"), { x: 6, y: 6 });
     expect(program()).toBe(before);
+  });
+});
+
+describe("dropping blocks on open space", () => {
+  /** Press on a block, drag it to a point in steps, and let go there. */
+  const dragBlock = (editor: Editor, blockId: string, to: { x: number; y: number }) => {
+    const { st } = inside(editor);
+    const bounds = st.layout.blocks.find((b) => b.block.id === blockId)!.bounds;
+    const from = { x: bounds.x + 0.05, y: bounds.y + bounds.h / 2 - st.scrollY };
+    pointer(editor, "pointerdown", from);
+    for (let i = 1; i <= 8; i++) pointer(editor, "pointermove", { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
+    pointer(editor, "pointerup", to);
+  };
+
+  test("a set block dropped there starts a new script at the end of the order", () => {
+    started.editor.dispose();
+    started = setup(oneScript([set("w"), box("b")]));
+    started.editor.update();
+    dragBlock(started.editor, "w", { x: 12, y: 7 });
+    expect(started.program().map((x) => x.blocks.map((b) => b.id))).toEqual([["b"], ["w"]]);
+    expect(started.program()[1].at).toBeUndefined();
+  });
+
+  test("a block that is not a set block starts a named script too", () => {
+    started.editor.dispose();
+    started = setup(oneScript([box("a"), box("b")]));
+    started.editor.update();
+    dragBlock(started.editor, "a", { x: 12, y: 7 });
+    expect(started.program().map((x) => x.blocks.map((b) => b.id))).toEqual([["b"], ["a"]]);
+    expect(started.program()[1].name).toBe("script1");
+    expect(started.told()).toEqual(["Started a new script, script1, at the end."]);
+  });
+
+  test("a block dropped on the strip of a folded script goes in at its end, and the script opens", () => {
+    started.editor.dispose();
+    const folded: Program = [
+      { id: "s1", name: "build", collapsed: true, blocks: [box("a1"), box("a2")] },
+      { id: "s2", name: "f", blocks: [box("b1"), box("b2")] },
+    ];
+    started = setup(folded);
+    started.editor.update();
+    const { editor } = started;
+    const { st } = inside(editor);
+    const strip = st.layout.scripts[0].strip!;
+    // the top left of the carried block is what is nearest to a place: the pointer is a little in from it
+    dragBlock(editor, "b1", { x: strip.x + 0.4, y: strip.y + 0.3 - st.scrollY });
+    const [build, f] = started.program();
+    expect(build.blocks.map((b) => b.id)).toEqual(["a1", "a2", "b1"]);
+    expect(f.blocks.map((b) => b.id)).toEqual(["b2"]);
+    expect(build.collapsed).toBeUndefined();
+  });
+
+  test("the new script is brought into view when it is out of sight, and the person is told", () => {
+    started.editor.dispose();
+    started = setup(oneScript([set("w"), ...Array.from({ length: 40 }, (_, i) => box(`b${i}`))]));
+    started.editor.update();
+    const { editor } = started;
+    expect(inside(editor).st.scrollY).toBeLessThan(1);
+    dragBlock(editor, "w", { x: 12, y: 7 });
+    const { st } = inside(editor);
+    const added = st.layout.scripts.at(-1)!;
+    expect(started.program().at(-1)!.blocks.map((b) => b.id)).toEqual(["w"]);
+    expect(st.scrollY).toBeGreaterThan(5); // the end of forty blocks is far below where it was dropped
+    expect(added.frame.y).toBeGreaterThanOrEqual(st.scrollY - 1e-6);
+    expect(started.told().length).toBe(1);
   });
 });

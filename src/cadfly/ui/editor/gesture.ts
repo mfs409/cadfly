@@ -61,11 +61,8 @@ export interface Drag {
   pointer: Point;
   /** The drop point the blocks would snap to if they were dropped now */
   snap?: DropPoint;
-  /**
-   * Dropped here they would start a new script, at this place in the workspace
-   * (not near anything to join)
-   */
-  newScriptAt?: Point;
+  /** Dropped here they would start a new script at the end (not near anything to join) */
+  newScript?: boolean;
 }
 
 /**
@@ -207,7 +204,7 @@ export function carriedTo(g: Gesture, pointer: Point): Gesture {
  * @param plan Where they would land.
  */
 export function aimedAt(g: Gesture, plan: DropPlan): Gesture {
-  return g.kind === GestureKind.Carrying ? { ...g, drag: { ...g.drag, snap: plan.snap, newScriptAt: plan.newScriptAt } } : g;
+  return g.kind === GestureKind.Carrying ? { ...g, drag: { ...g.drag, snap: plan.snap, newScript: plan.newScript } } : g;
 }
 
 /**

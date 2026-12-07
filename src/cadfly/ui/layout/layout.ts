@@ -197,7 +197,7 @@ export function layoutProgram(program: Program, opts: LayoutOptions): ProgramLay
     for (const { script, headed, folded } of row) {
       const dropPointsBefore = out.dropPoints.length;
       const inner = layoutList(ctx, folded ? [] : script.blocks, null, script.id, x, y, Math.max(opts.width - (x - opts.x), 3));
-      // nothing can be dropped on a hidden part
+      // nothing can be dropped among hidden blocks: a folded script takes them at its end, from its strip
       if (folded) out.dropPoints.length = dropPointsBefore;
       rowBottom = Math.max(rowBottom, inner.bottom);
       if (!headed) continue;
@@ -210,6 +210,7 @@ export function layoutProgram(program: Program, opts: LayoutOptions): ProgramLay
       if (folded) {
         layout.strip = { x, y: stripY, w: Math.max(FOLDED_MIN_W, inner.right - x), h: m.foldH };
         out.bottom = Math.max(out.bottom, layout.strip.y + layout.strip.h);
+        out.dropPoints.push({ ...listPoint(null, script.id, script.blocks.length), x, y: stripY });
       }
       out.scripts.push(layout);
       // the next frame in the row starts after this one, and its blocks a little in from it

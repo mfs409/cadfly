@@ -1,5 +1,5 @@
 import { COMMANDS, type CommandDef, canDisable, canHide } from "./commands";
-import { allBlocks, canStartScript } from "./program";
+import { allBlocks, canStartNamedScript } from "./program";
 import type { Block, Program } from "./types";
 
 /**
@@ -64,15 +64,15 @@ function offersSwitches(mode: ModeSpec | undefined): boolean {
 
 /**
  * May blocks that were carried be dropped in empty space? That starts a new
- * global script, so it is allowed only in a mode that has scripts, and only for
- * `set` blocks. Anywhere else the blocks go back to
- * where they came from.
+ * script, so it is allowed only in a mode that has scripts, and only for blocks
+ * that a script takes (not a vertex, for example). Anywhere else the blocks go
+ * back to where they came from.
  *
  * @param mode The mode in use, if any.
  * @param blocks The blocks that are being carried.
  */
 export function canDropFree(mode: ModeSpec | undefined, blocks: Block[]): boolean {
-  return allowsScripts(mode) && canStartScript(blocks);
+  return allowsScripts(mode) && canStartNamedScript(blocks);
 }
 
 /**

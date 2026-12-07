@@ -154,8 +154,8 @@ describe("carrying blocks out of a script", () => {
     const first = takeBlock(floating(), "b1");
     const second = takeBlock(first.program, "b2");
     expect(second.program).toEqual([{ id: "s1", name: "build", at: { x: 2, y: 3 }, collapsed: true, blocks: [] }]); // build stays, empty
-    const placed = insertBlocks(second.program, { newScript: { at: { x: 1, y: 1 } } }, [...first.blocks, ...second.blocks]);
-    expect(placed[1]).toEqual({ id: "s2", at: { x: 1, y: 1 }, blocks: [blk("b1", "box"), blk("b2", "union", {}, [])] });
+    const placed = insertBlocks(second.program, { newScript: true }, [...first.blocks, ...second.blocks]);
+    expect(placed[1]).toEqual({ id: "s2", name: "script1", blocks: [blk("b1", "box"), blk("b2", "union", {}, [])] }); // shapes need a named script
   });
 });
 
@@ -165,8 +165,8 @@ describe("putting down no blocks", () => {
     sameButCopy(insertBlocks(p, { scriptId: "s1", index: 1 }, []), p);
     sameButCopy(insertBlocks(p, { scriptId: "s1", index: 0 }, []), p);
     sameButCopy(insertBlocks(p, { parentId: "b2", index: 0 }, []), p);
-    sameButCopy(insertBlocks(p, { newScript: { at: { x: 1, y: 1 } } }, []), p);
-    expect(insertBlocks([], { newScript: { at: { x: 1, y: 1 } } }, [])).toEqual([]);
+    sameButCopy(insertBlocks(p, { newScript: true }, []), p);
+    expect(insertBlocks([], { newScript: true }, [])).toEqual([]);
   });
 });
 
@@ -227,17 +227,23 @@ describe("making blocks with ids", () => {
 });
 
 describe("taking and putting down scripts", () => {
-  test("dropping at a place starts a new global script there, at the end of the program", () => {
-    const next = insertBlocks(oneScript([box("a1")]), { newScript: { at: { x: 4.2345, y: 2 } } }, [set("n1"), set("n2", "d")]);
+  test("dropping on open space starts a new global script at the end of the program, with no place of its own", () => {
+    const next = insertBlocks(oneScript([box("a1")]), { newScript: true }, [set("n1"), set("n2", "d")]);
     expect(columns(next)).toEqual([["a1"], ["n1", "n2"]]);
-    expect(next[1].at).toEqual({ x: 4.23, y: 2 });
+    expect(next[1]).toEqual({ id: "s2", blocks: [set("n1"), set("n2", "d")] });
     expect(next[1].name).toBeUndefined();
-    expect(next[0].at).toBeUndefined();
   });
 
-  test("a place cannot be negative, and a new script may have no place at all", () => {
-    expect(insertBlocks(createEmptyProgram(), { newScript: { at: { x: -3, y: 1 } } }, [set("n")])[1]).toEqual({ id: "s2", at: { x: 0, y: 1 }, blocks: [set("n")] });
-    expect(insertBlocks(createEmptyProgram(), { newScript: {} }, [set("n")])[1]).toEqual({ id: "s2", blocks: [set("n")] });
+  test("blocks that are not all set blocks start a named script, with a name nobody has", () => {
+    const next = insertBlocks(oneScript([box("a1")]), { newScript: true }, [box("n1")]);
+    expect(next[1]).toEqual({ id: "s2", name: "script1", blocks: [box("n1")] });
+    const again = insertBlocks(next, { newScript: true }, [set("g"), box("n2")]);
+    expect(again[2]).toEqual({ id: "s3", name: "script2", blocks: [set("g"), box("n2")] });
+    expect(() => validateProgram(again)).not.toThrow();
+  });
+
+  test("a new script gets the next free id", () => {
+    expect(insertBlocks(createEmptyProgram(), { newScript: true }, [set("n")])[1]).toEqual({ id: "s2", blocks: [set("n")] });
   });
 
   test("dropping into the middle or the end of a script adds to that script", () => {
@@ -314,11 +320,11 @@ describe("taking and putting down scripts", () => {
 });
 
 describe("making, removing and renaming named scripts", () => {
-  test("addScript adds an empty named script at the end, with inputs and a place if given", () => {
-    const next = addScript(oneScript([box("a")]), "leg", " x, y ", { x: 3.5, y: -2 });
+  test("addScript adds an empty named script at the end, with inputs if given", () => {
+    const next = addScript(oneScript([box("a")]), "leg", " x, y ");
     expect(next).toHaveLength(2);
-    expect(next[1]).toEqual({ id: "s2", name: "leg", inputs: "x, y", at: { x: 3.5, y: 0 }, blocks: [] });
-    expect(addScript(createEmptyProgram(), "leg")[1]).toEqual({ id: "s2", name: "leg", blocks: [] }); // no inputs, no place
+    expect(next[1]).toEqual({ id: "s2", name: "leg", inputs: "x, y", blocks: [] });
+    expect(addScript(createEmptyProgram(), "leg")[1]).toEqual({ id: "s2", name: "leg", blocks: [] }); // no inputs
     expect(() => validateProgram(next)).not.toThrow();
   });
 
@@ -616,7 +622,7 @@ describe("dropping an empty holder above blocks wraps them", () => {
   });
 
   test("a new script, the end of the program, or a global script is never wrapped", () => {
-    expect(blocksToWrap(three3(), { newScript: { at: { x: 1, y: 1 } } }, [holder()])).toEqual([]);
+    expect(blocksToWrap(three3(), { newScript: true }, [holder()])).toEqual([]);
     expect(blocksToWrap(three3(), { end: true }, [holder()])).toEqual([]);
     expect(dropBlocks(createEmptyProgram(), { scriptId: "s1", index: 0 }, [holder()])).toEqual([{ id: "s1", name: "build", blocks: [holder()] }]);
     const withGlobal: Program = [{ id: "s1", blocks: [set("g1"), set("g2", "d")] }, ...three3()];

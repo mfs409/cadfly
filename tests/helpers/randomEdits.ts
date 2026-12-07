@@ -82,7 +82,7 @@ function dropSomewhere(program: Program, blocks: Block[], random: Random): { pro
   const choices: { where: string; make: () => Program }[] = legalPoints(program, blocks).map((point) => ({ where: JSON.stringify(point), make: () => dropBlocks(program, point, blocks) }));
   const build = program.find((s) => s.name === "build");
   if (build && canHoldInScript(blocks, build)) choices.push({ where: "end of build", make: () => insertBlocks(program, { end: true }, blocks) });
-  if (canStartScript(blocks)) choices.push({ where: "a new script", make: () => insertBlocks(program, { newScript: { at: { x: Math.floor(random() * 20), y: Math.floor(random() * 20) } } }, blocks) });
+  if (canStartScript(blocks)) choices.push({ where: "a new script", make: () => insertBlocks(program, { newScript: true }, blocks) });
   if (!choices.length) return undefined;
   const chosen = pick(random, choices);
   return { program: chosen.make(), where: chosen.where };
@@ -172,8 +172,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     make(program, random) {
       const name = freshScriptName(program);
       const inputs = random() < 0.5 ? "" : "p1, p2";
-      const at = random() < 0.5 ? undefined : { x: Math.floor(random() * 30), y: Math.floor(random() * 30) };
-      return { label: `add script ${name}(${inputs})`, program: addScript(program, name, inputs, at) };
+      return { label: `add script ${name}(${inputs})`, program: addScript(program, name, inputs) };
     },
   },
   {

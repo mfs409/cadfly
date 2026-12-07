@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { setScriptFold } from "../src/cadfly/language/edit";
 import type { Program, Script } from "../src/cadfly/language/types";
-import { type ProgramLayout, type Rect, layoutProgram, nearestSlot, scriptSlots } from "../src/cadfly/ui/layout";
+import { type ProgramLayout, type Rect, layoutProgram, nearestSlot, newScriptMarker, scriptSlots } from "../src/cadfly/ui/layout";
 import { box } from "./helpers/blocks";
 
 /**
@@ -86,5 +86,34 @@ describe("the place nearest a point", () => {
 
   test("a script with nowhere to go has no nearest place", () => {
     expect(nearestSlot(lay(scripts(1)), "s1", { x: 0, y: 0 })).toBeUndefined();
+  });
+});
+
+describe("where a new script would start", () => {
+  const lowest = (l: ProgramLayout) => Math.max(...l.scripts.map((x) => x.frame.y + x.frame.h), ...l.blocks.map((b) => b.bounds.y + b.bounds.h));
+
+  test("under everything, as wide as the widest frame, from the left", () => {
+    const l = lay(scripts(3));
+    const m = newScriptMarker(l)!;
+    expect(m.y).toBeGreaterThanOrEqual(lowest(l));
+    expect(m.x).toBeCloseTo(Math.min(...l.scripts.map((x) => x.frame.x)));
+    expect(m.x + m.w).toBeCloseTo(Math.max(...l.scripts.map((x) => x.frame.x + x.frame.w)));
+  });
+
+  test("under a folded last script too, because a new script is open and has a row of its own", () => {
+    const l = lay(scripts(3, [1, 2]));
+    expect(newScriptMarker(l)!.y).toBeGreaterThanOrEqual(lowest(l));
+  });
+
+  test("under the blocks of a program with one script, which has no frame", () => {
+    const l = lay(scripts(1));
+    expect(l.scripts).toEqual([]);
+    const m = newScriptMarker(l)!;
+    expect(m.y).toBeGreaterThanOrEqual(lowest(l));
+    expect(m.w).toBeGreaterThan(0);
+  });
+
+  test("nowhere when there is nothing yet to put it under", () => {
+    expect(newScriptMarker(lay([{ id: "s1", name: "build", blocks: [] }]))).toBeUndefined();
   });
 });

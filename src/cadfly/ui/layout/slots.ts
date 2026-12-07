@@ -77,6 +77,21 @@ export function scriptSlots(layout: ProgramLayout, movingId: string): ScriptSlot
 }
 
 /**
+ * The bar that shows where a new script would start: under everything, because
+ * a new script is open and has a row of its own.
+ *
+ * @param layout The layout of the program.
+ * @returns The bar, or none when there is nothing yet to put it under.
+ */
+export function newScriptMarker(layout: ProgramLayout): Rect | undefined {
+  const rects = [...layout.blocks.map((b) => b.bounds), ...layout.scripts.map((s) => s.frame)];
+  if (!rects.length) return undefined;
+  const x = Math.min(...rects.map((r) => r.x));
+  const right = Math.max(...rects.map((r) => r.x + r.w));
+  return { x, y: layout.bottom + MARKER_OFFSET, w: right - x, h: MARKER_THICKNESS };
+}
+
+/**
  * How far a point is from a rectangle (0 inside it).
  *
  * @param r The rectangle.

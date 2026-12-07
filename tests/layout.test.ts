@@ -526,14 +526,16 @@ describe("the layout of scripts", () => {
     expect(scriptsFor(["set", "box"])).toEqual(["s1", "s2", "s3"]);
   });
 
-  test("a folded script shows none of its blocks, only its header and a strip, and offers no place to drop", () => {
+  test("a folded script shows none of its blocks, only its header and a strip, and offers one place to drop: its end, at the strip", () => {
     const l = lay(setScriptFold(three(), "s1", true));
     expect(l.blocks.map((b) => b.block.id)).toEqual(["b1", "c1", "c2"]); // a1 and a2 are both hidden
     const a = l.scripts[0];
     expect(a.collapsed).toBe(true);
     expect(a.strip).toBeDefined();
     expect(labelOf(a)).toBe("build · 2 blocks");
-    expect(l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s1")).toEqual([]);
+    const mine = l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s1");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ index: 2, x: a.strip!.x, y: a.strip!.y }); // after its two hidden blocks, where the strip is
     expect(l.dropPoints.filter((x) => "scriptId" in x && x.scriptId === "s2")).toHaveLength(2); // the others are as they were
   });
 

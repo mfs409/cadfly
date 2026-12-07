@@ -90,14 +90,16 @@ describe("scripts in a mode", () => {
     for (const { spec } of UI_MODES) expect(Object.keys(spec.blocks)).not.toContain("define");
   });
 
-  test("blocks dropped in empty space start a global script only in a mode that has scripts, and only if they are all set blocks", () => {
+  test("blocks dropped in empty space start a script only in a mode that has scripts, and only if a script takes them all", () => {
     const setBlock = blk("s", "set", { name: "w", value: "1" });
     const boxBlock = blk("b", "box");
+    const vertex = blk("v", "vertex");
     for (const mode of [undefined, named("Builder"), EVERYTHING]) {
       expect(canDropFree(mode, [setBlock])).toBe(true);
       expect(canDropFree(mode, [setBlock, blk("t", "set")])).toBe(true);
-      expect(canDropFree(mode, [boxBlock])).toBe(false);
-      expect(canDropFree(mode, [setBlock, boxBlock])).toBe(false);
+      expect(canDropFree(mode, [boxBlock])).toBe(true);
+      expect(canDropFree(mode, [setBlock, boxBlock])).toBe(true);
+      expect(canDropFree(mode, [vertex]), "a vertex belongs inside a polyhedron, not in a script of its own").toBe(false);
       expect(canDropFree(mode, [])).toBe(false);
     }
     for (const mode of [named("First steps"), named("Starter")]) {
