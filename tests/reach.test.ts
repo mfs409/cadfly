@@ -180,19 +180,6 @@ describe("what a touch finds in the workspace when things are small", () => {
     for (const f of fields) expect(hit(l, f.rect.x + f.rect.w / 2, f.rect.y + f.rect.h / 2, 0.8)).toMatchObject({ kind: HitKind.Field });
   });
 
-  test("a block drawn on top is not answered through by the reach of a button on one underneath", () => {
-    const under = oneScript([blk("under", "union", {}, [box("u1")])]);
-    const program: Program = [
-      { id: "s1", name: "build", at: { x: 0, y: 0 }, blocks: under[0].blocks },
-      { id: "s2", name: "f", at: { x: 0, y: 0 }, blocks: [blk("over", "union", {}, [box("o1")])] },
-    ];
-    const l = lay(program);
-    const first = l.blocks.find((b) => b.block.id === "under")!;
-    const fold = first.parts.find((p) => p.kind === PartKind.Fold)!.rect;
-    // the two blocks sit on one another; a touch beside the fold button of the one underneath is on the one on top
-    expect(hit(l, fold.x - 0.05, fold.y + fold.h / 2, 0.5)).toMatchObject({ blockId: "over" });
-  });
-
   test("a script's header buttons reach within the header", () => {
     const program = addScript(oneScript([box("b")]), "leg", "w");
     const l = layoutProgram(program, { x: 1, y: 2, width: 8, measure, mode: { blocks: [], switches: true, scripts: true } });

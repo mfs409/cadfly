@@ -436,14 +436,20 @@ describe("the outline of a block that holds others", () => {
 describe("the layout of scripts", () => {
   const lay = (p: Program, width = 8) => layoutProgram(p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
 
-  test("each script is where its place says, from the workspace corner", () => {
+  test("expanded scripts go one under another, in order, from the workspace corner", () => {
     const l = lay(three());
     const at = (id: string) => l.blocks.find((b) => b.block.id === id)!.bounds;
     expect([at("a1").x, at("a1").y]).toEqual([1, 2]);
-    expect([at("b1").x, at("b1").y]).toEqual([1, 7]);
-    expect([at("c1").x, at("c1").y]).toEqual([7, 2]);
     expect(at("a2").y).toBeCloseTo(at("a1").y + at("a1").h); // the rest of a script follows it down
-    expect(at("c2").x).toBeCloseTo(7);
+    for (const id of ["b1", "c1", "c2"]) expect(at(id).x).toBe(1);
+    expect(at("b1").y).toBeGreaterThan(at("a2").y + at("a2").h);
+    expect(at("c1").y).toBeGreaterThan(at("b1").y + at("b1").h);
+  });
+
+  test("a script's own place plays no part in where it goes", () => {
+    const placed = three().map((s, i) => ({ ...s, at: { x: 7 * i, y: 3 - i } }));
+    const where = (p: Program) => lay(p).blocks.map((b) => [b.block.id, b.bounds.x, b.bounds.y]);
+    expect(where(placed)).toEqual(where(three()));
   });
 
   test("a script with no place goes below the script before it, and the first is at the corner", () => {
@@ -494,7 +500,9 @@ describe("the layout of scripts", () => {
     const endOfA = top.find((a) => a.scriptId === "s1" && a.index === 2)!;
     expect(endOfA.y).toBeGreaterThan(aboveA.y);
     expect(aboveA).toMatchObject({ x: 1, y: 2 });
-    expect(top.find((a) => a.scriptId === "s3" && a.index === 0)).toMatchObject({ x: 7, y: 2 });
+    const aboveC = top.find((a) => a.scriptId === "s3" && a.index === 0)!;
+    expect(aboveC.x).toBe(1);
+    expect(aboveC.y).toBeGreaterThan(top.find((a) => a.scriptId === "s2" && a.index === 1)!.y);
   });
 
   test("an empty script has one point, so blocks can be dropped into it", () => {
@@ -572,14 +580,11 @@ describe("the layout of scripts", () => {
 
   test("the lowest thing sets how far the workspace scrolls", () => {
     const l = lay(three());
-    expect(l.bottom).toBeGreaterThan(7); // b1 is 5 down from y = 2, and a block is half a meter tall
+    const lowest = Math.max(...l.blocks.map((b) => b.bounds.y + b.bounds.h));
+    expect(l.bottom).toBeGreaterThanOrEqual(lowest); // the last block of the last script
+    expect(lowest).toBe(Math.max(...["c1", "c2"].map((id) => l.blocks.find((b) => b.block.id === id)!.bounds.y + l.blocks.find((b) => b.block.id === id)!.bounds.h)));
   });
 
-  test("a script placed far to the right is given the room that is left, and never less than a little", () => {
-    const l = lay([{ id: "s1", name: "build", at: { x: 7.9, y: 0 }, blocks: [box("a", "100")] }], 8);
-    expect(l.blocks[0].bounds.x).toBeCloseTo(8.9);
-    expect(Number.isFinite(l.blocks[0].bounds.w)).toBe(true);
-  });
 });
 
 describe("asking again which drop points take some blocks (as a drag does at every movement)", () => {
@@ -605,6 +610,82 @@ describe("asking again which drop points take some blocks (as a drag does at eve
     expect(inside(withBox)).toHaveLength(0);
     // asking about the first again still gives its own answer
     expect(inside(withUnion)).toHaveLength(1);
+  });
+});
+
+describe("the flow of scripts: folded ones share a row while they fit", () => {
+  const lay = (p: Program, width = 8) => layoutProgram(p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  /** Scripts n1, n2, ... of one block each, with the ones at the numbered places folded */
+  const named = (count: number, foldedAt: number[]): Program => {
+    const program: Program = Array.from({ length: count }, (_, i) => ({ id: `s${i + 1}`, name: `n${i + 1}`, blocks: [box(`b${i + 1}`)] }));
+    return foldedAt.reduce((p, i) => setScriptFold(p, `s${i + 1}`, true), program);
+  };
+  /** The rows the scripts are in, as lists of script ids, by the y of their headers */
+  const rowsOf = (l: ReturnType<typeof lay>) => {
+    const rows = new Map<number, string[]>();
+    for (const s of l.scripts) rows.set(+s.header.y.toFixed(4), [...(rows.get(+s.header.y.toFixed(4)) ?? []), s.scriptId]);
+    return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, ids]) => ids);
+  };
+  const right = (r: Rect) => r.x + r.w;
+
+  test("folded scripts that fit side by side share a row, left to right in order", () => {
+    const l = lay(named(2, [0, 1]));
+    expect(rowsOf(l)).toEqual([["s1", "s2"]]);
+    for (let i = 1; i < 2; i++) expect(l.scripts[i].frame.x).toBeGreaterThanOrEqual(right(l.scripts[i - 1].frame) + DEFAULT_METRICS.scriptGap - 1e-9);
+  });
+
+  test("a folded script that would overflow the row starts a new one, and the rest follow it", () => {
+    const l = lay(named(6, [0, 1, 2, 3, 4, 5]));
+    const rows = rowsOf(l);
+    expect(rows.flat()).toEqual(["s1", "s2", "s3", "s4", "s5", "s6"]);
+    expect(rows.length).toBeGreaterThan(1);
+    for (const s of l.scripts) expect(right(s.frame)).toBeLessThanOrEqual(1 + 8 + 1e-9); // no frame goes past the room
+  });
+
+  test("a wider room fits more in a row, and a narrower one fewer", () => {
+    const perRow = (width: number) => rowsOf(lay(named(6, [0, 1, 2, 3, 4, 5]), width))[0].length;
+    expect(perRow(14)).toBeGreaterThan(perRow(8));
+    expect(perRow(8)).toBeGreaterThan(perRow(4));
+  });
+
+  test("an expanded script has a row to itself, and folded scripts after it start a new row", () => {
+    const l = lay(named(5, [0, 1, 3, 4]));
+    expect(rowsOf(l)).toEqual([["s1", "s2"], ["s3"], ["s4", "s5"]]);
+  });
+
+  test("a folded script after an expanded one does not join it, and one before an expanded one does not wait for it", () => {
+    expect(rowsOf(lay(named(2, [1])))).toEqual([["s1"], ["s2"]]);
+    expect(rowsOf(lay(named(2, [0])))).toEqual([["s1"], ["s2"]]);
+  });
+
+  test("a folded script too wide for any row still gets a row, and nothing is lost", () => {
+    const l = lay(named(3, [0, 1, 2]), 1);
+    expect(rowsOf(l)).toEqual([["s1"], ["s2"], ["s3"]]);
+  });
+
+  test("a row starts below the lowest frame of the one before it, and frames in a row never touch", () => {
+    const l = lay(named(5, [0, 1, 2, 3, 4]));
+    const rows = rowsOf(l);
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows[0].length).toBeGreaterThan(1);
+    const frames = (ids: string[]) => l.scripts.filter((s) => ids.includes(s.scriptId)).map((s) => s.frame);
+    for (let i = 1; i < rows.length; i++) {
+      const above = Math.max(...frames(rows[i - 1]).map((f) => f.y + f.h));
+      expect(Math.min(...frames(rows[i]).map((f) => f.y))).toBeGreaterThanOrEqual(above + DEFAULT_METRICS.scriptGap - 1e-9);
+    }
+  });
+
+  test("unfolding a script in the middle of a row moves it to a row of its own, and the ones after it down", () => {
+    const folded = lay(named(3, [0, 1, 2]), 14);
+    const opened = lay(setScriptFold(named(3, [0, 1, 2]), "s2", false), 14);
+    expect(rowsOf(folded)).toEqual([["s1", "s2", "s3"]]);
+    expect(rowsOf(opened)).toEqual([["s1"], ["s2"], ["s3"]]);
+    expect(opened.scripts[2].header.y).toBeGreaterThan(folded.scripts[2].header.y);
+  });
+
+  test("the first script's blocks start at the workspace corner, folded or not", () => {
+    expect(lay(named(2, [0, 1])).scripts[0].blocksAt).toEqual({ x: 0, y: 0 });
+    expect(lay(named(2, [])).blocks[0].bounds).toMatchObject({ x: 1, y: 2 });
   });
 });
 
@@ -763,12 +844,12 @@ describe("the header of a named script, in a mode that has scripts", () => {
     ]);
   });
 
-  test("a script's place is given for moving it, and a script with no place of its own reports where it is drawn", () => {
-    const l = lay([{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [box("b")] }, { id: "s3", name: "g", at: { x: 4, y: 7 }, blocks: [box("c")] }], builder);
+  test("a script reports where its blocks are drawn", () => {
+    const l = lay([{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [box("b")] }, { id: "s3", name: "g", blocks: [box("c")] }], builder);
     expect(l.scripts[0].blocksAt).toEqual({ x: 0, y: 0 });
     expect(l.scripts[1].blocksAt.x).toBe(0);
     expect(l.scripts[1].blocksAt.y).toBeGreaterThan(0.5);
-    expect(l.scripts[2].blocksAt).toEqual({ x: 4, y: 7 });
+    expect(l.scripts[2].blocksAt.y).toBeGreaterThan(l.scripts[1].blocksAt.y);
   });
 });
 
@@ -805,38 +886,6 @@ describe("picking up one block", () => {
     const out = takeBlock(p, "nope");
     expect(out).toEqual({ program: p, blocks: [] });
     expect(out.program).not.toBe(p);
-  });
-});
-
-describe("scripts that overlap", () => {
-  /** Two scripts at the same place: the later one is drawn over the earlier one. */
-  const overlapping = (): Program => [
-    { id: "s1", name: "build", at: { x: 0, y: 0 }, blocks: [blk("under", "box", { name: "plate", w: "1000000" })] },
-    { id: "s2", name: "f", at: { x: 0, y: 0 }, blocks: [blk("over", "box", { name: "plate", w: "1" })] },
-  ];
-
-  test("where one block covers another, the one on top answers, not the one underneath", () => {
-    const l = layoutProgram(overlapping(), { x: 1, y: 2, width: 8, measure });
-    const over = l.blocks.find((b) => b.block.id === "over")!;
-    const under = l.blocks.find((b) => b.block.id === "under")!;
-    const onUnderField = (x: number, y: number) => under.parts.some((p) => p.kind === PartKind.Field && x >= p.rect.x && x <= p.rect.x + p.rect.w && y >= p.rect.y && y <= p.rect.y + p.rect.h);
-    const onOverPart = (x: number, y: number) => over.parts.some((p) => x >= p.rect.x && x <= p.rect.x + p.rect.w && y >= p.rect.y && y <= p.rect.y + p.rect.h);
-    let covered = 0; // points where a field underneath shows through the frame on top
-    const row = over.rows[0]; // the header of the block on top
-    for (let x = row.x; x <= row.x + row.w; x += 0.02) {
-      for (let y = row.y; y <= row.y + row.h; y += 0.02) {
-        const h = hit(l, x, y);
-        if (!onOverPart(x, y) && onUnderField(x, y)) covered++;
-        expect(h !== undefined && "blockId" in h ? h.blockId : undefined, `at (${x.toFixed(2)}, ${y.toFixed(2)})`).toBe("over");
-      }
-    }
-    expect(covered).toBeGreaterThan(0); // the case is real: the old order of testing answered for the block underneath here
-  });
-
-  test("a field of the block on top is still a field", () => {
-    const l = layoutProgram(overlapping(), { x: 1, y: 2, width: 8, measure });
-    const field = l.blocks.find((b) => b.block.id === "over")!.parts.find((p) => p.kind === PartKind.Field && p.param?.id === "w")!;
-    expect(hit(l, field.rect.x + field.rect.w / 2, field.rect.y + field.rect.h / 2)).toMatchObject({ kind: HitKind.Field, blockId: "over" });
   });
 });
 

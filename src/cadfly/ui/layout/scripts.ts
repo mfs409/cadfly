@@ -8,6 +8,9 @@ import { allowsScripts } from "../../language/modes";
  * with its inputs, followed by how many blocks the script has.
  */
 
+/** How much room there is between a script's header and its first block */
+export const HEADER_GAP = 0.03;
+
 /**
  * The words a script header says: the script's name and inputs (nothing when
  * the program has only one script, which needs no name), then how many blocks
@@ -60,7 +63,7 @@ export function layoutScriptHeader(script: Script, several: boolean, folded: boo
   const button = true;
   // a named script (not build) has its name and inputs as chips, and a button to remove it, where scripts are a thing the mode has
   const editable = several && allowsScripts(opts.mode) && script.name !== undefined && script.name !== BUILD;
-  const top = y - m.scriptHeaderH - 0.03;
+  const top = y - m.scriptHeaderH - HEADER_GAP;
   const chipH = m.scriptHeaderH - 0.04;
   const chipY = top + 0.02;
   const left = button ? m.foldW + m.gap : 0;

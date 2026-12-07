@@ -1,8 +1,8 @@
 import { POINT_LIST_FLOW, commandById } from "../../language/commands";
 import type { ListPoint } from "../../language/program";
-import type { Block, Program } from "../../language/types";
+import type { Block, Program, Script } from "../../language/types";
 import { flowGroups, headerGroups } from "./header";
-import { hasHeader, layoutScriptHeader } from "./scripts";
+import { HEADER_GAP, hasHeader, layoutScriptHeader } from "./scripts";
 import type { BlockLayout, LayoutOptions, Metrics, ProgramLayout, ScriptLayout } from "./types";
 import { DEFAULT_METRICS, PartKind } from "./types";
 
@@ -114,16 +114,59 @@ function layoutBlock(ctx: Context, block: Block, scriptId: string, x: number, y:
   return { bottom, right: x + layout.bounds.w };
 }
 
+/** How wide a folded script's strip is at least (meters) */
+const FOLDED_MIN_W = 1.2;
+
+/** A script, and what the flow needs to know of it before placing it */
+interface FlowItem {
+  /** The script. */
+  script: Script;
+  /** Does it have a header? A script with none is never folded. */
+  headed: boolean;
+  /** Is it folded, so that only its header and strip show? */
+  folded: boolean;
+  /** How wide its frame is when folded, which does not depend on where it goes. */
+  width: number;
+}
+
+/**
+ * Split the scripts into rows, in order. An expanded script has a row to
+ * itself. A folded script joins the row of the script before it when that one
+ * is folded too and the two frames fit side by side in `room`, and starts a
+ * row of its own when they do not.
+ *
+ * @param items The scripts, in the program's order.
+ * @param room How wide a row of frames may be.
+ * @param gap How much room there is between two frames in a row.
+ */
+function flowRows(items: FlowItem[], room: number, gap: number): FlowItem[][] {
+  const rows: FlowItem[][] = [];
+  let used = 0;
+  for (const item of items) {
+    const row = rows[rows.length - 1];
+    const last = row?.[row.length - 1];
+    if (row && item.folded && last.folded && used + gap + item.width <= room) {
+      row.push(item);
+      used += gap + item.width;
+    } else {
+      rows.push([item]);
+      used = item.width;
+    }
+  }
+  return rows;
+}
+
 /**
  * Lay out a program with its first script's blocks starting at (x, y), `width`
  * wide, with header text measured by `measure`.
  *
- * Each script is placed where its `at` says, relative to (x, y) (a script with
- * no `at` goes below the script before it in the list), and its blocks go one
- * under another. A script of several blocks gets a header line above it, and so
- * does every script when the program has more than one, to say which is which.
- * A header is above its script's first block, so the layout reaches above y:
- * `top` says how far.
+ * The scripts are placed in the order of the program, in rows down the page.
+ * An expanded script has a row to itself, and folded scripts share a row for as
+ * long as their frames fit side by side. Each script's blocks go one under
+ * another. A script of several blocks gets a header line above it, and so does
+ * every script when the program has more than one, to say which is which. A
+ * header is above its script's first block, so the layout reaches above y:
+ * `top` says how far. A script's own `at` plays no part.
  *
  * @param program The scripts to lay out.
  * @param opts Where, how wide, and how to measure text.
@@ -133,34 +176,45 @@ export function layoutProgram(program: Program, opts: LayoutOptions): ProgramLay
   const out: ProgramLayout = { blocks: [], scripts: [], dropPoints: [], top: opts.y, bottom: opts.y };
   const ctx: Context = { opts, m, out };
 
-  // the scripts, each where it floats (one with no place is below the script
-  // before it, the first at the workspace's top left)
   const several = program.length > 1;
-  let below = 0;
-  program.forEach((script, n) => {
-    const at = script.at ?? { x: 0, y: n === 0 ? 0 : below + m.scriptHeaderH + 0.4 + 2 * m.framePad };
-    const x = opts.x + at.x;
-    const y = opts.y + at.y;
+  const items = program.map((script): FlowItem => {
     // a script with no header has no button to unfold it, so it is never folded
     const headed = hasHeader(script, several);
     const folded = headed && script.collapsed === true && script.blocks.length > 0;
-    const dropPointsBefore = out.dropPoints.length;
-    const inner = layoutList(ctx, folded ? [] : script.blocks, null, script.id, x, y, Math.max(opts.width - at.x, 3));
-    // nothing can be dropped on a hidden part
-    if (folded) out.dropPoints.length = dropPointsBefore;
-    below = inner.bottom - opts.y;
-    if (!headed) return;
-    const stripY = inner.bottom + 0.04;
-    const reach = { right: folded ? Math.max(inner.right, x + 1.2) : inner.right, bottom: folded ? stripY + m.foldH : inner.bottom };
-    const layout: ScriptLayout = layoutScriptHeader(script, several, folded, x, y, reach, opts, m);
-    out.top = Math.min(out.top, layout.frame.y);
-    out.bottom = Math.max(out.bottom, layout.frame.y + layout.frame.h);
-    if (folded) {
-      layout.strip = { x, y: stripY, w: Math.max(1.2, inner.right - x), h: m.foldH };
-      out.bottom = Math.max(out.bottom, layout.strip.y + layout.strip.h);
-      below = layout.strip.y + layout.strip.h - opts.y;
+    const width = folded ? layoutScriptHeader(script, several, true, 0, 0, { right: FOLDED_MIN_W, bottom: 0 }, opts, m).frame.w : 0;
+    return { script, headed, folded, width };
+  });
+  // frames reach a little to the left of x, as far as the first one does
+  const rows = flowRows(items, opts.width + m.framePad, m.scriptGap);
+
+  let y = opts.y;
+  let rowBottom = opts.y;
+  rows.forEach((row, n) => {
+    // a row starts below the frames of the one before, with room for its header
+    if (n > 0) y = rowBottom + m.scriptGap + 2 * m.framePad + m.scriptHeaderH + HEADER_GAP;
+    let x = opts.x;
+    rowBottom = y;
+    for (const { script, headed, folded } of row) {
+      const dropPointsBefore = out.dropPoints.length;
+      const inner = layoutList(ctx, folded ? [] : script.blocks, null, script.id, x, y, Math.max(opts.width - (x - opts.x), 3));
+      // nothing can be dropped on a hidden part
+      if (folded) out.dropPoints.length = dropPointsBefore;
+      rowBottom = Math.max(rowBottom, inner.bottom);
+      if (!headed) continue;
+      const stripY = inner.bottom + 0.04;
+      const reach = { right: folded ? Math.max(inner.right, x + FOLDED_MIN_W) : inner.right, bottom: folded ? stripY + m.foldH : inner.bottom };
+      const layout: ScriptLayout = layoutScriptHeader(script, several, folded, x, y, reach, opts, m);
+      out.top = Math.min(out.top, layout.frame.y);
+      out.bottom = Math.max(out.bottom, layout.frame.y + layout.frame.h);
+      rowBottom = Math.max(rowBottom, layout.frame.y + layout.frame.h - m.framePad);
+      if (folded) {
+        layout.strip = { x, y: stripY, w: Math.max(FOLDED_MIN_W, inner.right - x), h: m.foldH };
+        out.bottom = Math.max(out.bottom, layout.strip.y + layout.strip.h);
+      }
+      out.scripts.push(layout);
+      // the next frame in the row starts after this one, and its blocks a little in from it
+      x = layout.frame.x + layout.frame.w + m.scriptGap + m.framePad;
     }
-    out.scripts.push(layout);
   });
   return out;
 }

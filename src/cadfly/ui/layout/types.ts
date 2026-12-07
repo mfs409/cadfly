@@ -55,6 +55,8 @@ export interface Metrics {
   scriptHeaderH: number;
   /** How far the frame around a script reaches past its header and blocks, on every side */
   framePad: number;
+  /** How much room there is between one script's frame and the next, across and down */
+  scriptGap: number;
 }
 
 /** The sizes used unless others are given */
@@ -73,6 +75,7 @@ export const DEFAULT_METRICS: Metrics = {
   foldH: 0.3,
   scriptHeaderH: 0.42,
   framePad: 0.12,
+  scriptGap: 0.4,
 };
 
 /**
