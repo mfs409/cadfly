@@ -6,7 +6,7 @@ import { EXAMPLES } from "../src/cadfly/examples";
 import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/cad/run";
 import { snapshotOf } from "../src/cadfly/snapshot";
-import { createEmptyProgram } from "../src/cadfly/language/program";
+import { createEmptyProgram } from "blockspression/src/language/program";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 

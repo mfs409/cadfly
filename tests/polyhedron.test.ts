@@ -6,8 +6,8 @@ import { type Op, applyOps } from "../src/cadfly/assistant/ops";
 import { runProgram } from "../src/cadfly/cad/run";
 
 import { BLOCKS } from "../src/cadfly/cad/blocks";
-import { fillFaces, createBlock } from "../src/cadfly/language/edit";
-import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
+import { fillFaces, createBlock } from "blockspression/src/language/edit";
+import { HitKind, PartKind, hit, layoutProgram } from "blockspression/src/ui/layout";
 import { oneScript } from "./helpers/script-helpers";
 import { triangulate } from "../src/cadfly/geometry/sweep";
 

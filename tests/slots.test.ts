@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { setScriptFold } from "../src/cadfly/language/edit";
-import type { Program, Script } from "../src/cadfly/language/types";
-import { type ProgramLayout, type Rect, layoutProgram, nearestSlot, newScriptMarker, scriptSlots } from "../src/cadfly/ui/layout";
+import { setScriptFold } from "blockspression/src/language/edit";
+import type { Program, Script } from "blockspression/src/language/types";
+import { type ProgramLayout, type Rect, layoutProgram, nearestSlot, newScriptMarker, scriptSlots } from "blockspression/src/ui/layout";
 import { box } from "./helpers/blocks";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 

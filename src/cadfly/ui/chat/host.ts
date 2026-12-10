@@ -1,9 +1,9 @@
 import type { Checker } from "../../assistant/assistant";
-import type { BlockSet } from "../../language/commands";
+import type { BlockSet } from "blockspression/src/language/commands";
 import type { AssistantDomain } from "../../assistant/domain";
-import type { Problem, Program } from "../../language/types";
+import type { Problem, Program } from "blockspression/src/language/types";
 import type { LocalModel } from "../../llm";
-import type { ModeSpec } from "../../language/modes";
+import type { ModeSpec } from "blockspression/src/language/modes";
 
 /**
  * What the chat needs to know from the page it is in, may do to it, and asks

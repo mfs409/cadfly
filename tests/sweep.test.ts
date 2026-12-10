@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { sharedKernel } from "./helpers/kernel";
-import { createBlock } from "../src/cadfly/language/edit";
+import { createBlock } from "blockspression/src/language/edit";
 import { oneScript } from "./helpers/script-helpers";
 import { runProgram } from "../src/cadfly/cad/run";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

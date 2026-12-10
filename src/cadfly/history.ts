@@ -1,5 +1,5 @@
 import type { StlFiles } from "./cad/files";
-import type { Program } from "./language/types";
+import type { Program } from "blockspression/src/language/types";
 
 /**
  * Undo and redo. A history keeps copies of earlier states of anything, up to a

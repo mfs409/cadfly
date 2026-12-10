@@ -1,4 +1,4 @@
-import { type Tokens, colorNumber } from "../tokens";
+import { type Tokens, colorNumber } from "blockspression/src/ui/tokens";
 
 /**
  * The colors of the 3D view, by what they are for. They are numbers, as the

@@ -1,5 +1,5 @@
-import type { CommandDef } from "../language/commands";
-import type { Program } from "../language/types";
+import type { CommandDef } from "blockspression/src/language/commands";
+import type { Program } from "blockspression/src/language/types";
 import type { Op } from "./ops";
 
 /**

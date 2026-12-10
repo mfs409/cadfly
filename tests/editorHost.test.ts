@@ -3,7 +3,7 @@ import { ProjectEditorBridge } from "../src/cadfly/app/editorHost";
 import type { Project } from "../src/cadfly/app/project";
 import type { Runner } from "../src/cadfly/app/runner";
 import type { Settings } from "../src/cadfly/app/settings";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BUILD, type Program } from "blockspression/src/language/types";
 import { blk } from "./helpers/blocks";
 
 /**

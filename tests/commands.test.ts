@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { canDisable, canHide } from "../src/cadfly/language/commands";
+import { canDisable, canHide } from "blockspression/src/language/commands";
 import { COMMANDS, meaningOf, BLOCKS } from "../src/cadfly/cad/blocks";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import type { Block } from "../src/cadfly/language/types";
+import type { Block } from "blockspression/src/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { ids } from "./helpers/blocks";
-import { showsEye, showsPower } from "../src/cadfly/language/modes";
-import { validateProgram } from "../src/cadfly/language/format";
+import { showsEye, showsPower } from "blockspression/src/language/modes";
+import { validateProgram } from "blockspression/src/language/format";
 
 /**
  * The table of block kinds itself: every kind is complete, consistent and has

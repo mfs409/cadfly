@@ -2,7 +2,7 @@ import { TurnAxis } from "../src/cadfly/geometry/clearance";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { RunPurpose, RunStopped, StopReason, TIME_LIMIT, createFontRequester, ShapeEngine, stoppedProblem } from "../src/cadfly/engine";
 import { sameFiles } from "../src/cadfly/cad/files";
-import type { Block, Program } from "../src/cadfly/language/types";
+import type { Block, Program } from "blockspression/src/language/types";
 import { type FromWorker, LoadStage, type ToWorker } from "../src/cadfly/protocol";
 import type { RunSnapshot } from "../src/cadfly/snapshot";
 

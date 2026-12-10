@@ -1,15 +1,15 @@
 import { describe, expect, test } from "vitest";
 
 import { BLOCKS } from "../src/cadfly/cad/blocks";
-import { validateProgram } from "../src/cadfly/language/format";
+import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import type { Block, Program, Script } from "../src/cadfly/language/types";
+import type { Block, Program, Script } from "blockspression/src/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { modeByName } from "../src/cadfly/cad/modes";
 import { programView } from "../src/cadfly/assistant/prompt";
-import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
+import { HitKind, PartKind, hit, layoutProgram } from "blockspression/src/ui/layout";
 import { blk, box } from "./helpers/blocks";
 
 /** Running programs that make, place, combine and measure shapes. */

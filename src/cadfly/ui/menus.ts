@@ -1,10 +1,10 @@
 import { exampleSection, exampleTab } from "../examples";
 import type { Example } from "../examples/types";
 import { BLOCKS } from "../cad/blocks";
-import { addProgram } from "../language/edit";
+import { addProgram } from "blockspression/src/language/edit";
 import type { StlFiles } from "../cad/files";
-import type { Program } from "../language/types";
-import { type ModeSpec, type UiMode, allowsScripts, hiddenKindsUsed } from "../language/modes";
+import type { Program } from "blockspression/src/language/types";
+import { type ModeSpec, type UiMode, allowsScripts, hiddenKindsUsed } from "blockspression/src/language/modes";
 
 /**
  * The cards for choosing a mode or an example, and the rule for adding an

@@ -1,5 +1,5 @@
 import type { RunSnapshot } from "../../snapshot";
-import type { Problem } from "../../language/types";
+import type { Problem } from "blockspression/src/language/types";
 import { oneDecimal } from "../numbers";
 import type { Viewer } from "./viewer";
 

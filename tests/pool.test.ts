@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { CanvasTextMetrics, Container } from "pixi.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { type Layer, PiecePool, ShapePool } from "../src/cadfly/ui/pool";
+import { type Layer, PiecePool, ShapePool } from "blockspression/src/ui/pool";
 
 /*
  * The pools that draw the editor: that a clip rectangle has one mask however

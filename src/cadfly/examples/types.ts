@@ -1,4 +1,4 @@
-import type { Program } from "../language/types";
+import type { Program } from "blockspression/src/language/types";
 
 /**
  * What an example is, and how one is written down. An example is written as

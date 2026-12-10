@@ -1,6 +1,6 @@
 import { BLOCKS } from "../cad/blocks";
 import { CAD_ASSISTANT, stlNotes } from "../cad/assistant";
-import type { Program } from "../language/types";
+import type { Program } from "blockspression/src/language/types";
 import type { Checker } from "../assistant/assistant";
 import { RunPurpose, RunStopped, type BuildingEngine, stoppedProblem } from "../engine";
 import { type LocalModel, WebLlm } from "../llm";

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { arimoMeasure, programToSvg, renderProgram, renderProject } from "./helpers/svg";
-import { BlockColor } from "../src/cadfly/language/commands";
+import { BlockColor } from "blockspression/src/language/commands";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
-import { serializeProject } from "../src/cadfly/language/format";
+import { serializeProject } from "blockspression/src/language/format";
 import { modeByName } from "../src/cadfly/cad/modes";
-import type { Block, Program } from "../src/cadfly/language/types";
+import type { Block, Program } from "blockspression/src/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { theme } from "./helpers/theme";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

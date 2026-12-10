@@ -1,5 +1,5 @@
 import { BLOCKS } from "./blocks";
-import type { Program } from "../language/types";
+import type { Program } from "blockspression/src/language/types";
 import type { WorkedExample } from "../assistant/domain";
 import { type Op, applyOps } from "../assistant/ops";
 

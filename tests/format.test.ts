@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { sharedKernel } from "./helpers/kernel";
-import { setScriptFold } from "../src/cadfly/language/edit";
-import { createEmptyProgram } from "../src/cadfly/language/program";
-import { PROJECT_EXTENSION, PROJECT_FILE_NAME, isProjectFileName, parseProject, serializeProject, validateProgram } from "../src/cadfly/language/format";
+import { setScriptFold } from "blockspression/src/language/edit";
+import { createEmptyProgram } from "blockspression/src/language/program";
+import { PROJECT_EXTENSION, PROJECT_FILE_NAME, isProjectFileName, parseProject, serializeProject, validateProgram } from "blockspression/src/language/format";
 import { runProgram, type RunResult } from "../src/cadfly/cad/run";
-import type { Block, Program } from "../src/cadfly/language/types";
+import type { Block, Program } from "blockspression/src/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { toBase64, writeStl } from "../src/cadfly/geometry/stl";
 import { addStlFile, validateStlFiles } from "../src/cadfly/cad/files";

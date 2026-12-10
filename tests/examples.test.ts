@@ -3,17 +3,17 @@ import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
-import { validateProgram } from "../src/cadfly/language/format";
+import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
+import { BUILD, type Block, type Program } from "blockspression/src/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { PolyhedronError } from "../src/cadfly/geometry/polyhedron";
 import { hollow } from "../src/cadfly/geometry/finish";
 import type { MeshData } from "../src/cadfly/geometry/kernel";
-import { allBlocks } from "../src/cadfly/language/program";
-import { hiddenKindsUsed, offers } from "../src/cadfly/language/modes";
+import { allBlocks } from "blockspression/src/language/program";
+import { hiddenKindsUsed, offers } from "blockspression/src/language/modes";
 import { UI_MODES } from "../src/cadfly/cad/modes";
 
 /**

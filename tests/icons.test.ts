@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Icon, type Pen, drawIcon } from "../src/cadfly/ui/icons";
+import { Icon, type Pen, drawIcon } from "blockspression/src/ui/icons";
 
 /** A pen that only writes down what it is asked to do */
 function recorder() {

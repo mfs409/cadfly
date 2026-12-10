@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { accepts, acceptsInScript, allBlocks, blocksWithin, findBuildIndex, canStartScript, createEmptyProgram, findBlock, findScript, freshScriptId, hasBlocks, idCounter, isBlank, isGlobalScript } from "../src/cadfly/language/program";
-import type { Block, Program } from "../src/cadfly/language/types";
+import { accepts, acceptsInScript, allBlocks, blocksWithin, findBuildIndex, canStartScript, createEmptyProgram, findBlock, findScript, freshScriptId, hasBlocks, idCounter, isBlank, isGlobalScript } from "blockspression/src/language/program";
+import type { Block, Program } from "blockspression/src/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { blk } from "./helpers/blocks";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

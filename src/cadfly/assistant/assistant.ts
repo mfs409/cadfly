@@ -1,4 +1,4 @@
-import type { Problem, Program } from "../language/types";
+import type { Problem, Program } from "blockspression/src/language/types";
 import type { ChatBackend, ChatMessage } from "./backend";
 import { type Op, OpError, applyOps } from "./ops";
 import { type BuiltPrompt, DEFAULT_BUDGET, type PromptBudget, type PromptState, type Turn, buildMessages, estimateTokens } from "./prompt";

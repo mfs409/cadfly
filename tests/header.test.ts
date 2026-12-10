@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { PART_HEIGHT, flowGroups, headerGroups, type Token } from "../src/cadfly/ui/layout/header";
-import { DEFAULT_METRICS as m, type LayoutOptions, PartKind } from "../src/cadfly/ui/layout";
+import { PART_HEIGHT, flowGroups, headerGroups, type Token } from "blockspression/src/ui/layout/header";
+import { DEFAULT_METRICS as m, type LayoutOptions, PartKind } from "blockspression/src/ui/layout";
 import { modeByName } from "../src/cadfly/cad/modes";
 import { blk, box } from "./helpers/blocks";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

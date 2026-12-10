@@ -1,4 +1,4 @@
-import type { Tokens } from "../../src/cadfly/ui/tokens";
+import type { Tokens } from "blockspression/src/ui/tokens";
 
 /**
  * Reading the named values of a style sheet from its text, without a browser,

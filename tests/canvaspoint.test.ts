@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { canvasMeters } from "../src/cadfly/ui/canvaspoint";
+import { canvasMeters } from "blockspression/src/ui/canvaspoint";
 
 /** Turning a position on the page into a place on the drawing, in meters. */
 

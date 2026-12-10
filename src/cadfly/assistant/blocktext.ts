@@ -1,4 +1,4 @@
-import type { BlockSet } from "../language/commands";
+import type { BlockSet } from "blockspression/src/language/commands";
 
 /**
  * Blocks as plain indented text: the way the model writes new blocks.

@@ -1,9 +1,9 @@
 import type { Flat, Kernel, Solid } from "../geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
-import { MAX_BUILT_BLOCKS } from "../language/commands";
-import { RESERVED } from "../language/expr";
-import { allBlocks } from "../language/program";
-import { BUILD, type Block, type Problem, type Program } from "../language/types";
+import { MAX_BUILT_BLOCKS } from "blockspression/src/language/commands";
+import { RESERVED } from "blockspression/src/language/expr";
+import { allBlocks } from "blockspression/src/language/program";
+import { BUILD, type Block, type Problem, type Program } from "blockspression/src/language/types";
 import { type Shape, isFlat } from "./shape";
 import { BLOCKS } from "./blocks";
 import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";

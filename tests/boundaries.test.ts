@@ -3,13 +3,10 @@ import { join, normalize, relative, dirname } from "node:path";
 import { describe, expect, test } from "vitest";
 
 /**
- * The layers the block editor is being split into, and the rules between them.
- * The core is the block language: the program model, what each kind of block
- * is, the editing operations, block text, the expression language and the file
- * envelope. The editor is what draws and edits blocks on a canvas, and the small
- * helpers it needs. The core imports nothing but itself, and the editor imports
- * only itself and the core. What a block builds, and how a program runs, is
- * CADFly's own and lives apart from both.
+ * The rules between CADFly's own layers. The block language and the editor are
+ * a package of their own, with their own rules, so what is checked here is how
+ * the assistant's mechanism is kept apart from CADFly's side of the language,
+ * and which files name CADFly's block set.
  */
 
 /** The folder everything lives in. */
@@ -39,13 +36,6 @@ function importsOf(file: string): string[] {
   return [...found].sort();
 }
 
-/** The block language. */
-const inCore = (file: string) => file.startsWith("language/");
-
-/** What draws and edits blocks on a canvas, with the helpers it uses. */
-const EDITOR_HELPERS = ["canvaspoint", "dom", "gestures", "icons", "piecemath", "pool", "rules", "surface", "theme", "tokens", "wheel", "wrap"].map((name) => `ui/${name}.ts`);
-const inEditor = (file: string) => file.startsWith("ui/editor/") || file.startsWith("ui/layout/") || EDITOR_HELPERS.includes(file);
-
 /**
  * The assistant's mechanism: block text, ops, the prompt, retries, the reply
  * schema, the model backends and the domain it is given. What it says about
@@ -66,21 +56,9 @@ function leaks(layer: (file: string) => boolean, allowed: (file: string) => bool
  */
 const KNOWN_BLOCKS_USERS = ["examples/read.ts", "ui/menus.ts"];
 
-describe("the layers of the block editor", () => {
-  test("the core imports only the core", () => {
-    expect(leaks(inCore, inCore)).toEqual([]);
-  });
-
-  test("the editor imports only the editor and the core", () => {
-    expect(leaks(inEditor, (t) => inEditor(t) || inCore(t))).toEqual([]);
-  });
-
-  test("the assistant's mechanism imports only itself and the core", () => {
-    expect(leaks(inAssistant, (t) => inAssistant(t) || inCore(t))).toEqual([]);
-  });
-
-  test("the editor has no Vue components in it", () => {
-    for (const file of FILES) if (inEditor(file)) expect(file.endsWith(".vue"), file).toBe(false);
+describe("the layers of CADFly", () => {
+  test("the assistant's mechanism imports only itself (and the block language package)", () => {
+    expect(leaks(inAssistant, inAssistant)).toEqual([]);
   });
 
   test("only the page's own files, and those listed, name CADFly's block set", () => {

@@ -8,11 +8,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import opentype from "opentype.js";
-import { parseProject } from "../../src/cadfly/language/format";
-import type { Program } from "../../src/cadfly/language/types";
-import { type BlockLayout, type Measure, PartKind, type Rect, ScriptHeaderKind, ScriptRole, blockOutline, layoutProgram } from "../../src/cadfly/ui/layout";
-import type { ModeSpec } from "../../src/cadfly/language/modes";
-import type { Theme } from "../../src/cadfly/ui/theme";
+import { parseProject } from "blockspression/src/language/format";
+import type { Program } from "blockspression/src/language/types";
+import { type BlockLayout, type Measure, PartKind, type Rect, ScriptHeaderKind, ScriptRole, blockOutline, layoutProgram } from "blockspression/src/ui/layout";
+import type { ModeSpec } from "blockspression/src/language/modes";
+import type { Theme } from "blockspression/src/ui/theme";
 import { theme } from "./theme";
 import { BLOCKS } from "../../src/cadfly/cad/blocks";
 

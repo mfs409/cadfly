@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { createEmptyProgram } from "../src/cadfly/language/program";
-import type { Block, Program } from "../src/cadfly/language/types";
+import { createEmptyProgram } from "blockspression/src/language/program";
+import type { Block, Program } from "blockspression/src/language/types";
 import { contentText, unsavedChanges } from "../src/cadfly/unsaved";
 import { oneScript } from "./helpers/script-helpers";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

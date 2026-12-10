@@ -5,10 +5,10 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
-import { validateProgram } from "../src/cadfly/language/format";
-import { allBlocks } from "../src/cadfly/language/program";
+import { validateProgram } from "blockspression/src/language/format";
+import { allBlocks } from "blockspression/src/language/program";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
+import { BUILD, type Block, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**

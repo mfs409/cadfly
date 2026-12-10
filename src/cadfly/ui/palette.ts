@@ -1,6 +1,6 @@
-import type { BlockColor, BlockSet, CommandDef } from "../language/commands";
-import { Category } from "../language/types";
-import { type ModeSpec, offers } from "../language/modes";
+import type { BlockColor, BlockSet, CommandDef } from "blockspression/src/language/commands";
+import { Category } from "blockspression/src/language/types";
+import { type ModeSpec, offers } from "blockspression/src/language/modes";
 
 /**
  * Which blocks the palette offers: the tabs a mode has blocks for, and the

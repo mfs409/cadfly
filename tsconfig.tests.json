@@ -1,5 +1,5 @@
 // Type-checks src/, tests/, eval/ and scripts/ together (`npm run check:tests`). It emits nothing, and unused names are allowed.
-// `paths` is emptied so that manifold-3d resolves as vitest resolves it.
+// `paths` holds only pixi.js (the linked block editor shares this project's copy), so that manifold-3d resolves as vitest resolves it.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -12,7 +12,7 @@
     "types": [
       "node"
     ],
-    "paths": {}
+    "paths": { "pixi.js": ["./node_modules/pixi.js"] }
   },
   "include": [
     "src/cadfly/**/*.ts",

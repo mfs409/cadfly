@@ -5,13 +5,13 @@
  * Each entry is the whole definition of one block, as a `CommandDef`.
  */
 
-import { evaluateExpr, ExprError } from "../../language/expr";
+import { evaluateExpr, ExprError } from "blockspression/src/language/expr";
 import { ProgramError } from "../env";
-import { inputNames, splitValues } from "../../language/names";
-import { BUILD, Category } from "../../language/types";
+import { inputNames, splitValues } from "blockspression/src/language/names";
+import { BUILD, Category } from "blockspression/src/language/types";
 import { isFlat } from "../shape";
 import { chosenBranch, expr, text, merged, mergedSolid } from "../helpers";
-import { SHAPES } from "../../language/commands/types";
+import { SHAPES } from "blockspression/src/language/commands/types";
 import type { CommandEntry } from "../meaning";
 
 /**

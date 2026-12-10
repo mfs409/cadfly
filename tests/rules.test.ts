@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Program } from "../src/cadfly/language/types";
-import { layoutProgram } from "../src/cadfly/ui/layout";
+import type { Program } from "blockspression/src/language/types";
+import { layoutProgram } from "blockspression/src/ui/layout";
 import { modeByName } from "../src/cadfly/cad/modes";
-import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, sameValue, scrollNeedsDrawing, valueToKeep } from "../src/cadfly/ui/rules";
+import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, sameValue, scrollNeedsDrawing, valueToKeep } from "blockspression/src/ui/rules";
 import { blk, box, set } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

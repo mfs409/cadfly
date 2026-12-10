@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type ProjectHost, Project } from "../src/cadfly/app/project";
-import { serializeProject } from "../src/cadfly/language/format";
-import { createEmptyProgram } from "../src/cadfly/language/program";
-import type { Program } from "../src/cadfly/language/types";
+import { serializeProject } from "blockspression/src/language/format";
+import { createEmptyProgram } from "blockspression/src/language/program";
+import type { Program } from "blockspression/src/language/types";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 

@@ -3,7 +3,7 @@ import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { overlapVolume } from "../src/cadfly/geometry/clearance";
 import { sharedKernel } from "./helpers/kernel";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BUILD, type Program } from "blockspression/src/language/types";
 import { readExample } from "../src/cadfly/examples/read";
 import { chainLinks, fourBarLinkage, genevaDrive, livingHinge, universalJoint } from "../src/cadfly/examples/linkages";
 import type { ExampleSpec } from "../src/cadfly/examples/types";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BUILD } from "../src/cadfly/language/types";
+import { BUILD } from "blockspression/src/language/types";
 import { programFromText, readExample } from "../src/cadfly/examples/read";
 import { EXAMPLES } from "../src/cadfly/examples";
 

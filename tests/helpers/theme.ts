@@ -5,8 +5,8 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type Theme, themeFromTokens } from "../../src/cadfly/ui/theme";
-import type { Tokens } from "../../src/cadfly/ui/tokens";
+import { type Theme, themeFromTokens } from "blockspression/src/ui/theme";
+import type { Tokens } from "blockspression/src/ui/tokens";
 import { type ViewColors, viewColorsFromTokens } from "../../src/cadfly/ui/view/colors";
 import { tokensFromCss } from "./tokens";
 

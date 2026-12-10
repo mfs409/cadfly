@@ -1,4 +1,4 @@
-import type { Block, Program } from "../../src/cadfly/language/types";
+import type { Block, Program } from "blockspression/src/language/types";
 
 /**
  * Small builders for blocks and programs.

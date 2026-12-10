@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { sharedKernel } from "./helpers/kernel";
-import { addProgram } from "../src/cadfly/language/edit";
-import { validateProgram } from "../src/cadfly/language/format";
-import { allBlocks, isGlobalScript } from "../src/cadfly/language/program";
+import { addProgram } from "blockspression/src/language/edit";
+import { validateProgram } from "blockspression/src/language/format";
+import { allBlocks, isGlobalScript } from "blockspression/src/language/program";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import type { Program } from "../src/cadfly/language/types";
+import type { Program } from "blockspression/src/language/types";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { programFromText } from "../src/cadfly/examples/read";
 import type { ScriptText } from "../src/cadfly/examples/types";

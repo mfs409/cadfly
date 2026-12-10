@@ -6,10 +6,10 @@
 
 import type { Solid } from "../../geometry/kernel";
 import { ProgramError } from "../env";
-import { Category } from "../../language/types";
+import { Category } from "blockspression/src/language/types";
 import { type FlatPiece, isFlat } from "../shape";
 import { caption, singlePiece, merged, baseAndRest, WhenBaseHidden } from "../helpers";
-import { SHAPES } from "../../language/commands/types";
+import { SHAPES } from "blockspression/src/language/commands/types";
 import type { CommandEntry } from "../meaning";
 
 /**

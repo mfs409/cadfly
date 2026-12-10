@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { History, type ProjectState, copyForHistory, sameFileNames, replacingFileData } from "../src/cadfly/history";
-import { BlockFlag, carryViewState, insertBlocks, removeScript, setFlag, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
-import { findBlock } from "../src/cadfly/language/program";
-import type { Program } from "../src/cadfly/language/types";
+import { BlockFlag, carryViewState, insertBlocks, removeScript, setFlag, setScriptFold, takeBlock } from "blockspression/src/language/edit";
+import { findBlock } from "blockspression/src/language/program";
+import type { Program } from "blockspression/src/language/types";
 import { blk, box } from "./helpers/blocks";
 
 /**

@@ -12,10 +12,10 @@ import { PlaneName, onPlane, planeNamed } from "../../geometry/sketch";
 import { loft, sweep, SweepError } from "../../geometry/sweep";
 import { polygonArea } from "../../geometry/vec";
 import { BlockArgs, Env, ProgramError } from "../env";
-import { type Block, Category } from "../../language/types";
+import { type Block, Category } from "blockspression/src/language/types";
 import { type FlatPiece, type Shape, isFlat } from "../shape";
 import { expr, caption, text, flag, choice, makesPoints, piecesIn, verticesOf, merged } from "../helpers";
-import { FLAT_SHAPES } from "../../language/commands/types";
+import { FLAT_SHAPES } from "blockspression/src/language/commands/types";
 import type { CommandEntry } from "../meaning";
 
 /** The planes a sketch can be drawn on, as the choices of a block's `plane` */

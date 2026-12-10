@@ -5,11 +5,11 @@ import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
 
 import { COMMANDS, BLOCKS } from "../src/cadfly/cad/blocks";
-import { parseProject, serializeProject } from "../src/cadfly/language/format";
-import { PartKind, layoutProgram } from "../src/cadfly/ui/layout";
-import { allowsScripts, canDropFree, hiddenKindsUsed, offeredKinds, offers } from "../src/cadfly/language/modes";
+import { parseProject, serializeProject } from "blockspression/src/language/format";
+import { PartKind, layoutProgram } from "blockspression/src/ui/layout";
+import { allowsScripts, canDropFree, hiddenKindsUsed, offeredKinds, offers } from "blockspression/src/language/modes";
 import { EVERYTHING, UI_MODES, modeByName } from "../src/cadfly/cad/modes";
-import type { Block, Program } from "../src/cadfly/language/types";
+import type { Block, Program } from "blockspression/src/language/types";
 import { runProgram } from "../src/cadfly/cad/run";
 import { ask } from "../src/cadfly/assistant/assistant";
 import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";

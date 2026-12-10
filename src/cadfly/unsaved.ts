@@ -1,8 +1,8 @@
 import { type StlFiles, sameFiles } from "./cad/files";
-import type { BlockSet } from "./language/commands";
-import { serializeProject } from "./language/format";
-import { isBlank } from "./language/program";
-import type { Block, Program } from "./language/types";
+import type { BlockSet } from "blockspression/src/language/commands";
+import { serializeProject } from "blockspression/src/language/format";
+import { isBlank } from "blockspression/src/language/program";
+import type { Block, Program } from "blockspression/src/language/types";
 
 /**
  * Telling whether the project has changed since it was saved. A change is a

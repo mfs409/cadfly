@@ -10,10 +10,10 @@ import { type Flat, ProbeShape, type Solid, type Vec3 } from "../../geometry/ker
 import { Alignment, type Axis, Side, align, alignmentNamed, placeAgainst, sideNamed } from "../../geometry/arrange";
 import { FinishError, OpenSide, finishEdges, hollow, openSideNamed } from "../../geometry/finish";
 import { BlockArgs, type Overlay, ProgramError } from "../env";
-import { Category } from "../../language/types";
+import { Category } from "blockspression/src/language/types";
 import { isFlat } from "../shape";
 import { expr, flag, choice, singlePiece, merged, mergedSolid, solidOnly, baseAndRest, WhenBaseHidden } from "../helpers";
-import { SHAPES } from "../../language/commands/types";
+import { SHAPES } from "blockspression/src/language/commands/types";
 import type { CommandEntry } from "../meaning";
 
 /** The position of each axis name in an (x, y, z) triple */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import type { Block, Script } from "../src/cadfly/language/types";
+import type { Block, Script } from "blockspression/src/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
 import { programView } from "../src/cadfly/assistant/prompt";

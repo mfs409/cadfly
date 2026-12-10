@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type ProjectHost, Project } from "../src/cadfly/app/project";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { sharedKernel } from "./helpers/kernel";
-import { parseProject, serializeProject, validateProgram } from "../src/cadfly/language/format";
-import { dropBlocks, takeBlock } from "../src/cadfly/language/edit";
-import { acceptsInScript, allBlocks, canHold, canHoldInScript } from "../src/cadfly/language/program";
+import { parseProject, serializeProject, validateProgram } from "blockspression/src/language/format";
+import { dropBlocks, takeBlock } from "blockspression/src/language/edit";
+import { acceptsInScript, allBlocks, canHold, canHoldInScript } from "blockspression/src/language/program";
 import { runProgram } from "../src/cadfly/cad/run";
 import { applyOps, type Op } from "../src/cadfly/assistant/ops";
-import type { Block, Program } from "../src/cadfly/language/types";
-import { acceptingPoints, layoutProgram } from "../src/cadfly/ui/layout";
+import type { Block, Program } from "blockspression/src/language/types";
+import { acceptingPoints, layoutProgram } from "blockspression/src/ui/layout";
 import { randomEdit, seeded } from "./helpers/randomEdits";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 

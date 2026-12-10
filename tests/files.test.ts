@@ -4,7 +4,7 @@ import { writeStl } from "../src/cadfly/geometry/stl";
 import { sharedKernel } from "./helpers/kernel";
 import { MAX_STL_FILE_BYTES, MAX_STL_TOTAL_BYTES, addStlFile, bytesOf, removeFile, summarizeStlFiles, toSafeStlName } from "../src/cadfly/cad/files";
 import { runProgram } from "../src/cadfly/cad/run";
-import type { Block } from "../src/cadfly/language/types";
+import type { Block } from "blockspression/src/language/types";
 import { oneScript } from "./helpers/script-helpers";
 import { box } from "./helpers/blocks";
 

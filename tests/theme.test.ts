@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
-import { BlockColor } from "../src/cadfly/language/commands";
+import { BlockColor } from "blockspression/src/language/commands";
 import { CATEGORY_COLORS, COMMANDS } from "../src/cadfly/cad/blocks";
 import {
   BLOCK_COLOR_NAMES,
@@ -10,8 +10,8 @@ import {
   LIST_COLOR_NAMES,
   themeFromTokens,
   tokenPart,
-} from "../src/cadfly/ui/theme";
-import { colorNumber, fullHex } from "../src/cadfly/ui/tokens";
+} from "blockspression/src/ui/theme";
+import { colorNumber, fullHex } from "blockspression/src/ui/tokens";
 import { viewColorsFromTokens } from "../src/cadfly/ui/view/colors";
 import { theme, themeCss, tokens, viewColors } from "./helpers/theme";
 import { parseTokens, tokensFromCss } from "./helpers/tokens";

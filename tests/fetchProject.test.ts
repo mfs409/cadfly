@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { LOAD_TIMEOUT_MS, LoadError, MAX_PROJECT_TEXT_BYTES, fetchProjectText } from "../src/cadfly/fetchProject";
-import { parseProject, serializeProject } from "../src/cadfly/language/format";
-import { createEmptyProgram } from "../src/cadfly/language/program";
+import { parseProject, serializeProject } from "blockspression/src/language/format";
+import { createEmptyProgram } from "blockspression/src/language/program";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**

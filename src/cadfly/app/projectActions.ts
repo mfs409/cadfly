@@ -1,11 +1,11 @@
 import { RunStopped } from "../engine";
 import { type ExportChoice, exportFile } from "../exportStl";
 import { EXAMPLES, exampleById } from "../examples";
-import { PROJECT_FILE_NAME, serializeProject } from "../language/format";
-import { createEmptyProgram, isBlank } from "../language/program";
-import type { Problem } from "../language/types";
+import { PROJECT_FILE_NAME, serializeProject } from "blockspression/src/language/format";
+import { createEmptyProgram, isBlank } from "blockspression/src/language/program";
+import type { Problem } from "blockspression/src/language/types";
 import type { RunSnapshot } from "../snapshot";
-import { el } from "../ui/dom";
+import { el } from "blockspression/src/ui/dom";
 import { type ExampleCard, addExampleToProject, exampleCards } from "../ui/menus";
 import { openProjectFile } from "./openProjectFile";
 import type { Project } from "./project";

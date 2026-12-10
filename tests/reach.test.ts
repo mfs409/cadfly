@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { addScript } from "../src/cadfly/language/edit";
-import type { Program } from "../src/cadfly/language/types";
-import { DEFAULT_METRICS, HitKind, PartKind, type Rect, ScriptHeaderKind, grownRects, hit, layoutProgram, metricsForTouch, nearestReaching } from "../src/cadfly/ui/layout";
+import { addScript } from "blockspression/src/language/edit";
+import type { Program } from "blockspression/src/language/types";
+import { DEFAULT_METRICS, HitKind, PartKind, type Rect, ScriptHeaderKind, grownRects, hit, layoutProgram, metricsForTouch, nearestReaching } from "blockspression/src/ui/layout";
 import { blk, box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

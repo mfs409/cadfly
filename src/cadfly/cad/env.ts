@@ -1,8 +1,8 @@
 import type { Kernel, Solid, Vec3 } from "../geometry/kernel";
-import type { BlockSet } from "../language/commands";
-import { ExprError, RESERVED, ValueKind, evaluateExpr } from "../language/expr";
-import { VARIABLE_NAME } from "../language/names";
-import type { Block, Param, Problem, Script } from "../language/types";
+import type { BlockSet } from "blockspression/src/language/commands";
+import { ExprError, RESERVED, ValueKind, evaluateExpr } from "blockspression/src/language/expr";
+import { VARIABLE_NAME } from "blockspression/src/language/names";
+import type { Block, Param, Problem, Script } from "blockspression/src/language/types";
 import type { StlFiles } from "./files";
 import type { Shape } from "./shape";
 

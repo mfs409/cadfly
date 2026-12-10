@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { PopupHost } from "../src/cadfly/ui/editor/anchor";
-import { CARET_W, FIELD_PAD, TextInput, type TextInputRequest, fieldGeometry, indexAt, widthBefore, wordAt } from "../src/cadfly/ui/editor/text";
+import type { PopupHost } from "blockspression/src/ui/editor/anchor";
+import { CARET_W, FIELD_PAD, TextInput, type TextInputRequest, fieldGeometry, indexAt, widthBefore, wordAt } from "blockspression/src/ui/editor/text";
 
 describe("the field that is typed in", () => {
   /*

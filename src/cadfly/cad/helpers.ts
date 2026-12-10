@@ -10,9 +10,9 @@
 import type { Flat, Solid, Vec3 } from "../geometry/kernel";
 import { FontError } from "../geometry/fonts";
 import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../geometry/sketch";
-import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "../language/commands/types";
+import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "blockspression/src/language/commands/types";
 import { BlockArgs, Env, ProgramError } from "./env";
-import { type Block, type Param } from "../language/types";
+import { type Block, type Param } from "blockspression/src/language/types";
 import { type FlatPiece, type Shape, isFlat } from "./shape";
 import { meaningOf } from "./meaning";
 

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import { COMMANDS } from "../src/cadfly/cad/blocks";
-import { offeredKinds } from "../src/cadfly/language/modes";
+import { offeredKinds } from "blockspression/src/language/modes";
 import { modeByName } from "../src/cadfly/cad/modes";
-import { Category } from "../src/cadfly/language/types";
+import { Category } from "blockspression/src/language/types";
 import { CATEGORIES, categoryNamed, visibleTabs } from "../src/cadfly/ui/palette";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 

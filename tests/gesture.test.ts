@@ -22,9 +22,9 @@ import {
   startPress,
   startedFrom,
   type Gesture,
-} from "../src/cadfly/ui/editor/gesture";
-import { HitKind, layoutProgram, scriptSlots } from "../src/cadfly/ui/layout";
-import type { Program } from "../src/cadfly/language/types";
+} from "blockspression/src/ui/editor/gesture";
+import { HitKind, layoutProgram, scriptSlots } from "blockspression/src/ui/layout";
+import type { Program } from "blockspression/src/language/types";
 import { box } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

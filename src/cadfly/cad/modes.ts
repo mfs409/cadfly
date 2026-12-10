@@ -1,4 +1,4 @@
-import { type ModeSpec, type UiMode } from "../language/modes";
+import { type ModeSpec, type UiMode } from "blockspression/src/language/modes";
 import { BLOCKS } from "./blocks";
 
 /**

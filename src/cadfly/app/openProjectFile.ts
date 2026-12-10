@@ -1,7 +1,7 @@
 import { BLOCKS } from "../cad/blocks";
-import { PROJECT_EXTENSION, isProjectFileName, parseProject } from "../language/format";
+import { PROJECT_EXTENSION, isProjectFileName, parseProject } from "blockspression/src/language/format";
 import { type StlFiles, validateStlFiles } from "../cad/files";
-import type { Program } from "../language/types";
+import type { Program } from "blockspression/src/language/types";
 
 /**
  * Opening a project file the person gave: read it, check it, and replace the

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { AssistantPanel } from "../src/cadfly/app/assistantPanel";
 import { RunStopped, StopReason, type ShapeEngine } from "../src/cadfly/engine";
 import type { RunSnapshot } from "../src/cadfly/snapshot";
-import { createEmptyProgram } from "../src/cadfly/language/program";
+import { createEmptyProgram } from "blockspression/src/language/program";
 
 /**
  * What the assistant shows of a proposed change in the 3D view: a ghost of what

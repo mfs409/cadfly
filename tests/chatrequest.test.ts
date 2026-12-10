@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";
 import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
-import type { Program } from "../src/cadfly/language/types";
+import type { Program } from "blockspression/src/language/types";
 import { ReplyKind, Speaker, Undone } from "../src/cadfly/ui/chat/names";
 import { Conversation, type Message } from "../src/cadfly/ui/chat/conversation";
 import type { ChatHost } from "../src/cadfly/ui/chat/host";

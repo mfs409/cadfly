@@ -1,4 +1,4 @@
-import type { BlockSet } from "../language/commands";
+import type { BlockSet } from "blockspression/src/language/commands";
 
 /**
  * The JSON Schema that every answer from the model must match, built from the

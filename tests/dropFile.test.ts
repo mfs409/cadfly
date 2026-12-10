@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { ignoredNote, planDrop } from "../src/cadfly/app/dropFile";
 import { type OpenFileHost, openProjectFile } from "../src/cadfly/app/openProjectFile";
 import { exampleById } from "../src/cadfly/examples";
-import { serializeProject } from "../src/cadfly/language/format";
+import { serializeProject } from "blockspression/src/language/format";
 
 /*
  * Choosing which dropped file to open and what to tell the person about the

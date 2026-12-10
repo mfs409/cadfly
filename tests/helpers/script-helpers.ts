@@ -1,4 +1,4 @@
-import { BUILD, type Block, type Program } from "../../src/cadfly/language/types";
+import { BUILD, type Block, type Program } from "blockspression/src/language/types";
 
 /**
  * Programs of one script, and the blocks at the top of a program's scripts.

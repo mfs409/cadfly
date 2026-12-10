@@ -3,7 +3,7 @@ import type { ChatBackend } from "../../assistant/backend";
 import { GEMINI_BUDGET, GeminiError, GeminiErrorKind } from "../../assistant/gemini";
 import { answerSchema } from "../../assistant/schema";
 import { Mood } from "../wordlook";
-import { isStale } from "../rules";
+import { isStale } from "blockspression/src/ui/rules";
 import { type Conversation, type Message, newMessage } from "./conversation";
 import { describeFailure } from "./failure";
 import type { ChatHost } from "./host";

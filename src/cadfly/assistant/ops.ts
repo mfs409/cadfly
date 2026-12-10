@@ -1,10 +1,10 @@
-import { type BlockSet, canDisable, canHide, type CommandDef } from "../language/commands";
-import { BlockFlag, addScript, insertBlocks, setArg, setFlag, takeBlock, takeOutOfHolder, moveIntoNewHolder } from "../language/edit";
-import { allBlocks, blocksWithin, canStartScript, createEmptyProgram, findBlock, findBuildIndex, freshScriptId, hasBlocks, idCounter } from "../language/program";
+import { type BlockSet, canDisable, canHide, type CommandDef } from "blockspression/src/language/commands";
+import { BlockFlag, addScript, insertBlocks, setArg, setFlag, takeBlock, takeOutOfHolder, moveIntoNewHolder } from "blockspression/src/language/edit";
+import { allBlocks, blocksWithin, canStartScript, createEmptyProgram, findBlock, findBuildIndex, freshScriptId, hasBlocks, idCounter } from "blockspression/src/language/program";
 import { BlockTextError, type NewBlock, parseBlocks } from "./blocktext";
-import { validateProgram } from "../language/format";
-import { type ModeSpec, allowsScripts, offeredKinds, offers } from "../language/modes";
-import { BUILD, type Block, type Param, type Program } from "../language/types";
+import { validateProgram } from "blockspression/src/language/format";
+import { type ModeSpec, allowsScripts, offeredKinds, offers } from "blockspression/src/language/modes";
+import { BUILD, type Block, type Param, type Program } from "blockspression/src/language/types";
 
 /**
  * The ways a model may change a block program. The model never writes ids for

@@ -1,7 +1,7 @@
 import type { MeshData } from "./geometry/kernel";
 import type { Swing, SwingStep } from "./geometry/clearance";
 import type { StlFiles } from "./cad/files";
-import type { Program } from "./language/types";
+import type { Program } from "blockspression/src/language/types";
 import type { RunSnapshot } from "./snapshot";
 
 /**

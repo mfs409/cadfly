@@ -1,6 +1,6 @@
-import { BlockSet } from "../language/commands/lookup";
-import { BlockColor, type CommandDef } from "../language/commands/types";
-import { Category, type Param } from "../language/types";
+import { BlockSet } from "blockspression/src/language/commands/lookup";
+import { BlockColor, type CommandDef } from "blockspression/src/language/commands/types";
+import { Category, type Param } from "blockspression/src/language/types";
 import { codeEntries } from "./entries/code";
 import { shapesEntries } from "./entries/shapes";
 import { sketchEntries } from "./entries/sketch";

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { type Op, OpError, applyOps, describeBlock } from "../src/cadfly/assistant/ops";
-import { allBlocks, findBlock, createEmptyProgram } from "../src/cadfly/language/program";
-import type { Program } from "../src/cadfly/language/types";
+import { allBlocks, findBlock, createEmptyProgram } from "blockspression/src/language/program";
+import type { Program } from "blockspression/src/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
 import { sharedKernel } from "./helpers/kernel";
-import { setScriptFold } from "../src/cadfly/language/edit";
+import { setScriptFold } from "blockspression/src/language/edit";
 import { runProgram } from "../src/cadfly/cad/run";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";
-import type { ModeSpec } from "../src/cadfly/language/modes";
+import type { ModeSpec } from "blockspression/src/language/modes";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** A mode that offers one kind of block, and has no switches and no scripts */

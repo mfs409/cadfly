@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { sharedKernel } from "./helpers/kernel";
-import { inlineUse } from "../src/cadfly/language/edit";
+import { inlineUse } from "blockspression/src/language/edit";
 import { EXAMPLES } from "../src/cadfly/examples";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
-import { validateProgram } from "../src/cadfly/language/format";
-import { allBlocks, blocksWithin, findBlock } from "../src/cadfly/language/program";
+import { validateProgram } from "blockspression/src/language/format";
+import { allBlocks, blocksWithin, findBlock } from "blockspression/src/language/program";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BUILD, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**

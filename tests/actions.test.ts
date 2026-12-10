@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { Actions } from "../src/cadfly/ui/editor/actions";
-import { ChipAction } from "../src/cadfly/ui/editor/chip";
-import { TouchKind, type Touched } from "../src/cadfly/ui/editor/gesture";
-import type { EditorContext, EditorHost } from "../src/cadfly/ui/editor/types";
-import { type Hit, HitKind, PartKind } from "../src/cadfly/ui/layout";
-import { findBlock } from "../src/cadfly/language/program";
-import type { Param, Program } from "../src/cadfly/language/types";
+import { Actions } from "blockspression/src/ui/editor/actions";
+import { ChipAction } from "blockspression/src/ui/editor/chip";
+import { TouchKind, type Touched } from "blockspression/src/ui/editor/gesture";
+import type { EditorContext, EditorHost } from "blockspression/src/ui/editor/types";
+import { type Hit, HitKind, PartKind } from "blockspression/src/ui/layout";
+import { findBlock } from "blockspression/src/language/program";
+import type { Param, Program } from "blockspression/src/language/types";
 import { blk } from "./helpers/blocks";
 import { oneScript } from "./helpers/script-helpers";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

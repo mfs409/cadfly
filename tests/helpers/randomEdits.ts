@@ -1,10 +1,10 @@
 import { EXAMPLES } from "../../src/cadfly/examples";
-import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
+import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "blockspression/src/language/edit";
 
 import { COMMANDS, BLOCKS } from "../../src/cadfly/cad/blocks";
-import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "../../src/cadfly/language/program";
-import type { Block, Program } from "../../src/cadfly/language/types";
-import { canDisable, canHide } from "../../src/cadfly/language/commands/types";
+import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "blockspression/src/language/program";
+import type { Block, Program } from "blockspression/src/language/types";
+import { canDisable, canHide } from "blockspression/src/language/commands/types";
 
 /**
  * Random editing for tests: a seeded random number generator, and a way to make

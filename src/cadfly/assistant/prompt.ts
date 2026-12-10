@@ -1,7 +1,7 @@
-import { type BlockSet, type CommandDef, FLAT_SHAPES, POINT_HOLDERS, SHAPES } from "../language/commands";
-import { type ModeSpec, allowsScripts, offers } from "../language/modes";
-import { allBlocks, findBuildIndex, isBlank } from "../language/program";
-import type { Block, Problem, Program } from "../language/types";
+import { type BlockSet, type CommandDef, FLAT_SHAPES, POINT_HOLDERS, SHAPES } from "blockspression/src/language/commands";
+import { type ModeSpec, allowsScripts, offers } from "blockspression/src/language/modes";
+import { allBlocks, findBuildIndex, isBlank } from "blockspression/src/language/program";
+import type { Block, Problem, Program } from "blockspression/src/language/types";
 import type { ChatMessage } from "./backend";
 import type { AssistantDomain, WorkedExample } from "./domain";
 import { quote } from "./blocktext";

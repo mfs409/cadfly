@@ -1,7 +1,7 @@
 import { lockedAssistant, lockedModeName } from "../address";
-import type { Program } from "../language/types";
+import type { Program } from "blockspression/src/language/types";
 import { modeCards } from "../ui/menus";
-import { type ModeSpec, hiddenKindsUsed } from "../language/modes";
+import { type ModeSpec, hiddenKindsUsed } from "blockspression/src/language/modes";
 import { DEFAULT_MODE_NAME, UI_MODES, findModeName, modeByName } from "../cad/modes";
 import { readStored, writeStored } from "../ui/storage";
 

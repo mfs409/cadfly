@@ -9,12 +9,12 @@ import { DEFAULT_BUDGET, buildMessages, estimateTokens, programView, systemPromp
 import { answerSchema } from "../src/cadfly/assistant/schema";
 import { sharedKernel } from "./helpers/kernel";
 import { COMMANDS, BLOCKS } from "../src/cadfly/cad/blocks";
-import { allBlocks, createEmptyProgram } from "../src/cadfly/language/program";
+import { allBlocks, createEmptyProgram } from "blockspression/src/language/program";
 import { modeByName } from "../src/cadfly/cad/modes";
 import { runProgram } from "../src/cadfly/cad/run";
 import { oneScript } from "./helpers/script-helpers";
 import { blk } from "./helpers/blocks";
-import type { Block, Program } from "../src/cadfly/language/types";
+import type { Block, Program } from "blockspression/src/language/types";
 
 /**
  * The instructions and program text given to the model, and how they fit its

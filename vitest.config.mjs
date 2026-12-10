@@ -1,6 +1,9 @@
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // the linked block editor and this project share one copy of pixi.js
+  resolve: { alias: { "pixi.js": path.resolve("node_modules/pixi.js") } },
   test: {
     setupFiles: ["tests/helpers/setup.ts"],
     testTimeout: 120_000,

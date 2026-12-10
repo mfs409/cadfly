@@ -4,9 +4,9 @@ import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
 import { cSocketBallJoint } from "../src/cadfly/examples/ballJoints";
-import { validateProgram } from "../src/cadfly/language/format";
+import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { BUILD, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Kernel } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { toBase64, writeStl } from "../src/cadfly/geometry/stl";
-import type { Program } from "../src/cadfly/language/types";
+import type { Program } from "blockspression/src/language/types";
 import type { FromWorker, ToWorker } from "../src/cadfly/protocol";
 import { type WorkerState, handleMessage } from "../src/cadfly/worker";
 

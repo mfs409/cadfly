@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { type Kernel, ProbeShape } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
-import { accepts, acceptsInScript } from "../src/cadfly/language/program";
+import { accepts, acceptsInScript } from "blockspression/src/language/program";
 import { FinishError, OpenSide, finishCounts, finishEdges, hollow, openSideNamed } from "../src/cadfly/geometry/finish";
 import { runProgram } from "../src/cadfly/cad/run";
 import { BLOCKS } from "../src/cadfly/cad/blocks";

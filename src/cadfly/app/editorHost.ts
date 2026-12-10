@@ -1,9 +1,9 @@
 import { BLOCKS } from "../cad/blocks";
-import { fillFaces, inlineUse } from "../language/edit";
+import { fillFaces, inlineUse } from "blockspression/src/language/edit";
 import type { RunSnapshot } from "../snapshot";
-import type { EditorHost } from "../ui/editor";
-import type { ModeSpec } from "../language/modes";
-import type { Problem, Program } from "../language/types";
+import type { EditorHost } from "blockspression/src/ui/editor";
+import type { ModeSpec } from "blockspression/src/language/modes";
+import type { Problem, Program } from "blockspression/src/language/types";
 import type { Project } from "./project";
 import type { Runner } from "./runner";
 import type { Settings } from "./settings";

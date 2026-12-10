@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import type { Example } from "../src/cadfly/examples/types";
-import { allBlocks, createEmptyProgram } from "../src/cadfly/language/program";
-import type { Program } from "../src/cadfly/language/types";
+import { allBlocks, createEmptyProgram } from "blockspression/src/language/program";
+import type { Program } from "blockspression/src/language/types";
 import { addExampleToProject, exampleCards, modeCards } from "../src/cadfly/ui/menus";
-import { offers } from "../src/cadfly/language/modes";
+import { offers } from "blockspression/src/language/modes";
 import { UI_MODES, modeByName } from "../src/cadfly/cad/modes";
 import { blk } from "./helpers/blocks";
 

@@ -39,6 +39,8 @@ export const target = "es2022";
 const shared = (hashed) => ({
   bundle: true,
   platform: "browser",
+  // the linked block editor and the app share one copy of pixi.js
+  alias: { "pixi.js": path.join(root, "node_modules", "pixi.js") },
   target,
   outdir: publicDir,
   metafile: true,

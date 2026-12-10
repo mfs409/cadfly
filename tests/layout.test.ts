@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 
 import { BLOCKS } from "../src/cadfly/cad/blocks";
-import { findBlock, createEmptyProgram } from "../src/cadfly/language/program";
-import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, ScriptRole, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "../src/cadfly/ui/layout";
-import type { Block, Point, Program } from "../src/cadfly/language/types";
+import { findBlock, createEmptyProgram } from "blockspression/src/language/program";
+import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, ScriptRole, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "blockspression/src/ui/layout";
+import type { Block, Point, Program } from "blockspression/src/language/types";
 import { oneScript, topBlocks } from "./helpers/script-helpers";
-import { addScript, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
+import { addScript, setScriptFold, takeBlock } from "blockspression/src/language/edit";
 import { UI_MODES, modeByName } from "../src/cadfly/cad/modes";
 import { blk, box, set, ids, columns, three } from "./helpers/blocks";
 
