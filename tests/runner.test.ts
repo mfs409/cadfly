@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Runner, type RunnerHost } from "../src/cadfly/app/runner";
 import { RESTART_AFTER, RUN_DELAY, SLOW_AFTER } from "../src/cadfly/app/runMachine";
 import { RunStopped, RunPurpose, StopReason, TIME_LIMIT } from "../src/cadfly/engine";
-import type { StlFiles } from "../src/cadfly/language/files";
-import type { Problem, Program } from "../src/cadfly/language/types";
+import type { StlFiles } from "../src/cadfly/cad/files";
+import type { Problem, Program } from "blockspression/src/language/types";
 import type { RunSnapshot } from "../src/cadfly/snapshot";
 
 /**

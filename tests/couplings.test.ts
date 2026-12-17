@@ -1,13 +1,16 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import * as couplings from "../src/cadfly/examples/couplings";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import type { Kernel, Solid, Vec3 } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
-import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { validateProgram } from "blockspression/src/language/format";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BUILD, type Program } from "blockspression/src/language/types";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The coupling examples: each builds as the separate bodies it is meant to be,
@@ -157,13 +160,13 @@ describe("every coupling example", () => {
       expect(spec.name.length).toBeGreaterThan(0);
       expect(spec.description.length).toBeGreaterThan(20);
       expect(spec.description.length).toBeLessThanOrEqual(140);
-      validateProgram(readExample(spec).program);
+      validateProgram(CAD_BLOCKS, structuredClone(readExample(spec).program));
     }
   });
 
   test("has snake_case variables, a clearance, and a turn", () => {
     for (const spec of SPECS) {
-      const variables = readExample(spec).program.find((s) => s.name === BUILD)!.blocks.filter((b) => b.kind === "set").map((b) => String(b.args.name));
+      const variables = structuredClone(readExample(spec).program).find((s) => s.name === BUILD)!.blocks.filter((b) => b.kind === "set").map((b) => String(b.args.name));
       for (const name of variables) expect(name, spec.id).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);
       expect(variables, spec.id).toContain("clearance");
       expect(variables, spec.id).toContain("turn");

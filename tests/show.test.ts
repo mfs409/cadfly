@@ -1,14 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { snapshotOf } from "../src/cadfly/snapshot";
 import { readoutText } from "../src/cadfly/ui/view/show";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** The readout over the 3D view. */
 
 const k = await sharedKernel();
-const snap = (text: string) => snapshotOf(runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program));
+const snap = (text: string) => snapshotOf(runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program));
 
 // What the readout over the 3D view says, for the app
 describe("the readout", () => {

@@ -5,9 +5,10 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type Theme, themeFromTokens } from "../../src/cadfly/ui/theme";
-import type { Tokens } from "../../src/cadfly/ui/tokens";
+import { type Theme, themeFromTokens } from "blockspression/src/ui/theme";
+import type { Tokens } from "blockspression/src/ui/tokens";
 import { type ViewColors, viewColorsFromTokens } from "../../src/cadfly/ui/view/colors";
+import { CAD_BLOCKS } from "../../src/cadfly/cad/definitions";
 import { tokensFromCss } from "./tokens";
 
 /** The style sheet that holds the tokens. */
@@ -20,7 +21,7 @@ export const themeCss = fs.readFileSync(THEME_CSS_FILE, "utf8");
 export const tokens: Tokens = tokensFromCss(themeCss);
 
 /** The canvas theme that the style sheet describes. */
-export const theme: Theme = themeFromTokens(tokens);
+export const theme: Theme = themeFromTokens(tokens, CAD_BLOCKS.defs.categories.map((c) => c.token));
 
 /** The colors of the 3D view that the style sheet describes. */
 export const viewColors: ViewColors = viewColorsFromTokens(tokens);

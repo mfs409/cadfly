@@ -39,6 +39,8 @@ export const target = "es2022";
 const shared = (hashed) => ({
   bundle: true,
   platform: "browser",
+  // the linked block editor and the app share one copy of pixi.js
+  alias: { "pixi.js": path.join(root, "node_modules", "pixi.js") },
   target,
   outdir: publicDir,
   metafile: true,
@@ -93,7 +95,8 @@ export function fileList(results) {
 
 /**
  * Make the folder that esbuild builds into, with the fonts' license texts in
- * it (the fonts themselves are built in, with the code that uses them).
+ * it (the fonts themselves are built in, with the code that uses them) and the
+ * pictures of the examples, when they have been made.
  */
 export function preparePublic() {
   fs.rmSync(publicDir, { recursive: true, force: true });
@@ -102,6 +105,9 @@ export function preparePublic() {
     recursive: true,
     filter: (f) => fs.statSync(f).isDirectory() || f.endsWith(".txt"),
   });
+  // the examples' pictures, if a build or `npm run previews` has made them
+  const previews = path.join(root, "local", "previews");
+  if (fs.existsSync(previews)) fs.cpSync(previews, path.join(publicDir, "previews"), { recursive: true });
 }
 
 /**

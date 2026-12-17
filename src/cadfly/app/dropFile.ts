@@ -1,5 +1,5 @@
-import { PROJECT_EXTENSION, isProjectFileName } from "../language/format";
-import { el } from "../ui/dom";
+import { PROJECT_EXTENSION, isProjectFileName } from "blockspression/src/language/format";
+import { el } from "blockspression/src/ui/dom";
 
 /**
  * Opening a project by dropping its file anywhere on the page. While a file is

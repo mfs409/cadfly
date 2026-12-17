@@ -1,13 +1,16 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, type Swing, overlapVolume, sweepOverlap, turnAbout, TurnAxis } from "../src/cadfly/geometry/clearance";
 import { readExample } from "../src/cadfly/examples/read";
 import * as joints from "../src/cadfly/examples/ballJoints";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
-import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { validateProgram } from "blockspression/src/language/format";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BUILD, type Program } from "blockspression/src/language/types";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The two snap-together ball joints (the ball stud mount and the limited ball
@@ -187,7 +190,7 @@ describe("both joints", () => {
     expect([...BY_ID.keys()].sort()).toEqual(["ball-stud-mount", "limited-ball-joint"]);
     for (const spec of BY_ID.values()) {
       const e = readExample(spec);
-      validateProgram(e.program);
+      validateProgram(CAD_BLOCKS, e.program);
       expect(e.name.length).toBeGreaterThan(0);
       expect(e.description.length).toBeGreaterThan(0);
       expect(e.description.length).toBeLessThanOrEqual(140);

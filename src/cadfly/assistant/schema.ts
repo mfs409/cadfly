@@ -1,8 +1,8 @@
-import { COMMANDS } from "../language/commands";
+import type { TextVocabulary } from "./vocabulary";
 
 /**
  * The JSON Schema that every answer from the model must match, built from the
- * list of commands so it stays in step with them.
+ * list of blocks so it stays in step with them.
  */
 
 /** A JSON Schema, as plain data. */
@@ -35,13 +35,15 @@ const MAX_HOLDER = 200;
  * edit is applied, with a message that says what is wrong, and a mistake goes
  * through the repair round. (Describing every block in the schema made it grow
  * with each new block until Google's service refused it.)
+ *
+ * @param kinds The block kinds, whose fields a `set` op may name.
  */
-export function answerSchema(): JsonSchema {
+export function answerSchema(kinds: TextVocabulary): JsonSchema {
   const id = { type: "string", maxLength: MAX_ID };
   // no maxLength here: a long one is expanded into the grammar a local model is held to, and llama.cpp refuses a big one
   const blocks = { type: "string" };
   // the fields a `set` may name: every field of every block, and the two switches that are not fields (the eye and the power switch)
-  const paramIds = [...new Set([...COMMANDS.flatMap((c) => c.params.map((p) => p.id)), "hidden", "disabled"])];
+  const paramIds = [...new Set([...kinds.commands.flatMap((c) => c.params.map((p) => p.id)), "hidden", "disabled"])];
   /** The schema of one kind of op: its name, its other properties, and which of them are required (default: all) */
   const op = (name: string, extra: Record<string, JsonSchema> = {}, required = Object.keys(extra)): JsonSchema => ({
     type: "object",

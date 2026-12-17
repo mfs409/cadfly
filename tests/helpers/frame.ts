@@ -1,4 +1,4 @@
-import type { Frame } from "../../src/cadfly/ui/editor/geometry";
+import type { Frame } from "blockspression/src/ui/editor/geometry";
 
 /**
  * The room the tests pretend the blocks have: 16 by 9 meters, with a strip at

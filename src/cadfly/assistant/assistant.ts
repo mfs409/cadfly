@@ -1,7 +1,4 @@
-import type { Kernel } from "../geometry/kernel";
-import { type StlFiles, summarizeStlFiles } from "../language/files";
-import type { Problem, Program } from "../language/types";
-import { runProgram } from "../language/run";
+import type { Problem, Program } from "blockspression/src/language/types";
 import type { ChatBackend, ChatMessage } from "./backend";
 import { type Op, OpError, applyOps } from "./ops";
 import { type BuiltPrompt, DEFAULT_BUDGET, type PromptBudget, type PromptState, type Turn, buildMessages, estimateTokens } from "./prompt";
@@ -18,25 +15,11 @@ import { MAX_OPS, answerSchema } from "./schema";
 /**
  * What the assistant is given for one request: the program as it stands, what
  * is wrong with it, the conversation so far, and what the person is offered.
- * The STL files are the project's own, with their data, which are needed to
- * run what the model makes (the model is told only about their sizes).
  */
-export interface AssistantState extends Omit<PromptState, "files"> {
-  /** The STL files the project has, which an import block may name */
-  files?: StlFiles;
-}
+export type AssistantState = PromptState;
 
 /** Something that builds a program (in a Web Worker, say) and tells what went wrong with it, if anything */
-export type Checker = (program: Program, files: StlFiles) => Promise<{ problem?: Problem }>;
-
-/**
- * A `Checker` that builds the program with a kernel, on the spot.
- *
- * @param kernel The geometry kernel to build with.
- */
-export function checkerFor(kernel: Kernel): Checker {
-  return async (program, files) => runProgram(kernel, program, files);
-}
+export type Checker = (program: Program) => Promise<{ problem?: Problem }>;
 
 /**
  * How many times the model may try: the first, and then a repair after it is
@@ -50,7 +33,7 @@ export interface AskOptions {
   budget?: PromptBudget;
   /** Cancels the request. */
   signal?: AbortSignal;
-  /** The answer schema to hand the backend. Default: the compact one, `answerSchema()`. */
+  /** The answer schema to hand the backend. Default: the compact one, `answerSchema(blockSet)`. */
   schema?: object;
 }
 
@@ -186,10 +169,8 @@ interface Candidate {
 export async function ask(backend: ChatBackend, check: Checker, state: AssistantState, text: string, options: AskOptions = {}): Promise<AskResult> {
   const budget = options.budget ?? DEFAULT_BUDGET;
   const maxAttempts = MAX_ATTEMPTS;
-  const schema = options.schema ?? answerSchema();
-  const files = state.files ?? {};
-  const promptState = { ...state, files: summarizeStlFiles(files) };
-  const first = buildMessages(promptState, text, budget);
+  const schema = options.schema ?? answerSchema(state.domain.kinds);
+  const first = buildMessages(state, text, budget);
   let messages: ChatMessage[] = first.messages;
   const prompt: PromptInfo = { messages: first.messages, tokens: first.tokens, window: budget.context, trimmed: first.trimmed, examplesOffered: first.examplesOffered };
   const tries: Try[] = [];
@@ -205,8 +186,8 @@ export async function ask(backend: ChatBackend, check: Checker, state: Assistant
     let problem: Try["problem"];
     try {
       const { ops, reply } = parseAnswer(raw);
-      const { program, changeLog } = applyOps(state.program, ops, { mode: state.mode });
-      const run = await check(program, files);
+      const { program, changeLog } = applyOps(state.domain, state.program, ops, { mode: state.mode });
+      const run = await check(program);
       candidate = { program, changeLog, ops, reply, problem: run.problem, tryIndex: tries.length };
       if (run.problem) {
         feedback = `After your change the program has a problem in ${run.problem.blockId}: ${run.problem.message}. Reply again with corrected ops for the original program.`;
@@ -223,7 +204,7 @@ export async function ask(backend: ChatBackend, check: Checker, state: Assistant
     if (attempt < maxAttempts) {
       // the earlier answer and the complaint take room, so build the prompt again with a smaller window
       const extra = estimateTokens(raw) + estimateTokens(feedback) + RETRY_OVERHEAD_TOKENS;
-      const rebuilt = buildMessages(promptState, text, { ...budget, context: Math.max(MIN_RETRY_WINDOW, budget.context - extra) }).messages;
+      const rebuilt = buildMessages(state, text, { ...budget, context: Math.max(MIN_RETRY_WINDOW, budget.context - extra) }).messages;
       messages = [...rebuilt, { role: "assistant", content: raw }, { role: "user", content: feedback }];
     }
   }

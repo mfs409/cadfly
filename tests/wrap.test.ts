@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { wrapText } from "../src/cadfly/ui/wrap";
+import { wrapText } from "blockspression/src/ui/wrap";
 
 /**
  * Breaking text into lines, with a measure in which every character is 0.1 wide

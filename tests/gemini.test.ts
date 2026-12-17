@@ -1,12 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
 import type { ChatMessage } from "../src/cadfly/assistant/backend";
 import Ajv from "ajv";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
-import { GeminiBackend, geminiAnswerSchema, GeminiError, GeminiErrorKind } from "../src/cadfly/assistant/gemini";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
+import { GeminiBackend, schemaForGoogle, GeminiError, GeminiErrorKind } from "../src/cadfly/assistant/gemini";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { answerSchema } from "../src/cadfly/assistant/schema";
 
 /** The Gemini backend, against a fake network. */
 
-const SCHEMA = { type: "object" };
+/** The schema a request carries: the real one, which has a `maxItems` that Google refuses. */
+const SCHEMA = answerSchema(BLOCKS);
 const ask = (b: GeminiBackend, messages: ChatMessage[] = [{ role: "system", content: "rules" }, { role: "user", content: "hi" }], signal?: AbortSignal) => b.generate({ messages, schema: SCHEMA, maxTokens: 700, signal });
 
 function fake(reply: unknown, status = 200, headers: Record<string, string> = {}) {
@@ -38,7 +41,9 @@ describe("the Gemini backend", () => {
     expect(body.systemInstruction.parts[0].text).toBe("rules");
     expect(body.contents.map((c: { role: string }) => c.role)).toEqual(["user", "model", "user"]);
     expect(body.generationConfig.responseMimeType).toBe("application/json");
-    expect(body.generationConfig.responseJsonSchema).toEqual(geminiAnswerSchema());
+    expect(JSON.stringify(SCHEMA)).toContain("maxItems"); // the case is real
+    expect(body.generationConfig.responseJsonSchema).toEqual(schemaForGoogle(SCHEMA));
+    expect(JSON.stringify(body.generationConfig.responseJsonSchema)).not.toContain("maxItems");
     expect(body.generationConfig.maxOutputTokens).toBeGreaterThanOrEqual(700);
   });
 
@@ -129,7 +134,7 @@ describe("the Gemini backend", () => {
   });
 
   test("the schema it sends accepts every worked example", () => {
-    const valid = new Ajv({ strict: false }).compile(geminiAnswerSchema());
+    const valid = new Ajv({ strict: false }).compile(schemaForGoogle(SCHEMA));
     for (const ex of WORKED_EXAMPLES) expect(valid({ ops: ex.ops, reply: ex.reply }), ex.user).toBe(true);
   });
 

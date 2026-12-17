@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { GestureRecognizer, PAN_START_PX, onGestures } from "../src/cadfly/ui/gestures";
+import { GestureRecognizer, PAN_START_PX, onGestures } from "blockspression/src/ui/gestures";
 
 /**
  * A recognizer whose page is 100 pixels to the meter, and the things it told,

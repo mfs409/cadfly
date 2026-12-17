@@ -1,4 +1,4 @@
-import { BUILD } from "../language/types";
+import { BUILD } from "blockspression/src/language/types";
 import { tagScript } from "./clearanceTag";
 import type { ExampleSpec } from "./types";
 
@@ -344,9 +344,11 @@ export const dovetailSlide: ExampleSpec = {
 };
 
 /**
- * The "Snap pin" example: a push pin that clicks into a hole. Its tip is a cone
- * wider than the hole, and a slit down the middle lets the two halves squeeze
- * together as it goes through; past the plate they spring out and hold it.
+ * The "Snap pin" example: a push pin that clicks into a hole. Its tip is a pair
+ * of lugs, a cone cut to a strip, wider than the hole, and a slit down the
+ * middle lets the two halves squeeze together as it goes through (the strip is
+ * only as wide as the squeeze allows: a full round barb would stay as wide as
+ * the hole across the slit); past the plate they spring out and hold it.
  * `lift` raises it so the parts can be seen; at 0 it is pushed home.
  * `snap_hole` cuts the hole, and `snap_pin` makes the pin.
  */
@@ -384,13 +386,130 @@ export const snapPin: ExampleSpec = {
       text: `
         # A pin of radius pin_r for a plate plate_t thick, with its tip lift above
         # the ground. The barb is a cone from the tip, widening to wider than the
-        # hole, and the slit lets the two halves squeeze together.
+        # hole and cut to a strip 4 across, and the slit lets the two halves
+        # squeeze together (each moves in by up to 1.1, which takes the strip's
+        # corners inside the hole).
         subtract name=pin
           union
-            cylinder name=barb r="pin_r - 0.5" top="pin_r + 1" h=3 z="lift - 4"
+            intersect name=lugs
+              cylinder name=barb r="pin_r - 0.5" top="pin_r + 1" h=3 z="lift - 4"
+              box name=strip w="2 * pin_r + 4" d=4 h=5 z="lift - 5"
             cylinder name=shaft r=pin_r h="plate_t + 1" z="lift - 1"
             cylinder name=head r="pin_r + 3" h=2 z="lift + plate_t"
-          box name=slit w=1.2 d="2 * pin_r + 4" h="plate_t + 3" z="lift - 5"
+          box name=slit w=2.4 d="2 * pin_r + 4" h="plate_t + 3" z="lift - 5"
+      `,
+    },
+  ],
+};
+
+/**
+ * The "Snap swivel" example: a pin that clicks into a hole in a block and then
+ * turns all the way round, like the neck of a toy. Under the hole the block has
+ * a chamber that is wider than the hole, and the pin ends in a pair of lugs
+ * that are wider than the hole but narrower than the chamber. A slit down the
+ * pin lets the two halves squeeze together while the lugs pass the hole; in the
+ * chamber they spring apart, and the roof of the chamber keeps them there.
+ * The block is made with an `inlay`: a cup that has the hole and the chamber
+ * inside it is set into the block in place of the block's own material, so the
+ * cup brings its own shape and `gap` all round, and nothing else cuts the block.
+ * `section` cuts the front half of the block away so the chamber can be seen
+ * (0 for the whole block), `lift` raises the pin (0 is snapped in), and `spin`
+ * turns it. `snap_swivel_cup` makes the cup, `snap_swivel_host` the block with
+ * the cup set into it, and `snap_swivel_pin` the pin.
+ */
+export const snapSwivel: ExampleSpec = {
+  id: "snap-swivel",
+  name: "Snap swivel",
+  description: "A slit pin snaps through a hole into a wider chamber and turns all the way round; the block is made with an inlay. Try lift, spin, section.",
+  scripts: [
+    {
+      name: BUILD,
+      text: `
+        set name=body_h value=12
+        set name=neck_r value=3
+        # the room all round: sideways, and above and below the lugs
+        set name=gap value=0.4
+        # how thick the roof is, which is how long the hole is
+        set name=roof value=2
+        set name=floor_t value=2
+        set name=wall value=2.5
+        set name=chamber_r value=7.5
+        # the lugs: how thick, and how wide across the slit's length
+        set name=foot_t value=3
+        set name=lug_w value=3
+        # the pose: lift raises the pin (0 is snapped in), spin turns it, and
+        # section cuts the front half of the block away to show the chamber (0 keeps it whole)
+        set name=lift value=0
+        set name=spin value=0
+        set name=section value=1
+        set name=hole_r value="neck_r + gap"
+        # the lugs reach 0.8 past the hole
+        set name=foot_r value="hole_r + 0.8"
+        set name=chamber_h value="foot_t + 2 * gap"
+        set name=cup_h value="floor_t + chamber_h + roof"
+        # the halves of the pin move in by 1 each to pass the hole, so the slit is a little wider than 2
+        set name=slit value=2.2
+        # the pin at rest: the lugs gap above the chamber's floor, and the head gap above the block
+        set name=foot_z value="body_h - cup_h + floor_t + gap"
+        set name=head_z value="body_h + gap"
+        use name=snap_swivel_host values="body_h, hole_r, chamber_r, chamber_h, roof, floor_t, wall, section"
+        transform rz=spin z=lift
+          use name=snap_swivel_pin values="neck_r, foot_r, foot_t, lug_w, slit, foot_z, head_z"
+      `,
+    },
+    {
+      name: "snap_swivel_cup",
+      inputs: "hole_r, chamber_r, chamber_h, roof, floor_t, wall",
+      text: `
+        # A round cup standing on the ground with its middle on the axis. Down from
+        # the top there is a hole of radius hole_r through the roof, then a chamber of
+        # radius chamber_r and height chamber_h, and under that a floor. The outside
+        # is a plain cylinder, so the cup's whole outline is what it takes up in a
+        # block, hollow too.
+        subtract name=cup
+          cylinder name=outside r="chamber_r + wall" h="floor_t + chamber_h + roof"
+          union name=bore
+            cylinder name=chamber r=chamber_r h=chamber_h z=floor_t
+            cylinder name=hole r=hole_r h="roof + 2" z="floor_t + chamber_h - 1"
+      `,
+    },
+    {
+      name: "snap_swivel_host",
+      inputs: "body_h, hole_r, chamber_r, chamber_h, roof, floor_t, wall, section",
+      text: `
+        # A block body_h high on the ground, with the cup set into its top. The
+        # block gives up the cup's whole outline and takes the cup in its place, so
+        # the hole and the chamber are the cup's. The front half is cut away by
+        # section (it is moved out of the way at 0).
+        subtract name=snap_swivel_host
+          inlay name=block
+            base
+              box name=block w=40 d=40 h=body_h
+            clear
+            fill
+              transform z="body_h - (floor_t + chamber_h + roof)"
+                use name=snap_swivel_cup values="hole_r, chamber_r, chamber_h, roof, floor_t, wall"
+          box name=cutaway w=60 d=30 h="body_h + 2" y="-15 - (1 - section) * 100" z=-1
+      `,
+    },
+    {
+      name: "snap_swivel_pin",
+      inputs: "neck_r, foot_r, foot_t, lug_w, slit, foot_z, head_z",
+      text: `
+        # A pin on the axis with its lugs at foot_z and its head at head_z. The lugs
+        # are a cone that widens up to a flat shoulder, cut to lug_w across, so that
+        # when the slit's two halves are squeezed together they are narrower than the
+        # hole. The slit runs from under the lugs to the head.
+        subtract name=pin
+          union
+            intersect name=lugs
+              union name=foot
+                cylinder name=barb r="neck_r - 0.5" top=foot_r h="foot_t - 0.5" z=foot_z
+                cylinder name=shoulder r=foot_r h=0.5 z="foot_z + foot_t - 0.5"
+              box name=across w="2 * foot_r + 2" d=lug_w h="foot_t + 2" z="foot_z - 1"
+            cylinder name=neck r=neck_r h="head_z - foot_z + 1" z=foot_z
+            cylinder name=head r="neck_r + 4" h=2 z=head_z
+          box name=slit w=slit d="2 * foot_r + 2" h="head_z - foot_z + 1" z="foot_z - 1"
       `,
     },
   ],

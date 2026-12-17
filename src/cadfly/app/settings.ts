@@ -1,7 +1,9 @@
 import { lockedAssistant, lockedModeName } from "../address";
-import type { Program } from "../language/types";
+import type { Program } from "blockspression/src/language/types";
+import { CAD_BLOCKS } from "../cad/definitions";
 import { modeCards } from "../ui/menus";
-import { DEFAULT_MODE_NAME, type ModeSpec, UI_MODES, findModeName, hiddenKindsUsed, modeByName } from "../language/modes";
+import { type ModeSpec, hiddenEntriesUsed } from "blockspression/src/language/modes";
+import { DEFAULT_MODE_NAME, UI_MODES, findModeName, modeByName } from "../cad/modes";
 import { readStored, writeStored } from "../ui/storage";
 
 /**
@@ -106,7 +108,7 @@ export class Settings {
    * and can be edited).
    */
   noteHiddenBlocks() {
-    const hidden = hiddenKindsUsed(this.host.program(), this.currentMode());
+    const hidden = hiddenEntriesUsed(CAD_BLOCKS, this.host.program(), this.currentMode());
     if (hidden.length) this.host.notify(`This program uses blocks that ${this.mode} mode does not offer (${hidden.join(", ")}). They still work; choose a mode with more blocks to add them.`);
   }
 }

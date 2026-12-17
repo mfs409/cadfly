@@ -1,8 +1,8 @@
 import type { Checker } from "../../assistant/assistant";
-import type { StlFiles } from "../../language/files";
-import type { Problem, Program } from "../../language/types";
+import type { AssistantDomain } from "../../assistant/domain";
+import type { Problem, Program } from "blockspression/src/language/types";
 import type { LocalModel } from "../../llm";
-import type { ModeSpec } from "../../language/modes";
+import type { ModeSpec } from "blockspression/src/language/modes";
 
 /**
  * What the chat needs to know from the page it is in, may do to it, and asks
@@ -11,6 +11,8 @@ import type { ModeSpec } from "../../language/modes";
 
 /** What the chat needs to know from its host, and what it may do to it */
 export interface ChatHost {
+  /** What the assistant is told about the kind of program it changes, and the blocks it may use */
+  readonly domain: AssistantDomain;
   /** The model that runs on this computer, used when the person chooses it */
   model: LocalModel;
   /** The blocks as they are now */
@@ -19,8 +21,8 @@ export interface ChatHost {
   problem(): Problem | undefined;
   /** Builds a program to see whether it works, once the 3D engine has loaded */
   checker(): Checker | undefined;
-  /** The STL files the project has */
-  files(): StlFiles;
+  /** Lines about the project, such as the files it has, that the assistant is told with the program */
+  notes(): string[];
   /**
    * How much of each block the person is offered: the assistant may add only
    * those

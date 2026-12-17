@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { createBlock } from "../src/cadfly/language/edit";
-import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import type { Block } from "../src/cadfly/language/types";
-import { oneScript } from "./helpers/script-helpers";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
+import { createBlock } from "blockspression/src/language/edit";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import type { Block } from "blockspression/src/language/types";
+import { blk, holding, oneScript } from "./helpers/slotBlocks";
 import { sharedKernel } from "./helpers/kernel";
 
 /** The repeat and if/else blocks when a program runs. */
@@ -13,12 +14,7 @@ const k = await sharedKernel();
 let n = 0;
 
 /** A block, with an id, in as few characters as possible */
-const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Block[]): Block => ({
-  id: `b${++n}`,
-  kind,
-  args,
-  ...(inner ? { inner } : {}),
-});
+const b = (kind: string, args: Record<string, string | boolean> = {}, inner: Block[] = []): Block => blk(`b${++n}`, kind, args, inner);
 
 const run = (...blocks: Block[]) => runProgram(k, oneScript(blocks));
 
@@ -119,7 +115,7 @@ describe("repeat", () => {
     const outer = b("repeat", { times: "100", counter: "i" }, [inner]);
     const r = run(outer);
     expect(r.problem!.message).toMatch(/built more than 5000 blocks/);
-    expect([outer.id, inner.id, inner.inner![0].id]).toContain(r.problem!.blockId);
+    expect([outer.id, inner.id, inner.slots!.do[0].id]).toContain(r.problem!.blockId);
   });
 
   test("a problem inside a pass is pointed at", () => {
@@ -135,7 +131,7 @@ describe("repeat", () => {
 
 describe("if and else", () => {
   const cube = (name = "c", w = "10") => b("box", { name, w, d: "10", h: "10" });
-  const either = (cond: string, then: Block[], other: Block[]) => run(b("if", { condition: cond }, [...then, b("else", {}, other)]));
+  const either = (cond: string, then: Block[], other: Block[]) => run(holding(`b${++n}`, "if", { condition: cond }, { then, else: other }));
 
   test("an if builds what is inside only when its condition is true", () => {
     expect(names(run(b("if", { condition: "1 < 2" }, [cube("yes")])))).toEqual(["yes"]);
@@ -162,30 +158,20 @@ describe("if and else", () => {
     expect(either("false", [cube()], [wrong]).problem!.blockId).toBe(wrong.id);
   });
 
-  test("an if has at most one else, and an else is only for an if", () => {
-    const second = b("else", {}, [cube()]);
-    {
-      const found = run(b("if", { condition: "true" }, [cube(), b("else", {}, [cube()]), second])).problem!;
-      expect(found.blockId).toBe(second.id);
-      expect(found.message).toMatch(/only one else/);
-    }
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [b("else", {}, [cube()])] }])).toThrow(/belongs inside another block/);
-    expect(() => validateProgram([{ id: "s1", name: "build", blocks: [b("transform", {}, [b("else", {}, [])])] }])).toThrow(/else block cannot go inside a transform block/);
-  });
-
   test("a new if starts with an empty else", () => {
-    const made = createBlock([], "if");
-    expect(made.inner!.map((x) => x.kind)).toEqual(["else"]);
+    const made = createBlock(CAD_BLOCKS, [], "if");
+    expect(Object.keys(made.slots!)).toEqual(["then", "else"]);
+    expect(made.slots!.else).toEqual([]);
     expect(runProgram(k, oneScript([made])).problem).toBeUndefined();
   });
 
   test("an if inside a loop picks for each pass: every other one", () => {
     const r = run(
       b("repeat", { times: "6", counter: "i" }, [
-        b("if", { condition: "i % 2 == 0" }, [
-          b("transform", { x: "i * 10" }, [b("box", { name: "tall", w: "4", d: "4", h: "20", z: "-10" })]),
-          b("else", {}, [b("transform", { x: "i * 10" }, [b("box", { name: "short", w: "4", d: "4", h: "6", z: "-3" })])]),
-        ]),
+        holding("pick", "if", { condition: "i % 2 == 0" }, {
+          then: [b("transform", { x: "i * 10" }, [b("box", { name: "tall", w: "4", d: "4", h: "20", z: "-10" })])],
+          else: [b("transform", { x: "i * 10" }, [b("box", { name: "short", w: "4", d: "4", h: "6", z: "-3" })])],
+        }),
       ]),
     );
     expect(r.problem).toBeUndefined();

@@ -1,4 +1,4 @@
-import type { Program } from "../language/types";
+import type { Program } from "blockspression/src/language/types";
 
 /**
  * What an example is, and how one is written down. An example is written as
@@ -15,7 +15,7 @@ export interface Example {
   name: string;
   /** What the example shows, in a sentence or two */
   description: string;
-  /** The scripts of the example */
+  /** The scripts of the example, in slots */
   program: Program;
 }
 

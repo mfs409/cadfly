@@ -1,11 +1,13 @@
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { describe, expect, test } from "vitest";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import type { Example } from "../src/cadfly/examples/types";
-import { allBlocks, createEmptyProgram } from "../src/cadfly/language/program";
-import type { Program } from "../src/cadfly/language/types";
+import { allBlocks, createEmptyProgram } from "blockspression/src/language/program";
+import type { Program } from "blockspression/src/language/types";
 import { addExampleToProject, exampleCards, modeCards } from "../src/cadfly/ui/menus";
-import { UI_MODES, modeByName, offers } from "../src/cadfly/language/modes";
-import { blk } from "./helpers/blocks";
+import { offers } from "blockspression/src/language/modes";
+import { UI_MODES, modeByName } from "../src/cadfly/cad/modes";
+import { blk } from "./helpers/slotBlocks";
 
 /**
  * What the Mode and Examples overlays list, and what adding an example to a
@@ -30,7 +32,7 @@ describe("the list of examples", () => {
     let before: string[] = [];
     for (const m of UI_MODES) {
       const ids = exampleCards(EXAMPLES, m.spec).map((c) => c.id);
-      for (const id of ids) for (const block of allBlocks(exampleById(id)!.program)) expect(offers(m.spec, block.kind), `${m.name}: ${id} uses ${block.kind}`).toBe(true);
+      for (const id of ids) for (const block of allBlocks(exampleById(id)!.program)) expect(offers(CAD_BLOCKS, m.spec, block.kind), `${m.name}: ${id} uses ${block.kind}`).toBe(true);
       expect(ids, m.name).toEqual(EXAMPLES.map((e) => e.id).filter((id) => ids.includes(id)));
       for (const id of before) expect(ids, `${m.name} keeps ${id}`).toContain(id);
       before = ids;

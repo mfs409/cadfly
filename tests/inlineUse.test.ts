@@ -1,13 +1,14 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { sharedKernel } from "./helpers/kernel";
-import { inlineUse } from "../src/cadfly/language/edit";
+import { inlineUse } from "../src/cadfly/cad/programOps";
 import { EXAMPLES } from "../src/cadfly/examples";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
-import { validateProgram } from "../src/cadfly/language/format";
-import { allBlocks, blocksWithin, findBlock } from "../src/cadfly/language/program";
-import { runProgram } from "../src/cadfly/language/run";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { validateProgram } from "blockspression/src/language/format";
+import { allBlocks, blocksWithin, findBlock } from "blockspression/src/language/program";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BUILD, type Program } from "blockspression/src/language/types";
 
 /**
  * The Make button on a `use`: the blocks of the script take the use's place,
@@ -44,7 +45,7 @@ function made(p: Program) {
 function make(p: Program, id: string) {
   const out = inlineUse(p, id);
   if ("refused" in out) throw new Error(out.refused);
-  expect(validateProgram(out.program)).toBeUndefined();
+  expect(validateProgram(CAD_BLOCKS, out.program)).toBeUndefined();
   const ids = allBlocks(out.program).map((b) => b.id);
   expect(new Set(ids).size).toBe(ids.length);
   return out;
@@ -124,7 +125,7 @@ describe("putting a script in place of its use", () => {
     const p = program([{ name: BUILD, text: `transform x=20\n  use name=plate values="10, 6"\nrepeat times=2 counter=j\n  transform y="20 * j + 20"\n    use name=plate values="j + 4, 4"` }, plate]);
     const first = make(p, useOf(p, "plate"));
     const holder = findBlock(first.program, allBlocks(first.program).find((b) => b.kind === "transform")!.id)!;
-    expect(holder.block.inner!.map((b) => b.kind)).toEqual(["set", "set", "box"]);
+    expect(holder.block.slots!.inside.map((b) => b.kind)).toEqual(["set", "set", "box"]);
     expect(made(first.program).each).toEqual(made(p).each);
     // the second use is inside two blocks, and is made in its own right
     const second = inlineUse(first.program, useOf(first.program, "plate"));
@@ -251,7 +252,7 @@ describe("what the examples build", () => {
       if ("refused" in out) throw new Error(`${id}: ${out.refused}`);
       p = out.program;
     }
-    expect(validateProgram(p)).toBeUndefined();
+    expect(validateProgram(CAD_BLOCKS, p)).toBeUndefined();
     // a use makes one shape of what its script makes, so what is merged is what is the same
     expect(made(p).all).toEqual(before.all);
   }, 120_000);

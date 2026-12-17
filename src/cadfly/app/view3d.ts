@@ -1,6 +1,6 @@
-import type { Problem } from "../language/types";
+import type { Problem } from "blockspression/src/language/types";
 import type { RunSnapshot } from "../snapshot";
-import { el } from "../ui/dom";
+import { el } from "blockspression/src/ui/dom";
 import type { Swing, SwingStep } from "../geometry/clearance";
 import type { MeshData } from "../geometry/kernel";
 import { createGizmo } from "../ui/view/gizmo";

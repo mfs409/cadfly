@@ -1,14 +1,17 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import * as motion from "../src/cadfly/examples/motion";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
-import { validateProgram } from "../src/cadfly/language/format";
-import { allBlocks } from "../src/cadfly/language/program";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
+import { validateProgram } from "blockspression/src/language/format";
+import { allBlocks } from "blockspression/src/language/program";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BUILD, type Block, type Program } from "blockspression/src/language/types";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The motion examples: each builds, its moving parts are separate bodies with
@@ -143,7 +146,7 @@ describe("the motion examples", () => {
       expect(spec.name.length).toBeGreaterThan(0);
       expect(spec.description.length, spec.id).toBeGreaterThan(20);
       expect(spec.description.length, spec.id).toBeLessThanOrEqual(140);
-      validateProgram(readExample(spec).program);
+      validateProgram(CAD_BLOCKS, structuredClone(readExample(spec).program));
     }
   });
 
@@ -157,7 +160,7 @@ describe("the motion examples", () => {
 
   test("every variable of every build is in snake_case", () => {
     for (const spec of SPECS) {
-      for (const script of readExample(spec).program) {
+      for (const script of structuredClone(readExample(spec).program)) {
         for (const b of allBlocks([script])) if (b.kind === "set") expect(b.args.name, spec.id).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);
       }
     }
@@ -816,7 +819,7 @@ describe("flexure box", () => {
   function split(variables: Record<string, number> = {}): Program {
     const program = programOf("flexure-box", { lap: 0, ...variables });
     const one = allBlocks(program).find((b) => b.kind === "union" && b.args.name === "box and lid")!;
-    const lid = one.inner!.pop()!;
+    const lid = one.slots!.inside.pop()!;
     program.find((s) => s.name === BUILD)!.blocks.push(lid);
     return program;
   }

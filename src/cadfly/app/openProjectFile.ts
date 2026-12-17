@@ -1,6 +1,7 @@
-import { PROJECT_EXTENSION, isProjectFileName, parseProject } from "../language/format";
-import type { StlFiles } from "../language/files";
-import type { Program } from "../language/types";
+import { readProject } from "../cad/oldFiles";
+import { PROJECT_EXTENSION, isProjectFileName } from "blockspression/src/language/format";
+import type { StlFiles } from "../cad/files";
+import type { Program } from "blockspression/src/language/types";
 
 /**
  * Opening a project file the person gave: read it, check it, and replace the
@@ -60,7 +61,7 @@ export async function openProjectFile(file: File, host: OpenFileHost): Promise<b
     return false;
   }
   try {
-    const loaded = parseProject(await file.text());
+    const loaded = readProject(await file.text());
     if (!host.project.okToReplace(`Load ${file.name}?`)) return false;
     host.project.replace(loaded.program, loaded.files);
     host.settings.noteHiddenBlocks();

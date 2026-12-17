@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { el } from "../dom";
+import { el } from "blockspression/src/ui/dom";
 import { VIEW_DIRS, ViewName, type Viewer } from "./viewer";
 
 /**

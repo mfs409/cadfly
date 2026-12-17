@@ -1,6 +1,6 @@
 import type { MeshData, Vec2, Vec3 } from "./geometry/kernel";
-import type { RunResult } from "./language/run";
-import type { Problem } from "./language/types";
+import type { RunResult } from "./cad/run";
+import type { Problem } from "blockspression/src/language/types";
 
 /**
  * A run's result as plain data: meshes and numbers, no solids (they live inside

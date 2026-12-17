@@ -3,7 +3,7 @@ import type { ChatBackend } from "../../assistant/backend";
 import { GEMINI_BUDGET, GeminiError, GeminiErrorKind } from "../../assistant/gemini";
 import { answerSchema } from "../../assistant/schema";
 import { Mood } from "../wordlook";
-import { isStale } from "../rules";
+import { isStale } from "blockspression/src/ui/rules";
 import { type Conversation, type Message, newMessage } from "./conversation";
 import { describeFailure } from "./failure";
 import type { ChatHost } from "./host";
@@ -17,12 +17,6 @@ import { ReplyKind, Speaker, Undone } from "./names";
  * not. It keeps the conversation, forgets answers that were not applied, and
  * never applies an answer over blocks that changed after it was asked for.
  */
-
-/**
- * What a model that enforces the schema as it writes is given (Google's service
- * uses its own copy of it)
- */
-const LOCAL_SCHEMA = answerSchema();
 
 /**
  * What the person is told when the blocks changed after an answer was made for
@@ -173,9 +167,9 @@ export async function sendMessage(parts: RequestParts) {
   conversation.changed();
   try {
     const before = host.program();
-    const assistantState: AssistantState = { program: before, problem: host.problem(), history: state.history, files: host.files(), mode: host.uiMode() };
+    const assistantState: AssistantState = { domain: host.domain, program: before, problem: host.problem(), history: state.history, notes: host.notes(), mode: host.uiMode() };
     const { backend, google } = settings.backend();
-    const out = await ask(backend, checker, assistantState, text, { signal: abort.signal, schema: LOCAL_SCHEMA, ...(google ? { budget: GEMINI_BUDGET } : {}) });
+    const out = await ask(backend, checker, assistantState, text, { signal: abort.signal, schema: answerSchema(host.domain.kinds), ...(google ? { budget: GEMINI_BUDGET } : {}) });
     state.history = out.history;
     conversation.remove(waiting);
     const message = conversation.add(newMessage(Speaker.Bot, out.reply, out.ok ? Mood.Normal : Mood.Error));

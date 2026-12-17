@@ -1,4 +1,5 @@
 // Type-checks the app (src/) the way the app is built: CommonJS output, and manifold-3d typed from its declaration file.
+// pixi.js is mapped to this project's copy, so that the linked block editor and this app share one.
 {
   "compilerOptions": {
     "module": "commonjs",
@@ -17,7 +18,8 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "paths": {
-      "manifold-3d": ["./node_modules/manifold-3d/manifold.d.ts"]
+      "manifold-3d": ["./node_modules/manifold-3d/manifold.d.ts"],
+      "pixi.js": ["./node_modules/pixi.js"]
     }
   },
   "include": [

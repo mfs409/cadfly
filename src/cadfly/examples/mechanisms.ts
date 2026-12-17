@@ -113,6 +113,93 @@ export const ratchetAndPawl: ExampleSpec = {
 };
 
 /**
+ * The "Trigger and sear" example: the trigger group of a toy blaster. A trigger
+ * turns on a pin in a housing. Its forward arm ends in a nose that stands in a
+ * notch in the underside of a plunger rod, and holds the rod back against the
+ * spring that would push it forward (the spring is not drawn). Pulling the
+ * trigger turns the nose down out of the notch, and the rod is let go. A thin
+ * arm on the trigger reaches forward and down to a seat in the housing: it is the
+ * return spring, printed in one with the trigger, and it presses on the seat (so
+ * it flexes) when the trigger is pulled. The pin is the line the trigger turns about: it goes along y through
+ * the origin. `pull` poses the trigger; the housing, the rod, the pin and the
+ * trigger are four separate bodies.
+ */
+export const triggerAndSear: ExampleSpec = {
+  id: "trigger-and-sear",
+  name: "Trigger and sear",
+  description: "A blaster trigger on a pin, its nose holding a rod in a notch until pull passes about 12 degrees. Set spring to 0, then step pull.",
+  build: `
+    # how far the trigger is pulled, in degrees: 0 is at rest, the nose lets go of the rod at about 12
+    set name=pull value=0
+    # 1 draws the return spring (the arm and its seat), 0 leaves it out: the arm cannot bend here, so from a small pull it overlaps its seat, which is where it flexes
+    set name=spring value=1
+    # 1 cuts away the housing's side wall nearest the starting view (the y < 0 side), so that the parts can be seen (the other wall still holds the pin)
+    set name=cutaway value=1
+    set name=pin value=2
+    # the clearance at every part that moves against another
+    set name=gap value=0.3
+    # how thick the trigger is, the housing's side walls, and the rod's radius
+    set name=wide value=8
+    set name=cheek value=3
+    set name=rod value=4
+    # the rod's centre is this high above the pin, and its notch (where the nose stands) is this far forward of it
+    set name=rod_z value=8
+    set name=notch_x value=14
+    set name=notch_w value=5
+    set name=inside value="wide + 2 * gap"
+    set name=across value="inside + 2 * cheek"
+    # the housing: a block with the middle cut out, open at the bottom for the trigger, a hole for the pin through its sides, and a hole for the rod through each end, and a seat for the spring
+    union name=housing
+      subtract name=block
+        box w=55 d=across h=50 x=-2.5 z=-32
+        box name=cavity w=51 d=inside h=47 x=-2.5 z=-33
+        extrude name="pin hole" plane=XZ offset="-(across / 2 + 1)" height="across + 2"
+          circle r="pin + gap"
+        extrude name="rod hole" plane=YZ offset=-31 height=60
+          circle u=0 v=rod_z r="rod + gap"
+        repeat times=cutaway
+          box name="near wall" w=70 d="cheek + 2" h=60 x=-2.5 y="-(inside / 2 + cheek / 2 + 1)" z=-38
+      # the seat that the spring arm rests on, across the inside of the housing at its front
+      repeat times=spring
+        box name=seat w=16.5 d=inside h=4.5 x=14.75 z=-18
+    # the plunger rod, with a notch cut in its underside for the nose (a plane XZ shape is
+    # extruded toward -y, so its offset is minus the y it starts at)
+    subtract name=rod
+      extrude plane=YZ offset=-26 height=70
+        circle u=0 v=rod_z r=rod
+      box name=notch w=notch_w d="rod * 3" h=4 x=notch_x z="rod_z - rod - 0.5"
+    extrude name=pin plane=XZ offset="-across / 2" height=across
+      circle r=pin
+    # the trigger, drawn flat with the pin at the origin and turned about it
+    transform ry=pull
+      extrude name=trigger plane=XZ offset="-wide / 2" height=wide
+        circle r="pin + gap + 1.5"
+        # the finger piece, hanging down and a little back
+        polygon
+          point u=-5 v=-3
+          point u=5 v=-3
+          point u=2 v=-38
+          point u=-6 v=-38
+        # the forward arm, with the nose at its end standing in the notch
+        polygon
+          point u=0 v=-1.5
+          point u="notch_x + 1.5" v=-1.5
+          point u="notch_x + 1.5" v="rod_z - 1"
+          point u="notch_x - 1.5" v="rod_z - 1"
+          point u="notch_x - 1.5" v=3
+          point u=0 v=3
+        # the return spring: a thin arm that reaches forward and down to rest on the seat
+        repeat times=spring
+          polygon
+            point u=3 v=-3
+            point u=16 v=-11.7
+            point u=16 v=-13.2
+            point u=3 v=-4.5
+        circle r="pin + gap" hole
+  `,
+};
+
+/**
  * The "Cam and follower" example: an egg-shaped plate cam on an axle, and a
  * follower that slides up and down in a guide and rides on the cam. The edge
  * of the cam is a polygon whose points come from a repeat, one for each few

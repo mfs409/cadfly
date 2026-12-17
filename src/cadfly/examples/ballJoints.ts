@@ -1,4 +1,4 @@
-import { BUILD } from "../language/types";
+import { BUILD } from "blockspression/src/language/types";
 import { tagScript } from "./clearanceTag";
 import type { ExampleSpec } from "./types";
 

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import type { Block } from "../src/cadfly/language/types";
-import { oneScript } from "./helpers/script-helpers";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import type { Block } from "blockspression/src/language/types";
+import { blk, oneScript } from "./helpers/slotBlocks";
 import { sharedKernel } from "./helpers/kernel";
 
 /** What a program says when something is wrong, and which block it blames. */
@@ -11,12 +12,7 @@ const k = await sharedKernel();
 let n = 0;
 
 /** A block, with an id, in as few characters as possible */
-const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Block[]): Block => ({
-  id: `b${++n}`,
-  kind,
-  args,
-  ...(inner ? { inner } : {}),
-});
+const b = (kind: string, args: Record<string, string | boolean> = {}, inner: Block[] = []): Block => blk(`b${++n}`, kind, args, inner);
 
 const run = (...blocks: Block[]) => runProgram(k, oneScript(blocks));
 const vol = (r: RunResult) => r.combined!.volume();

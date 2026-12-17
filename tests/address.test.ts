@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { describeSource, loadTarget, lockedAssistant, lockedModeName, projectNameOf, wantsTestHandle, withoutLoadParam } from "../src/cadfly/address";
+import { describeSource, loadTarget, lockedAssistant, lockedModeName, projectNameOf, walkthroughTarget, wantsTestHandle, withoutLoadParam } from "../src/cadfly/address";
 
 /**
  * What the page's address can ask for: the interface mode, the assistant switch,
@@ -132,5 +132,26 @@ describe("the project the address asks to open", () => {
     expect(withoutLoadParam("")).toBe("");
     expect(withoutLoadParam("?load")).toBe("");
     expect(withoutLoadParam("?loaded=1&x=load")).toBe("?loaded=1&x=load");
+  });
+});
+
+describe("the walkthrough the address asks for", () => {
+  const page = "https://mfs409.github.io/cadfly/";
+
+  test("asks for nothing when there is no walkthrough, and a load is not one", () => {
+    expect(walkthroughTarget("", page)).toBeUndefined();
+    expect(walkthroughTarget("?load=https://example.com/a.cadfly", page)).toBeUndefined();
+  });
+
+  test("accepts an https address, a relative one and an http one on this computer", () => {
+    expect(walkthroughTarget("?walkthrough=https://example.com/w/box.json", page)).toEqual({ url: new URL("https://example.com/w/box.json") });
+    expect(walkthroughTarget("?walkthrough=w/box.json", page)).toEqual({ url: new URL("https://mfs409.github.io/cadfly/w/box.json") });
+    expect(walkthroughTarget("?walkthrough=http://localhost:5173/box.json", page)).toEqual({ url: new URL("http://localhost:5173/box.json") });
+  });
+
+  test("refuses other kinds of address, and one with a name and password", () => {
+    for (const bad of ["http://example.com/box.json", "javascript:alert(1)", "data:text/plain,hi", "https://u:p@example.com/box.json"]) {
+      expect(walkthroughTarget(`?walkthrough=${encodeURIComponent(bad)}`, page)).toHaveProperty("error");
+    }
   });
 });

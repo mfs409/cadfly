@@ -3,9 +3,9 @@ import { pageFileAddress } from "./offline/manifest";
 import { builtInFont } from "./geometry/fonts";
 import type { MeshData } from "./geometry/kernel";
 import { googleFontId, parseGoogleFont } from "./geometry/googlefont";
-import { type StlFiles, sameFiles } from "./language/files";
-import { allBlocks } from "./language/program";
-import type { Problem, Program } from "./language/types";
+import { type StlFiles, sameFiles } from "./cad/files";
+import { allBlocks } from "blockspression/src/language/program";
+import type { Problem, Program } from "blockspression/src/language/types";
 import type { FromWorker, ToWorker } from "./protocol";
 import type { RunSnapshot } from "./snapshot";
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { writeStl } from "../src/cadfly/geometry/stl";
 import { sharedKernel } from "./helpers/kernel";
 import { toBase64 } from "../src/cadfly/geometry/stl";
-import type { StlFiles } from "../src/cadfly/language/files";
+import type { StlFiles } from "../src/cadfly/cad/files";
 import { type FileStore, FilePersister } from "../src/cadfly/app/fileStore";
 import { MemoryStore } from "./helpers/memoryStore";
 

@@ -12,12 +12,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { homedir } from "node:os";
-import { type AssistantState, ask, checkerFor } from "../src/cadfly/assistant/assistant";
+import { type AssistantState, ask } from "../src/cadfly/assistant/assistant";
+import { CAD_ASSISTANT, checkerFor, stlNotes } from "../src/cadfly/cad/assistant";
 import type { ChatBackend, GenerateRequest } from "../src/cadfly/assistant/backend";
 import { GEMINI_BUDGET, GeminiBackend, GeminiError } from "../src/cadfly/assistant/gemini";
 import { installFonts } from "../src/cadfly/geometry/fonts";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { CASES, type Outcome } from "./cases";
 
 /** The command line, without the program name. */
@@ -137,8 +138,6 @@ async function main(): Promise<void> {
   const budget = hosted ? GEMINI_BUDGET : undefined;
   /** The geometry kernel the checks build with. */
   const kernel = await createManifoldKernel();
-  /** What tells the assistant whether the program it made builds. */
-  const checker = checkerFor(kernel);
   await installFonts(async (file) => {
     const b = readFileSync(path.join(__dirname, "..", "src", "cadfly", "assets", file));
     return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
@@ -152,17 +151,17 @@ async function main(): Promise<void> {
   for (const c of CASES) {
     if (only && !only.includes(c.id)) continue;
     const backend = hosted ? new Gemini(model.slice(7)) : new Ollama();
-    let state: AssistantState = { program: c.start, history: [], files: c.files };
+    let state: AssistantState = { domain: CAD_ASSISTANT, program: c.start, history: [], notes: stlNotes(c.files ?? {}) };
     let outcome: Outcome;
     let error: string | undefined;
     try {
       for (const earlier of c.before ?? []) {
-        const r = await ask(backend, checker, state, earlier, { budget });
-        state = { program: r.program, history: r.history, files: c.files };
+        const r = await ask(backend, checkerFor(kernel, c.files), state, earlier, { budget });
+        state = { domain: CAD_ASSISTANT, program: r.program, history: r.history, notes: stlNotes(c.files ?? {}) };
       }
       backend.seconds = backend.prompt = backend.generated = 0;
       backend.raws = [];
-      const r = await ask(backend, checker, state, c.text, { budget });
+      const r = await ask(backend, checkerFor(kernel, c.files), state, c.text, { budget });
       outcome = { program: r.program, run: runProgram(kernel, r.program, c.files), ok: r.ok, reply: r.reply, opCount: r.ops.length };
       let correct = false;
       try {

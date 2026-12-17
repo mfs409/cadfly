@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { CanvasTextMetrics, Container } from "pixi.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { Program } from "../src/cadfly/language/types";
-import { Editor, type EditorHost } from "../src/cadfly/ui/editor";
-import { scriptSlots } from "../src/cadfly/ui/layout";
-import { PiecePool } from "../src/cadfly/ui/pool";
-import type { Surface } from "../src/cadfly/ui/surface";
-import { box, set } from "./helpers/blocks";
-import { oneScript } from "./helpers/script-helpers";
+import type { Program } from "blockspression/src/language/types";
+import { Editor, type EditorHost } from "blockspression/src/ui/editor";
+import { scriptSlots } from "blockspression/src/ui/layout";
+import { PiecePool } from "blockspression/src/ui/pool";
+import type { Surface } from "blockspression/src/ui/surface";
+import { box, oneScript, set } from "./helpers/slotBlocks";
 import { theme } from "./helpers/theme";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /*
  * The editor as a whole, on a stand-in for the canvas: that drawing is asked
@@ -40,7 +40,7 @@ function setup(start: Program): Setup {
   let current = start;
   let told: string[] = [];
   // as the page does, the editor is told of a change at once
-  const host: EditorHost = { program: () => current, change: (next) => void ((current = next), editor?.update()), problem: () => undefined, notify: (message) => void told.push(message) };
+  const host: EditorHost = { blockSet: CAD_BLOCKS, program: () => current, change: (next) => void ((current = next), editor?.update()), problem: () => undefined, notify: (message) => void told.push(message) };
   const listeners = new Map<string, Set<unknown>>(); // cast: the listeners are only counted
   const canvas = document.createElement("canvas");
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720, x: 0, y: 0, toJSON: () => ({}) });
@@ -70,13 +70,13 @@ function setup(start: Program): Setup {
 /** The parts of an editor that tests reach into. */
 interface Inside {
   /** The field being typed in. */
-  text: import("../src/cadfly/ui/editor/text").TextInput;
+  text: import("blockspression/src/ui/editor/text").TextInput;
   /** The list being chosen from. */
-  dropdown: import("../src/cadfly/ui/editor/dropdown").DropDown;
+  dropdown: import("blockspression/src/ui/editor/dropdown").DropDown;
   /** The panel of information. */
-  info: import("../src/cadfly/ui/editor/info").InfoPanel;
+  info: import("blockspression/src/ui/editor/info").InfoPanel;
   /** Where everything is. */
-  st: import("../src/cadfly/ui/editor/types").EditorState;
+  st: import("blockspression/src/ui/editor/types").EditorState;
 }
 
 /** Look inside an editor, at what it keeps private. */

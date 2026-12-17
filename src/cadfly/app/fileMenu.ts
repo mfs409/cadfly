@@ -1,4 +1,4 @@
-import { type StlFiles, addStlFile, removeFile, summarizeStlFiles } from "../language/files";
+import { type StlFiles, addStlFile, removeFile, summarizeStlFiles } from "../cad/files";
 import { oneDecimal, withCommas } from "../ui/numbers";
 import type { Controller, FileMenuView } from "./controller";
 

@@ -1,15 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { parseBlocks } from "../src/cadfly/assistant/blocktext";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
-import { box } from "./helpers/blocks";
+import { runProgram } from "../src/cadfly/cad/run";
+import { box } from "./helpers/slotBlocks";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** The text block and the fonts it uses. */
 
 const k = await sharedKernel();
 
-const run = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
+const run = (text: string) => runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program);
 const vol = (text: string) => run(text).combined!.volume();
 
 const bounds = (text: string) => {
@@ -74,7 +76,7 @@ describe("text", () => {
     expect(plate("hole")).toBeGreaterThan(30 * 30 * 3 - 20 * 20 * 3);
   });
   test("text can be written without saying text=", () => {
-    const parsed = parseBlocks('extrude\n  text "HI THERE" size=9');
+    const parsed = parseBlocks(BLOCKS, 'extrude\n  text "HI THERE" size=9');
     expect(parsed[0].inner![0].args).toEqual({ text: "HI THERE", size: "9" });
   });
 });

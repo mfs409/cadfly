@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
+    "previews": "node scripts/previews.mjs",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "check:tests": "tsc -p tsconfig.tests.json",
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.86",
+    "blockspression": "github:mfs409/blockspression#v0.1.0",
     "manifold-3d": "^3.5.4",
     "opentype.js": "^2.0.0",
     "pixi.js": "^8.22.0",

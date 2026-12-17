@@ -1,39 +1,56 @@
 import { describe, expect, test } from "vitest";
-import { COMMANDS, commandById } from "../src/cadfly/language/commands";
-import { modeByName, offeredKinds } from "../src/cadfly/language/modes";
-import { Category } from "../src/cadfly/language/types";
-import { CATEGORIES, categoryNamed, visibleTabs } from "../src/cadfly/ui/palette";
+import { offeredEntries } from "blockspression/src/language/modes";
+import { modeByName } from "../src/cadfly/cad/modes";
+import { goesIn, tabOf, visibleTabs } from "../src/cadfly/ui/palette";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /**
  * Which tabs the palette has and which blocks it offers, for a mode.
  */
 
+/** The palette's tabs in the order that the person sees them, written out. */
+const ORDER = ["shapes", "sketch", "code", "place", "combine"];
+
 describe("the tabs a mode has", () => {
   const first = modeByName("First steps");
 
   test("a tab for each category the mode has a block in, and the first when the chosen one has none", () => {
-    const { tabs, category } = visibleTabs(first, Category.Shapes);
+    const { tabs, category } = visibleTabs(CAD_BLOCKS, first, "shapes");
     const ids = tabs.map((t) => t.id);
-    // the tabs are exactly the categories that the offered blocks are in, with none twice
-    expect(new Set(ids)).toEqual(new Set(offeredKinds(first).map((kind) => commandById(kind)!.category)));
+    // the tabs are exactly the tabs that the offered entries are in, with none twice
+    expect(new Set(ids)).toEqual(new Set(offeredEntries(CAD_BLOCKS, first).map((e) => tabOf(CAD_BLOCKS, e))));
     expect(new Set(ids).size).toBe(ids.length);
-    // and they keep the palette's order, which is written out here
-    const order = ["shapes", "sketch", "code", "place", "combine"];
-    expect(ids).toEqual([...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
-    expect(category).toBe(Category.Shapes);
-    const missing = CATEGORIES.find((c) => !ids.includes(c.id))!; // a category the mode has no block in
-    expect(visibleTabs(first, missing.id).category).toBe(tabs[0].id);
-    expect(visibleTabs(undefined, Category.Sketch).category).toBe(Category.Sketch);
-    expect(visibleTabs(undefined, Category.Sketch).tabs).toHaveLength(CATEGORIES.length);
+    // and they keep the palette's order
+    expect(ids).toEqual([...ids].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)));
+    expect(category).toBe("shapes");
+    const missing = ORDER.find((c) => !ids.includes(c))!; // a tab the mode has no block for
+    expect(visibleTabs(CAD_BLOCKS, first, missing).category).toBe(tabs[0].id);
+    expect(visibleTabs(CAD_BLOCKS, undefined, "sketch").category).toBe("sketch");
+    expect(visibleTabs(CAD_BLOCKS, undefined, "sketch").tabs.map((t) => t.id)).toEqual(ORDER);
   });
 
-  test("a category is found by the name the page gives it, and a name that is none finds nothing", () => {
-    expect(categoryNamed("place")).toBe(Category.Place);
-    expect(categoryNamed("nonsense")).toBeUndefined();
+  test("a tab is marked with the color token of its category", () => {
+    const tabs = visibleTabs(CAD_BLOCKS, undefined, "shapes").tabs;
+    expect(tabs.find((t) => t.id === "place")).toMatchObject({ label: "Modify", token: "cat-place" });
+  });
+
+  test("set and measure are in the Code tab, though their blocks are colored apart from it", () => {
+    for (const id of ["set", "measure"]) {
+      const entry = CAD_BLOCKS.entry(id)!;
+      expect(tabOf(CAD_BLOCKS, entry), id).toBe("code");
+      expect(CAD_BLOCKS.type(entry.variants[0])!.category, id).toBe("variables");
+    }
   });
 
   test("the blocks offered are those the mode does not hide", () => {
-    expect(visibleTabs(undefined, Category.Shapes).offered).toHaveLength(COMMANDS.length);
-    expect(visibleTabs(first, Category.Shapes).offered.map((d) => d.id).sort()).toEqual([...offeredKinds(first)].sort());
+    expect(visibleTabs(CAD_BLOCKS, undefined, "shapes").offered).toHaveLength(CAD_BLOCKS.palette.length);
+    expect(visibleTabs(CAD_BLOCKS, first, "shapes").offered.map((e) => e.id).sort()).toEqual([...first!.blocks].sort());
+  });
+
+  test("a block that cannot be in a script says where it goes", () => {
+    expect(goesIn(CAD_BLOCKS, CAD_BLOCKS.entry("box")!)).toBeUndefined();
+    expect(goesIn(CAD_BLOCKS, CAD_BLOCKS.entry("point")!)).toBe("a polygon");
+    expect(goesIn(CAD_BLOCKS, CAD_BLOCKS.entry("vertex")!)).toBe("a solid or a sweep");
+    expect(goesIn(CAD_BLOCKS, CAD_BLOCKS.entry("face")!)).toBe("a solid");
   });
 });

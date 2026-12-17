@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { checkerFor } from "../src/cadfly/assistant/assistant";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
-import type { Program } from "../src/cadfly/language/types";
+import type { Program } from "blockspression/src/language/types";
 import { ReplyKind, Speaker, Undone } from "../src/cadfly/ui/chat/names";
 import { Conversation, type Message } from "../src/cadfly/ui/chat/conversation";
 import type { ChatHost } from "../src/cadfly/ui/chat/host";
@@ -10,6 +10,7 @@ import { type RequestParts, sendMessage, stopRequest } from "../src/cadfly/ui/ch
 import { type ChatState, RequestKind, isWorking, newChatState } from "../src/cadfly/ui/chat/state";
 import { Mood } from "../src/cadfly/ui/wordlook";
 import { ScriptedBackend } from "./helpers/scripted";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * Asking the model and showing what comes back: the messages that are added,
@@ -58,11 +59,12 @@ let previews: (Program | undefined)[];
 function setup(replies: (string | (() => string))[], opts: { ready?: boolean } = {}) {
   const backend = new ScriptedBackend(replies);
   const host: ChatHost = {
+    domain: CAD_ASSISTANT,
     model: {} as never, // cast: the request never touches the local model
     program: () => program,
     problem: () => undefined,
     checker: () => (opts.ready === false ? undefined : checkerFor(k)),
-    files: () => ({}),
+    notes: () => [],
     uiMode: () => undefined,
     apply: (next) => {
       applied.push(next);

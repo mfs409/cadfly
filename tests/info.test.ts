@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { InfoPanel, type InfoRequest } from "../src/cadfly/ui/editor/info";
+import { InfoPanel, type InfoRequest } from "blockspression/src/ui/editor/info";
 
 /**
  * How the panel of information behaves: it opens with what it was given, one at

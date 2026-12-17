@@ -1,4 +1,4 @@
-import { BUILD } from "../language/types";
+import { BUILD } from "blockspression/src/language/types";
 import type { ExampleSpec } from "./types";
 
 /**
@@ -242,6 +242,52 @@ export const placeAgainst: ExampleSpec = {
       cylinder name="peg 1" r=4 h=14 x=-20 y=-10 z=30
       cylinder name="peg 2" r=3 h=20 y=10 z=-15
       cylinder name="peg 3" r=5 h=8 x=20 y=-5 z=12
+  `,
+};
+
+/**
+ * The "Spines on a curve" example: a stand on block holding a curved wing (the
+ * cap of a big ball) and a repeat of spines that start flat above it. Each
+ * spine comes down along z to the wing and is tipped to point away from it.
+ */
+export const spinesOnACurve: ExampleSpec = {
+  id: "spines-on-a-curve",
+  name: "Spines on a curve",
+  description: "A row of spines each stand on a curved wing and lean to point away from it. Change spines, or the radius of the curve.",
+  build: `
+    set name=spines value=9
+    set name=curve value=120
+    # the spines start in a straight row above the wing; the block stands each one on it
+    # (a sphere sits on its z, so z = 20 - 2 * curve puts the top of the ball at 20)
+    standOn axis=z side=high sink=1
+      intersect name=wing
+        sphere r=curve z="20 - 2 * curve"
+        box w=150 d=50 h=30 z=0
+      repeat times=spines counter=i
+        cylinder name=spine r=1.5 h=18 x="-60 + i * 120 / (spines - 1)" z=40
+  `,
+};
+
+/**
+ * The "Label on a dome" example: a stand on block with bend to fit holds a dome
+ * and a label (a plate with raised letters, in one piece). The label starts
+ * flat above the dome, and is bent until it lies on it.
+ */
+export const labelOnADome: ExampleSpec = {
+  id: "label-on-a-dome",
+  name: "Label on a dome",
+  description: "A plate with raised letters is bent to lie on a dome. Untick bend to fit to see it only tipped, with its edges in the air.",
+  build: `
+    # bend to fit cuts the label into small pieces, so the smaller edge is, the smoother it is (and the slower)
+    standOn bend edge=0.8 sink=0.4
+      intersect name=dome
+        sphere r=40 z=-40
+        box w=90 d=90 h=45 z=0
+      union name=label
+        extrude name=plate height=1.5
+          rectangle w=44 h=14 corner=3
+        extrude name=letters offset=1.5 height=1
+          text text=HELLO font=bold size=8
   `,
 };
 

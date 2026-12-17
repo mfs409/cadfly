@@ -3,12 +3,17 @@ import type { Kernel, Vec3 } from "../src/cadfly/geometry/kernel";
 import { PolyhedronError, hullFaces, parseCorners, polyhedronMesh, polyhedronSolid } from "../src/cadfly/geometry/polyhedron";
 import { sharedKernel } from "./helpers/kernel";
 import { type Op, applyOps } from "../src/cadfly/assistant/ops";
-import { runProgram } from "../src/cadfly/language/run";
-import { commandById } from "../src/cadfly/language/commands";
-import { fillFaces, createBlock } from "../src/cadfly/language/edit";
-import { HitKind, PartKind, hit, layoutProgram } from "../src/cadfly/ui/layout";
-import { oneScript } from "./helpers/script-helpers";
+
+import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
+import { oneScript } from "./helpers/slotBlocks";
 import { triangulate } from "../src/cadfly/geometry/sweep";
+import { HitKind, PartKind, hit, layoutProgram } from "blockspression/src/ui/layout";
+import { idCounter } from "blockspression/src/language/program";
+import type { Program as SlotProgram } from "blockspression/src/language/types";
+import { runProgram } from "../src/cadfly/cad/run";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
+import { fillFaces } from "../src/cadfly/cad/programOps";
 
 /** Solids made from points and faces, the hull of points, and the solid block. */
 
@@ -109,7 +114,7 @@ describe("hull", () => {
 });
 
 describe("the solid block: a hull of its vertices, or a polyhedron when it has faces", () => {
-  const build = (ops: Op[]) => applyOps([], ops).program;
+  const build = (ops: Op[]) => applyOps(CAD_TEXT, [], ops).program;
   /** A vertex as block text */
   const vertex = ([x, y, z]: (string | number)[]) => `vertex x=${x} y=${y} z=${z}`;
   /** A solid block as block text: the vertices section, and a faces section (empty for a hull) */
@@ -154,22 +159,22 @@ describe("the solid block: a hull of its vertices, or a polyhedron when it has f
     const few = make(solid([[0, 0, 0]]));
     const r = runProgram(k, few);
     expect(r.problem?.message).toMatch(/at least 4 vertex blocks/);
-    expect(few[0].blocks[0].inner![0].id).toBe(r.problem!.blockId); // the vertices section
+    expect(r.problem!.blockId).toBe(few[0].blocks[0].id); // a section has no block of its own: the solid it is in
 
     const bad = make(solid(PYRAMID, [[1, 2, 9]]));
     const problem = runProgram(k, bad).problem!;
     expect(problem.message).toMatch(/vertex 9 does not exist.*1 to 5/);
-    const found = bad[0].blocks[0].inner![1].inner![0];
+    const found = bad[0].blocks[0].slots!.faces[0];
     expect(problem.blockId).toBe(found.id); // the face block, not the whole solid
 
     expect(runProgram(k, make(solid(PYRAMID, FACES.slice(0, 4)))).problem?.message).toMatch(/gap/);
   });
 
-  test("a solid has one vertices section and at most one faces section", () => {
+  test("a solid with no vertices says that it needs at least 4, against the solid", () => {
     const none = make("solid\n  faces");
-    expect(runProgram(k, none).problem?.message).toMatch(/needs one vertices section/);
-    const twice = make(`solid\n  vertices\n${base.map((p) => `    ${vertex(p)}`).join("\n")}\n  faces\n  faces`);
-    expect(runProgram(k, twice).problem?.message).toMatch(/only one faces section/);
+    const problem = runProgram(k, none).problem!;
+    expect(problem.message).toMatch(/at least 4 vertex blocks/);
+    expect(problem.blockId).toBe(none[0].blocks[0].id);
   });
 
   test("a vertex or face cannot sit outside a solid, a vertex only goes in a vertices section, and a face in a faces section", () => {
@@ -178,43 +183,29 @@ describe("the solid block: a hull of its vertices, or a polyhedron when it has f
     expect(() => make("solid\n  faces\n    vertex")).toThrow(/vertex block cannot go inside a faces block/);
   });
 
-  test("a new solid starts as a pyramid with an empty faces section, and a vertex shows its number", () => {
-    const block = createBlock([], "solid");
-    expect(block.inner!.map((b) => b.kind)).toEqual(["vertices", "faces"]);
-    expect(block.inner![0].inner).toHaveLength(5);
-    const r = runProgram(k, oneScript([block]));
-    expect(r.problem).toBeUndefined();
-    expect(r.combined!.volume()).toBeGreaterThan(0);
-    const l = layoutProgram(oneScript([block]), { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
-    const numbers = l.blocks.filter((b) => b.block.kind === "vertex").map((b) => b.parts.find((p) => p.kind === PartKind.Number)!.text);
-    expect(numbers).toEqual(["1", "2", "3", "4", "5"]);
-    // the sections are not offered in the palette: they come with the solid
-    expect(commandById("vertices")!.automatic).toBe(true);
-    expect(commandById("faces")!.automatic).toBe(true);
-  });
 });
 
 describe("the sections of a solid, and the ends of a loft, are fixed parts", () => {
-  const solid = () => applyOps([], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex x=10\n    vertex y=10\n    vertex z=10\n  faces" }]).program;
+  const solid = () => applyOps(CAD_TEXT, [], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex x=10\n    vertex y=10\n    vertex z=10\n  faces" }]).program;
   test("the assistant cannot remove, wrap or unwrap one, but can change what is inside", () => {
     const p = solid();
-    const vertices = p[0].blocks[0].inner![0].id;
-    const faces = p[0].blocks[0].inner![1].id;
-    expect(() => applyOps(p, [{ op: "delete", block: faces }])).toThrow(/faces block is a part of its solid and cannot be removed/);
-    expect(() => applyOps(p, [{ op: "wrap", blocks: [vertices], holder: "transform" }])).toThrow(/cannot be wrapped/);
-    expect(() => applyOps(p, [{ op: "unwrap", block: vertices }])).toThrow(/cannot be taken out/);
-    expect(applyOps(p, [{ op: "delete", block: p[0].blocks[0].inner![0].inner![3].id }]).program[0].blocks[0].inner![0].inner).toHaveLength(3); // a vertex can go
-    expect(applyOps(p, [{ op: "insert_into", block: faces, blocks: "face corners=\"1 2 3\"" }]).program[0].blocks[0].inner![1].inner).toHaveLength(1);
+    const vertices = "b1~vertices"; // a section is written as a block of its own, with an id made from the solid's
+    const faces = "b1~faces";
+    expect(() => applyOps(CAD_TEXT, p, [{ op: "delete", block: faces }])).toThrow(/faces block is a part of its solid and cannot be removed/);
+    expect(() => applyOps(CAD_TEXT, p, [{ op: "wrap", blocks: [vertices], holder: "transform" }])).toThrow(/cannot be wrapped/);
+    expect(() => applyOps(CAD_TEXT, p, [{ op: "unwrap", block: vertices }])).toThrow(/cannot be taken out/);
+    expect(applyOps(CAD_TEXT, p, [{ op: "delete", block: p[0].blocks[0].slots!.vertices[3].id }]).program[0].blocks[0].slots!.vertices).toHaveLength(3); // a vertex can go
+    expect(applyOps(CAD_TEXT, p, [{ op: "insert_into", block: faces, blocks: "face corners=\"1 2 3\"" }]).program[0].blocks[0].slots!.faces).toHaveLength(1);
   });
   test("they are marked automatic: not in the palette, and the ends of a loft too", () => {
-    for (const kind of ["vertices", "faces", "bottom", "top"]) expect(commandById(kind)!.automatic, kind).toBe(true);
-    expect(commandById("else")!.automatic).toBeFalsy(); // an else is optional: it can be taken out
-    expect(commandById("vertex")!.automatic).toBeFalsy();
+    for (const kind of ["vertices", "faces", "bottom", "top"]) expect(BLOCKS.command(kind)!.automatic, kind).toBe(true);
+    expect(BLOCKS.command("else")!.automatic).toBeFalsy(); // an else is optional: it can be taken out
+    expect(BLOCKS.command("vertex")!.automatic).toBeFalsy();
   });
 });
 
 describe("faces are taken in the order given, and a mistake points at the face", () => {
-  const solidOf = (faces: string[]) => applyOps([], [{ op: "append", blocks: `solid\n  vertices\n${PYRAMID.map(([x, y, z]) => `    vertex x=${x} y=${y} z=${z}`).join("\n")}\n  faces\n${faces.map((f) => `    face "${f}"`).join("\n")}` }]).program;
+  const solidOf = (faces: string[]) => applyOps(CAD_TEXT, [], [{ op: "append", blocks: `solid\n  vertices\n${PYRAMID.map(([x, y, z]) => `    vertex x=${x} y=${y} z=${z}`).join("\n")}\n  faces\n${faces.map((f) => `    face "${f}"`).join("\n")}` }]).program;
   const run = (p: ReturnType<typeof solidOf>) => runProgram(k, p);
 
   test("a square face listed round its edge is fine in either direction; listed across (a bow tie) it is refused, at that face", () => {
@@ -229,29 +220,17 @@ describe("faces are taken in the order given, and a mistake points at the face",
     const pts = [...L.map(([x, y]) => [x, y, 0]), ...L.map(([x, y]) => [x, y, 5])];
     const faces = ["1 2 3 4 5 6", "7 8 9 10 11 12", ...L.map((_, i) => `${i + 1} ${((i + 1) % 6) + 1} ${((i + 1) % 6) + 7} ${i + 7}`)];
     const text = `solid\n  vertices\n${pts.map(([x, y, z]) => `    vertex x=${x} y=${y} z=${z}`).join("\n")}\n  faces\n${faces.map((f) => `    face "${f}"`).join("\n")}`;
-    expect(runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program).combined!.volume()).toBeCloseTo(300 * 5, 3);
+    expect(runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program).combined!.volume()).toBeCloseTo(300 * 5, 3);
   });
 
   test("a problem with a face is pointed at that face, not at the whole solid", () => {
     const p = solidOf(["1 2 3 9", "1 2 5", "2 3 5", "3 4 5", "4 1 5"]);
-    expect(run(p).problem!.blockId).toBe(p[0].blocks[0].inner![1].inner![0].id);
+    expect(run(p).problem!.blockId).toBe(p[0].blocks[0].slots!.faces[0].id);
     // and an edge with a gap is pointed at one of the faces that has it
     const gap = solidOf(["1 2 3 4", "1 2 5", "2 3 5", "3 4 5"]);
     const g = run(gap);
     expect(g.problem!.message).toMatch(/gap/);
-    expect(gap[0].blocks[0].inner![1].inner!.map((f) => f.id)).toContain(g.problem!.blockId);
-  });
-});
-
-describe("labels on the blocks", () => {
-  test("vertices are numbered 1, 2, 3 and faces f1, f2, f3, in their blocks, and the toggle on each section says show labels", () => {
-    const p = applyOps([], [{ op: "append", blocks: "solid\n  vertices\n    vertex\n    vertex\n    vertex\n    vertex\n  faces\n    face \"1 2 3\"\n    face \"1 2 4\"\n    face \"2 3 4\"\n    face \"1 3 4\"" }]).program;
-    const l = layoutProgram(p, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
-    const badges = (kind: string) => l.blocks.filter((b) => b.block.kind === kind).map((b) => b.parts.find((x) => x.kind === PartKind.Number)!.text);
-    expect(badges("vertex")).toEqual(["1", "2", "3", "4"]);
-    expect(badges("face")).toEqual(["f1", "f2", "f3", "f4"]);
-    for (const kind of ["vertices", "faces"]) expect(commandById(kind)!.params[0].label).toBe("show labels");
-    for (const kind of ["vertices", "faces"]) expect(commandById(kind)!.params[0].default, kind).toBe(false); // both start off
+    expect(gap[0].blocks[0].slots!.faces.map((f) => f.id)).toContain(g.problem!.blockId);
   });
 });
 
@@ -291,27 +270,6 @@ describe("the hull button: an empty faces section can be filled with what the hu
       expect(n[0] * c[0] + n[1] * c[1] + n[2] * c[2]).toBeGreaterThan(0);
     }
   });
-  test("the run offers them for an empty faces section; the button shows only while it is empty; filling it makes an editable polyhedron", () => {
-    const p = createBlock([], "solid");
-    const run0 = runProgram(k, oneScript([p]));
-    const facesId = p.inner![1].id;
-    expect(run0.hullFaces[facesId]).toHaveLength(5);
-    const lay = (prog: Parameters<typeof runProgram>[1]) => layoutProgram(prog, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
-    const facesBlock = (prog: Parameters<typeof runProgram>[1]) => lay(prog).blocks.find((b) => b.block.kind === "faces")!;
-    const button = facesBlock(oneScript([p])).parts.find((x) => x.kind === PartKind.Button)!;
-    expect(button.text).toBe("hull");
-    expect(hit(lay(oneScript([p])), button.rect.x + button.rect.w / 2, button.rect.y + button.rect.h / 2)).toEqual({ kind: HitKind.Button, blockId: facesId, id: "hull" });
-    const filled = fillFaces(oneScript([p]), facesId, run0.hullFaces[facesId]);
-    expect(facesBlock(filled).parts.some((x) => x.kind === PartKind.Button)).toBe(false);
-    const r = runProgram(k, filled);
-    expect(r.problem).toBeUndefined();
-    expect(r.combined!.volume()).toBeCloseTo(run0.combined!.volume(), 3); // the same solid, now from faces
-    expect(filled[0].blocks[0].inner![1].inner!.map((f) => f.kind)).toEqual(["face", "face", "face", "face", "face"]);
-    // one face taken out: the solid says so and points at a face
-    const broken = structuredClone(filled);
-    broken[0].blocks[0].inner![1].inner!.pop();
-    expect(runProgram(k, broken).problem!.message).toMatch(/gap/);
-  });
 });
 
 describe("building the solid in the kernel", () => {
@@ -344,5 +302,75 @@ describe("triangulate", () => {
     const sq: [number, number][] = [[0, 0], [1, 0], [2, 0], [2, 2], [0, 2]];
     const used = new Set(triangulate(sq).flat());
     expect(used.size).toBe(5);
+  });
+});
+
+describe("the solid block in slots: vertices and faces", () => {
+  const lay = (program: SlotProgram) => layoutProgram(CAD_BLOCKS, program, { x: 0, y: 0, width: 8, measure: (t) => t.length * 0.1 });
+  const newSolid = () => CAD_BLOCKS.make("solid", idCounter([]));
+
+  test("a new solid starts as a pyramid with an empty faces slot, and a vertex shows its number", () => {
+    const block = newSolid();
+    expect(Object.keys(block.slots!)).toEqual(["vertices", "faces"]);
+    expect(block.slots!.vertices.map((b) => b.kind)).toEqual(["vertex", "vertex", "vertex", "vertex", "vertex"]);
+    expect(block.slots!.faces).toEqual([]);
+    const r = runProgram(k, oneScript([block]));
+    expect(r.problem).toBeUndefined();
+    expect(r.combined!.volume()).toBeGreaterThan(0);
+    const numbers = lay(oneScript([block])).blocks.filter((b) => b.block.kind === "vertex").map((b) => b.parts.find((p) => p.kind === PartKind.Number)!.text);
+    expect(numbers).toEqual(["1", "2", "3", "4", "5"]);
+  });
+
+  test("a solid has its vertices and faces in slots of its own, so there is only one of each", () => {
+    expect(CAD_BLOCKS.slotsOf("solid").map((s) => s.id)).toEqual(["vertices", "faces"]);
+    // the pieces that these were are not block types any more, and a vertex or face goes only in a slot that takes it
+    for (const kind of ["vertices", "faces", "bottom", "top", "else"]) expect(CAD_BLOCKS.type(kind), kind).toBeUndefined();
+    expect(CAD_BLOCKS.accepts("solid", "vertices", "face")).toBe(false);
+    expect(CAD_BLOCKS.accepts("solid", "faces", "vertex")).toBe(false);
+    expect(CAD_BLOCKS.holdersOf("vertex").map((t) => t.id)).toEqual(expect.arrayContaining(["solid", "sweep"]));
+  });
+
+  test("vertices are numbered 1, 2, 3 and faces f1, f2, f3, and the show switch of each is a field of the solid", () => {
+    const solid = newSolid();
+    solid.slots!.faces = [1, 2, 3].map((n) => CAD_BLOCKS.with("face", `f${n}`, { corners: "1 2 3" }));
+    const l = lay(oneScript([solid]));
+    const badges = (kind: string) => l.blocks.filter((b) => b.block.kind === kind).map((b) => b.parts.find((x) => x.kind === PartKind.Number)!.text);
+    expect(badges("vertex")).toEqual(["1", "2", "3", "4", "5"]);
+    expect(badges("face")).toEqual(["f1", "f2", "f3"]);
+    expect(CAD_BLOCKS.type("solid")!.fields.filter((f) => f.type.kind === "flag").map((f) => [f.id, f.default])).toEqual([["showVertices", false], ["showFaces", false]]); // both start off
+    expect(CAD_BLOCKS.type("solid")!.editor!.viewOnly).toEqual(["showVertices", "showFaces"]);
+  });
+
+  test("the run offers the hull's faces for an empty faces slot; the button shows only while it is empty; filling it makes an editable polyhedron", () => {
+    const solid = newSolid();
+    const program = oneScript([solid]);
+    const run0 = runProgram(k, program);
+    const hull = run0.hullFaces[solid.id];
+    expect(hull).toHaveLength(5);
+    const facesStrip = (p: SlotProgram) => lay(p).blocks.find((b) => b.block.kind === "solid")!.slots[1];
+    const button = facesStrip(program).parts.find((x) => x.kind === PartKind.Button)!;
+    expect(button.text).toBe("hull");
+    expect(hit(lay(program), button.rect.x + button.rect.w / 2, button.rect.y + button.rect.h / 2)).toEqual({ kind: HitKind.Button, blockId: solid.id, id: "hull" });
+    const filled = fillFaces(program, solid.id, hull);
+    expect(facesStrip(filled).parts.some((x) => x.kind === PartKind.Button)).toBe(false);
+    const r = runProgram(k, filled);
+    expect(r.problem).toBeUndefined();
+    expect(r.combined!.volume()).toBeCloseTo(run0.combined!.volume(), 3); // the same solid, now from faces
+    expect(filled[0].blocks[0].slots!.faces.map((f) => f.kind)).toEqual(["face", "face", "face", "face", "face"]);
+    // one face taken out: the solid says so and points at a face
+    const broken = structuredClone(filled);
+    broken[0].blocks[0].slots!.faces.pop();
+    expect(runProgram(k, broken).problem!.message).toMatch(/gap/);
+  });
+
+  test("a problem with a face or with the vertices is pointed at the solid, whose slot it is in", () => {
+    const solid = newSolid();
+    solid.slots!.faces = [CAD_BLOCKS.with("face", "bad", { corners: "1 2 9" })];
+    const problem = runProgram(k, oneScript([solid])).problem!;
+    expect(problem.message).toMatch(/vertex 9 does not exist/);
+    expect(problem.blockId).toBe("bad"); // the face itself
+    const few = newSolid();
+    few.slots!.vertices.length = 1;
+    expect(runProgram(k, oneScript([few])).problem!.blockId).toBe(few.id); // the vertices are the solid's own
   });
 });

@@ -1,10 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import type { Block, Script } from "../src/cadfly/language/types";
-import { oneScript, topBlocks } from "./helpers/script-helpers";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import type { Block, Script } from "blockspression/src/language/types";
+import { blk, box, oneScript, set, three, topBlocks } from "./helpers/slotBlocks";
 import { sharedKernel } from "./helpers/kernel";
 import { programView } from "../src/cadfly/assistant/prompt";
-import { box, set, three } from "./helpers/blocks";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** Variables, globals, scripts and `use` when a program runs. */
 
@@ -13,12 +15,7 @@ const k = await sharedKernel();
 let n = 0;
 
 /** A block, with an id, in as few characters as possible */
-const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Block[]): Block => ({
-  id: `b${++n}`,
-  kind,
-  args,
-  ...(inner ? { inner } : {}),
-});
+const b = (kind: string, args: Record<string, string | boolean> = {}, inner: Block[] = []): Block => blk(`b${++n}`, kind, args, inner);
 
 const run = (...blocks: Block[]) => runProgram(k, oneScript(blocks));
 
@@ -351,9 +348,9 @@ describe("scripts", () => {
   });
 
   test("what the model reads says which script is which, and a program of just build has no headers", () => {
-    expect(programView(three()).split("\n").map((l) => l.split(" ")[0])).toEqual(["#", "b1", "#", "c1", "c2", "#", "a1", "a2"]);
-    expect(programView(three()).split("\n").filter((l) => l.startsWith("#"))).toEqual(["# script b", "# script c (inputs: w)", "# script build"]);
-    expect(programView(oneScript([box("a1")])).split("\n")).toEqual(["a1 box w=10 d=10 h=10"]);
-    expect(programView([{ id: "s1", blocks: [set("g")] }, ...oneScript([box("a1")])]).split("\n")[0]).toBe("# globals");
+    expect(programView(CAD_TEXT, three()).split("\n").map((l) => l.split(" ")[0])).toEqual(["#", "b1", "#", "c1", "c2", "#", "a1", "a2"]);
+    expect(programView(CAD_TEXT, three()).split("\n").filter((l) => l.startsWith("#"))).toEqual(["# script b", "# script c (inputs: w)", "# script build"]);
+    expect(programView(CAD_TEXT, oneScript([box("a1")])).split("\n")).toEqual(["a1 box w=10 d=10 h=10"]);
+    expect(programView(CAD_TEXT, [{ id: "s1", blocks: [set("g")] }, ...oneScript([box("a1")])]).split("\n")[0]).toBe("# globals");
   });
 });

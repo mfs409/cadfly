@@ -6,8 +6,9 @@ import { readExample } from "../src/cadfly/examples/read";
 import { ballStudMount, cSocketBallJoint, limitedBallJoint } from "../src/cadfly/examples/ballJoints";
 import { snapInPinHinge } from "../src/cadfly/examples/hinges";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import { BUILD, type Program } from "../src/cadfly/language/types";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import { BUILD, type Program } from "blockspression/src/language/types";
 
 /**
  * The snap-together joint examples can lay out a row to choose the clearance

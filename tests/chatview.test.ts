@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { checkerFor } from "../src/cadfly/assistant/assistant";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { sharedKernel } from "./helpers/kernel";
 import { LlmState, type LocalModel } from "../src/cadfly/llm";
 import { Chat } from "../src/cadfly/ui/chat";
@@ -10,6 +10,7 @@ import { type Message, newMessage } from "../src/cadfly/ui/chat/conversation";
 import { Mood } from "../src/cadfly/ui/wordlook";
 import { writeStored } from "../src/cadfly/ui/storage";
 import { ScriptedBackend } from "./helpers/scripted";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * What the assistant shows a page made of page elements: plain data for the
@@ -44,11 +45,12 @@ function make(model: LocalModel) {
   const page = { changed: () => void told.push("changed"), scrollToEnd: () => void told.push("scroll"), focusPrompt: () => void told.push("focus") };
   return new Chat(
     {
+      domain: CAD_ASSISTANT,
       model,
       program: () => program,
       problem: () => undefined,
       checker: () => checkerFor(k),
-      files: () => ({}),
+      notes: () => [],
       uiMode: () => undefined,
       apply: (next) => void (program = next as never), // cast: the page only gives the program back
       undo: () => void undone++,

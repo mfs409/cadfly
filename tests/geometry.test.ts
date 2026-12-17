@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { fullFrame, inWorkspace, overTrash, trashRect, workArea } from "../src/cadfly/ui/editor/geometry";
+import { fullFrame, inWorkspace, overTrash, trashRect, workArea } from "blockspression/src/ui/editor/geometry";
 import { TEST_FRAME } from "./helpers/frame";
 
 /**

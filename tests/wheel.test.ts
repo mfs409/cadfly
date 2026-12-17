@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { onWheel, wheelPixels } from "../src/cadfly/ui/wheel";
+import { onWheel, wheelPixels } from "blockspression/src/ui/wheel";
 
 describe("how far a wheel turn is", () => {
   test("a turn counted in pixels is left as it is", () => {

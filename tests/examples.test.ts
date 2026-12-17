@@ -1,18 +1,22 @@
 import { describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
-import { commandById } from "../src/cadfly/language/commands";
+
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
-import { validateProgram } from "../src/cadfly/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import { BUILD, type Block, type Program } from "../src/cadfly/language/types";
-import { oneScript, topBlocks } from "./helpers/script-helpers";
+import { validateProgram } from "blockspression/src/language/format";
+import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { BUILD, type Block, type Program } from "blockspression/src/language/types";
+import { blk, oneScript, topBlocks } from "./helpers/slotBlocks";
 import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
 import { PolyhedronError } from "../src/cadfly/geometry/polyhedron";
 import { hollow } from "../src/cadfly/geometry/finish";
 import type { MeshData } from "../src/cadfly/geometry/kernel";
-import { allBlocks } from "../src/cadfly/language/program";
-import { UI_MODES, hiddenKindsUsed, offers } from "../src/cadfly/language/modes";
+import { allBlocks, childBlocks } from "blockspression/src/language/program";
+import type { Block as SlotBlock } from "blockspression/src/language/types";
+import { hiddenEntriesUsed, offers } from "blockspression/src/language/modes";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
+import { UI_MODES } from "../src/cadfly/cad/modes";
 
 /**
  * The built-in examples: each builds without a problem, each mode offers the
@@ -47,12 +51,7 @@ function pieces(solid: Solid): number {
 let n = 0;
 
 /** A block, with an id, in as few characters as possible */
-const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Block[]): Block => ({
-  id: `b${++n}`,
-  kind,
-  args,
-  ...(inner ? { inner } : {}),
-});
+const b = (kind: string, args: Record<string, string | boolean> = {}, inner: Block[] = []): Block => blk(`b${++n}`, kind, args, inner);
 
 const bounds = (r: RunResult) => {
   const x = r.combined!.bounds();
@@ -63,7 +62,7 @@ const close = (got: number[], want: number[], digits = 5) => want.forEach((v, i)
 const vol = (r: RunResult) => r.combined!.volume();
 const names = (r: RunResult) => r.shapes.map((s) => s.name);
 const disc = (r: number) => 0.5 * 64 * r * r * Math.sin((2 * Math.PI) / 64); // the area of the 64-sided circle outline
-const run = (text: string) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program);
+const run = (text: string) => runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program);
 
 /** The joint examples, and the variable (if any) that pulls them apart */
 const JOINTS: [name: string, parts: number, apart?: string][] = [
@@ -76,6 +75,7 @@ const JOINTS: [name: string, parts: number, apart?: string][] = [
   ["slot-and-tab", 2, "lift"],
   ["dovetail-slide", 2],
   ["snap-pin", 2, "lift"],
+  ["snap-swivel", 2, "lift"],
   ["finger-joint", 2, "apart"],
   ["cross-lap-joint", 2, "lift"],
   ["locking-tab", 2, "lift"],
@@ -158,7 +158,7 @@ describe("every example", () => {
 
   test("each one is valid and runs with nothing wrong", () => {
     for (const e of EXAMPLES) {
-      validateProgram(e.program);
+      validateProgram(CAD_BLOCKS, structuredClone(e.program)); // it fills in empty slots, so it is given a copy of the frozen example
       const r = runProgram(k, e.program);
       expect(r.problem, e.name).toBeUndefined();
       expect(r.combined, e.name).not.toBeNull();
@@ -273,9 +273,10 @@ describe("every example", () => {
     expect(bodies(r.combined!.mesh())).toBe(1); // the wings and tail start inside the body
     // without the mirror there is only a right wing, and the plane leans to one side
     const half = structuredClone(byId("airplane").program);
-    const union = half[0].blocks.find((blk) => blk.kind === "union")!;
-    const at = union.inner!.findIndex((blk) => blk.kind === "mirror");
-    union.inner!.splice(at, 1, ...union.inner![at].inner!);
+    const union = half[0].blocks.find((b) => b.kind === "union")!;
+    const parts = union.slots!.inside;
+    const at = parts.findIndex((b) => b.kind === "mirror");
+    parts.splice(at, 1, ...parts[at].slots!.inside);
     const one = bounds(runProgram(k, half));
     expect(one[0]).toBeGreaterThan(-5);
     expect(one[3]).toBeCloseTo(bb[3], 3);
@@ -355,7 +356,7 @@ describe("the hollow and lettered examples", () => {
   };
   test("hollow vase: lighter than the same loft left solid, still 60 tall, and open at the top", () => {
     const hollow = solid("hollow-vase");
-    const loft = structuredClone(byId("hollow-vase")[0].blocks.find((x) => x.kind === "shell")!.inner![0]);
+    const loft = structuredClone(byId("hollow-vase")[0].blocks.find((x) => x.kind === "shell")!.slots!.inside[0]);
     const filled = runProgram(k, oneScript([loft]));
     expect(filled.problem).toBeUndefined();
     expect(filled.combined!.bounds().max[0] - filled.combined!.bounds().min[0]).toBeCloseTo(30, 2); // a square 30 across at the bottom
@@ -680,8 +681,8 @@ describe("the examples whose points a repeat makes", () => {
       const polygons = allBlocks(exampleById("round-heart")!.program).filter((b) => b.kind === "polygon");
       expect(polygons.length).toBeGreaterThan(0);
       for (const polygon of polygons) {
-        expect(polygon.inner!.map((b) => b.kind)).toEqual(["repeat"]);
-        expect(polygon.inner![0].inner!.map((b) => b.kind)).toEqual(["point"]);
+        expect(polygon.slots!.points.map((b) => b.kind)).toEqual(["repeatPoint"]); // a repeat among points is its own block type
+        expect(polygon.slots!.points[0].slots!.do.map((b) => b.kind)).toEqual(["point"]);
       }
     });
   });
@@ -703,7 +704,7 @@ describe("the solid examples", () => {
     expect(r.combined!.volume()).toBeCloseTo(30 * 20 * 20 + (20 * 10 * 30) / 2, 3);
     // a face taken out leaves a gap, which it says
     const open = structuredClone(exampleById("house")!.program);
-    open[0].blocks[2].inner![1].inner!.pop();
+    open[0].blocks[2].slots!.faces.pop();
     expect(runProgram(k, open).problem?.message).toMatch(/gap/);
   });
 });
@@ -718,7 +719,7 @@ describe("the star example needs its faces", () => {
   });
   test("a hull of the same points fills it in: much more than the star", () => {
     const hull = star();
-    hull[0].blocks[2].inner = [hull[0].blocks[2].inner![0]]; // the vertices section only (index 2 is the solid after the two set blocks)
+    hull[0].blocks[2].slots!.faces = []; // the vertices only (index 2 is the solid after the two set blocks)
     const filled = runProgram(k, hull);
     expect(filled.problem).toBeUndefined();
     expect(filled.combined!.volume()).toBeGreaterThan(30000); // about the cube around it
@@ -731,28 +732,27 @@ describe("the star example needs its faces", () => {
   });
   test("taking a face out leaves a gap, at one of the faces that has the edge", () => {
     const p = star();
-    p[0].blocks[2].inner![1].inner!.pop();
+    p[0].blocks[2].slots!.faces.pop();
     const r = runProgram(k, p);
     expect(r.problem!.message).toMatch(/gap/);
-    expect(p[0].blocks[2].inner![1].inner!.map((f) => f.id)).toContain(r.problem!.blockId);
+    expect(p[0].blocks[2].slots!.faces.map((f) => f.id)).toContain(r.problem!.blockId);
   });
   test("neither the points nor the faces are shown by default; the ticks are views only", () => {
     const r = runProgram(k, star());
     expect(r.overlays).toHaveLength(0);
     const on = star();
-    on[0].blocks[2].inner![0].args.show = true;
-    on[0].blocks[2].inner![1].args.show = true;
+    on[0].blocks[2].args.showVertices = true;
+    on[0].blocks[2].args.showFaces = true;
     const shown = runProgram(k, on).overlays;
     expect(shown.filter((o) => o.kind === "point")).toHaveLength(14);
     expect(shown.filter((o) => o.kind === "face")).toHaveLength(24);
-    expect(commandById("vertices")!.viewOnly).toEqual(["show"]);
-    expect(commandById("faces")!.viewOnly).toEqual(["show"]);
+    expect(CAD_BLOCKS.type("solid")!.editor!.viewOnly).toEqual(["showVertices", "showFaces"]);
   });
   test("a transform moves the points and faces that were drawn, and a hidden block takes them away", () => {
     const p = star();
     const [first, second, solid] = p[0].blocks;
-    solid.inner![0].args.show = true;
-    const moved: typeof p = oneScript([first, second, { id: "t", kind: "transform", args: { x: "100", rz: "90" }, inner: [solid] }]);
+    solid.args.showVertices = true;
+    const moved: typeof p = oneScript([first, second, blk("t", "transform", { x: "100", rz: "90" }, [solid])]);
     const r = runProgram(k, moved);
     const tip = r.overlays.find((o) => o.kind === "point" && o.label === "1")!; // (core, 0, 0): turned a quarter to (0, core, 0), then moved
     expect(tip.kind === "point" && tip.at.map((v) => Math.round(v))).toEqual([100, 10, 0]);
@@ -766,7 +766,7 @@ describe("every example lists every face counterclockwise from outside (so the o
   for (const [name, center] of [["star", [0, 0, 0]], ["house", [0, 0, 10]]] as const) {
     test(`${name}: every face's normal points away from the middle`, () => {
       const program = structuredClone(exampleById(name)!.program);
-      topBlocks(program).flatMap((b) => b.inner ?? []).filter((b) => b.kind === "faces").forEach((b) => (b.args.show = true)); // the faces are drawn only when shown
+      topBlocks(program).filter((b) => b.kind === "solid").forEach((b) => (b.args.showFaces = true)); // the faces are drawn only when shown
       const r = runProgram(k, program);
       expect(r.problem).toBeUndefined();
       const faces = r.overlays.filter((o) => o.kind === "face");
@@ -800,7 +800,7 @@ describe("the post and base example", () => {
     expect(bigger.combined!.volume()).toBeGreaterThan(small.combined!.volume());
     // two holes of radius 3 through the 6 mm base are really there: the volume is the filleted joint less 2 holes
     const whole = program();
-    const noHoles = [{ id: "s1", name: "build", blocks: [whole[0].blocks[0], whole[0].blocks[1].inner![0]] }];
+    const noHoles = [{ id: "s1", name: "build", blocks: [whole[0].blocks[0], childBlocks(whole[0].blocks[1])[0]] }];
     expect(runProgram(k, noHoles).combined!.volume() - small.combined!.volume()).toBeCloseTo(2 * pi * 9 * 6, -1);
   });
 });
@@ -827,7 +827,7 @@ describe("the list of examples", () => {
   test("they are listed simplest first: the ones the first mode offers come before all the others, and the joints come after Bracket", () => {
     const ids = EXAMPLES.map((e) => e.id);
     const firstMode = UI_MODES[0].spec;
-    const simple = EXAMPLES.filter((e) => !hiddenKindsUsed(e.program, firstMode).length).map((e) => e.id);
+    const simple = EXAMPLES.filter((e) => !hiddenEntriesUsed(CAD_BLOCKS, e.program, firstMode).length).map((e) => e.id);
     expect(simple.length).toBeGreaterThan(0);
     expect(ids.slice(0, simple.length)).toEqual(simple);
     for (const [name] of JOINTS) expect(ids.indexOf("bracket"), name).toBeLessThan(ids.indexOf(name));
@@ -835,7 +835,7 @@ describe("the list of examples", () => {
 
   test("they are frozen, so no test or caller can change one that others share; a copy can be changed", () => {
     const bracket = exampleById("bracket")!;
-    expect(() => bracket.program[0].blocks.push(b("box"))).toThrow(TypeError);
+    expect(() => bracket.program[0].blocks.push({ id: "extra", kind: "box", args: {} })).toThrow(TypeError);
     expect(() => {
       bracket.program[0].blocks[0].args.value = "9";
     }).toThrow(TypeError);
@@ -848,7 +848,7 @@ describe("the list of examples", () => {
 
 describe("what each mode offers", () => {
   /** The examples a mode can show: the ones that use no block it hides (what the menu offers) */
-  const offered = (mode: string) => EXAMPLES.filter((e) => !hiddenKindsUsed(e.program, UI_MODES.find((m) => m.name === mode)!.spec).length).map((e) => e.id);
+  const offered = (mode: string) => EXAMPLES.filter((e) => !hiddenEntriesUsed(CAD_BLOCKS, e.program, UI_MODES.find((m) => m.name === mode)!.spec).length).map((e) => e.id);
 
   test("every mode offers at least one example, and the first mode offers exactly its own", () => {
     for (const m of UI_MODES) expect(offered(m.name).length, m.name).toBeGreaterThan(0);
@@ -875,7 +875,7 @@ describe("what each mode offers", () => {
     const spec = UI_MODES.find((m) => m.name === "First steps")!.spec;
     for (const id of offered("First steps")) {
       const example = exampleById(id)!;
-      for (const block of allBlocks(example.program)) expect(offers(spec, block.kind), `${id}: ${block.kind}`).toBe(true);
+      for (const block of allBlocks(example.program)) expect(offers(CAD_BLOCKS, spec, block.kind), `${id}: ${block.kind}`).toBe(true);
       expect(runProgram(k, example.program).problem, id).toBeUndefined();
     }
   });
@@ -902,7 +902,7 @@ describe("the examples for the first mode", () => {
     expect(pot.volume()).toBeCloseTo(ring(20) * 45 - ring(17) * 41, 1);
   });
   /** The radius of a sphere block, as a number */
-  const radius = (b: Block) => Number(b.args.r);
+  const radius = (b: SlotBlock) => Number(b.args.r);
   /** The sphere blocks inside the snowman's union, at any depth, largest first */
   const spheres = () => allBlocks(exampleById("snowman-with-a-hat")!.program).filter((b) => b.kind === "sphere").sort((a, c) => radius(c) - radius(a));
   test("the snowman with a hat is one body on the ground, and the face and buttons add to the three balls", () => {
@@ -910,13 +910,13 @@ describe("the examples for the first mode", () => {
     expect(snowman.bounds().min[2]).toBeCloseTo(0, 3);
     expect(bodies(snowman.mesh())).toBe(1); // the eyes, nose and buttons are sunk into the balls, so none is loose
     const balls = spheres().slice(0, 3);
-    const bare = runProgram(k, oneScript([{ id: "u", kind: "union", args: {}, inner: structuredClone(balls) }]));
+    const bare = runProgram(k, oneScript([{ id: "u", kind: "union", args: {}, slots: { inside: structuredClone(balls) } }]));
     expect(bare.problem).toBeUndefined();
     expect(snowman.volume()).toBeGreaterThan(bare.combined!.volume());
   });
   test("the snowman's nose points forward (toward negative y), and starts inside the head", () => {
     const union = exampleById("snowman-with-a-hat")!.program[0].blocks[0];
-    const nose = structuredClone(union.inner!.find((x) => x.kind === "transform" && x.args.rx === "90")!);
+    const nose = structuredClone(union.slots!.inside.find((x) => x.kind === "transform" && x.args.rx === "90")!);
     const r = runProgram(k, oneScript([nose]));
     expect(r.problem).toBeUndefined();
     const b = r.combined!.bounds();

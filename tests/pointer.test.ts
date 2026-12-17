@@ -1,15 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
-import type { Program } from "../src/cadfly/language/types";
-import type { Actions } from "../src/cadfly/ui/editor/actions";
+import type { Program } from "blockspression/src/language/types";
+import type { Actions } from "blockspression/src/ui/editor/actions";
 import { TRASH_SIZE_FOR_TESTS, trashAt } from "./helpers/trash";
-import { trashRect, workArea } from "../src/cadfly/ui/editor/geometry";
-import { PointerHandlers } from "../src/cadfly/ui/editor/pointer";
-import { GestureKind, NO_GESTURE, TouchKind } from "../src/cadfly/ui/editor/gesture";
-import type { EditorContext, EditorHost, EditorState } from "../src/cadfly/ui/editor/types";
-import { layoutProgram } from "../src/cadfly/ui/layout";
-import { blk } from "./helpers/blocks";
+import { trashRect, workArea } from "blockspression/src/ui/editor/geometry";
+import { PointerHandlers } from "blockspression/src/ui/editor/pointer";
+import { GestureKind, NO_GESTURE, TouchKind } from "blockspression/src/ui/editor/gesture";
+import type { EditorContext, EditorHost, EditorState } from "blockspression/src/ui/editor/types";
+import { layoutProgram } from "blockspression/src/ui/layout";
+import { blk, oneScript } from "./helpers/slotBlocks";
 import { TEST_FRAME } from "./helpers/frame";
-import { oneScript } from "./helpers/script-helpers";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /**
  * What a drag does with the blocks it carries, where they can be dropped: onto
@@ -42,12 +42,12 @@ function setup(program: Program): Setup {
   const changes: Program[] = [];
   const notes: { message: string; isProblem?: boolean; undo?: boolean }[] = [];
   const taps: unknown[] = []; // cast: taps are only counted, never read
-  const host = { program: () => current, change: (next: Program) => (changes.push(next), (current = next)), problem: () => undefined, notify: (message: string, isProblem?: boolean, undo?: boolean) => void notes.push({ message, isProblem, undo }) } as unknown as EditorHost; // cast: only what a drag reads
+  const host = { blockSet: CAD_BLOCKS, program: () => current, change: (next: Program) => (changes.push(next), (current = next)), problem: () => undefined, notify: (message: string, isProblem?: boolean, undo?: boolean) => void notes.push({ message, isProblem, undo }) } as unknown as EditorHost; // cast: only what a drag reads
   const work = workArea(TEST_FRAME);
   const st: EditorState = {
     scrollY: 0,
     gesture: NO_GESTURE,
-    layout: layoutProgram(program, { x: work.x, y: work.y, width: work.width, measure }),
+    layout: layoutProgram(CAD_BLOCKS, program, { x: work.x, y: work.y, width: work.width, measure }),
     lastProblem: undefined,
     selected: undefined,
   };
@@ -117,7 +117,7 @@ describe("dropping what is carried on the trash", () => {
 
   test("a new block taken from the palette and dropped on the trash adds nothing", () => {
     const s = setup(oneScript([box("a")]));
-    s.pointer.onDown({ x: 1, y: 2.2 }, { kind: TouchKind.Palette, blockKind: "sphere" }); // the page says it is a block of the palette
+    s.pointer.onDown({ x: 1, y: 2.2 }, { kind: TouchKind.Palette, entryId: "sphere" }); // the page says it is a block of the palette
     s.pointer.onPanStart({ x: 5, y: 5 });
     s.pointer.onPanMove({ x: 5, y: 5 });
     s.pointer.onPanMove(trashAt());
@@ -147,14 +147,14 @@ describe("what a press finds", () => {
 describe("a press that began on a palette that is a page element", () => {
   test("is what the page says it is, wherever on the canvas it is", () => {
     const s = setup(oneScript([box("a")]));
-    s.pointer.onDown({ x: 9, y: 8 }, { kind: TouchKind.Palette, blockKind: "cylinder" });
+    s.pointer.onDown({ x: 9, y: 8 }, { kind: TouchKind.Palette, entryId: "cylinder" });
     s.pointer.onUp({ x: 9, y: 8 });
-    expect(s.taps).toEqual([{ kind: TouchKind.Palette, blockKind: "cylinder" }]);
+    expect(s.taps).toEqual([{ kind: TouchKind.Palette, entryId: "cylinder" }]);
   });
 
   test("carries a new block of that kind once it is dragged", () => {
     const s = setup(oneScript([box("a")]));
-    s.pointer.onDown({ x: 9, y: 8 }, { kind: TouchKind.Palette, blockKind: "cylinder" });
+    s.pointer.onDown({ x: 9, y: 8 }, { kind: TouchKind.Palette, entryId: "cylinder" });
     s.pointer.onPanStart({ x: 8, y: 7 });
     const g = s.st.gesture;
     expect(g.kind).toBe(GestureKind.Carrying);

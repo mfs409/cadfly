@@ -1,10 +1,12 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { sharedKernel } from "./helpers/kernel";
-import { addProgram } from "../src/cadfly/language/edit";
-import { validateProgram } from "../src/cadfly/language/format";
-import { allBlocks, isGlobalScript } from "../src/cadfly/language/program";
-import { type RunResult, runProgram } from "../src/cadfly/language/run";
-import type { Program } from "../src/cadfly/language/types";
+import { addProgram } from "../src/cadfly/cad/programOps";
+import { validateProgram } from "blockspression/src/language/format";
+import { allBlocks, isGlobalScript } from "blockspression/src/language/program";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
+import type { Program } from "blockspression/src/language/types";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { programFromText } from "../src/cadfly/examples/read";
 import type { ScriptText } from "../src/cadfly/examples/types";
@@ -22,7 +24,7 @@ const globalNames = (program: Program): string[] =>
 const k = await sharedKernel();
 
 /** A program from block text, one entry per script */
-const program = (...scripts: ScriptText[]): Program => programFromText(scripts);
+const program = (...scripts: ScriptText[]): Program => structuredClone(programFromText(scripts));
 /** The script called `build`, from block text */
 const build = (text: string): ScriptText => ({ name: "build", text });
 
@@ -40,7 +42,7 @@ const script = (p: Program, name: string) => p.find((s) => s.name === name)!;
 
 /** Check a program is a good one, and that every block id in it is different */
 const good = (p: Program) => {
-  validateProgram(p);
+  validateProgram(CAD_BLOCKS, p);
   const ids = allBlocks(p).map((b) => b.id);
   expect(new Set(ids).size).toBe(ids.length);
   expect(new Set(p.map((s) => s.id)).size).toBe(p.length);
@@ -194,7 +196,7 @@ describe("variables with the same name", () => {
     const blocks = script(next, "words").blocks;
     expect(blocks[0].args.value).toBe("max(size2, pi)");
     expect(blocks[1].args).toMatchObject({ name: "size", height: "size2" });
-    expect(blocks[1].inner![0].args).toMatchObject({ text: "size", size: "size2" });
+    expect(blocks[1].slots!.inside[0].args).toMatchObject({ text: "size", size: "size2" });
   });
 
   test("a new name is chosen that the added program does not already use", () => {
@@ -222,7 +224,7 @@ describe("the examples", () => {
   test("every example can be added to a project that has something in it, and to an empty one", () => {
     for (const example of EXAMPLES) {
       for (const base of [mine(), [{ id: "s1", name: "build", blocks: [] }] as Program]) {
-        const { program: next } = addProgram(base, example.program, { title: example.name });
+        const { program: next } = addProgram(base, structuredClone(example.program), { title: example.name });
         good(next);
         expect(names(next).filter((n) => n === "build")).toHaveLength(1);
       }
@@ -232,7 +234,7 @@ describe("the examples", () => {
   test("a joint's variables stay inside its script, so they never touch the project's", () => {
     const project = program({ text: "set name=size value=50" }, build("box w=size d=size h=5"));
     const example = exampleById("dowel-joint")!;
-    const { program: next } = addProgram(project, example.program, { title: example.name });
+    const { program: next } = addProgram(project, structuredClone(example.program), { title: example.name });
     expect(globalNames(next)).toEqual(["size"]);
     const r = runProgram(k, next);
     expect(r.problem).toBeUndefined();
@@ -241,7 +243,7 @@ describe("the examples", () => {
 
   test("adding a joint gives the project its scripts, with inputs, ready to use on its own parts", () => {
     const example = exampleById("dowel-joint")!;
-    const { program: next } = addProgram(mine(), example.program, { title: example.name });
+    const { program: next } = addProgram(mine(), structuredClone(example.program), { title: example.name });
     const scripts = Object.fromEntries(next.filter((s) => s.name).map((s) => [s.name, s.inputs]));
     expect(scripts.dowel_hole).toBe("dowel, slack, depth, z");
     expect(scripts.dowel_pin).toBe("dowel, length, z");
@@ -250,8 +252,8 @@ describe("the examples", () => {
 
   test("a project that has a script like the example's gets it renamed", () => {
     const example = exampleById("hinge")!;
-    const once = addProgram(mine(), example.program, { title: example.name });
-    const twice = addProgram(once.program, example.program, { title: example.name });
+    const once = addProgram(mine(), structuredClone(example.program), { title: example.name });
+    const twice = addProgram(once.program, structuredClone(example.program), { title: example.name });
     good(twice.program);
     const r = runProgram(k, twice.program);
     expect(r.problem).toBeUndefined();

@@ -1,14 +1,13 @@
+import { blk, oneScript } from "./helpers/slotBlocks";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Project } from "../src/cadfly/app/project";
 import { ProjectActions } from "../src/cadfly/app/projectActions";
 import { Settings } from "../src/cadfly/app/settings";
 import { EXAMPLES } from "../src/cadfly/examples";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { snapshotOf } from "../src/cadfly/snapshot";
-import { createEmptyProgram } from "../src/cadfly/language/program";
-import { blk } from "./helpers/blocks";
-import { oneScript } from "./helpers/script-helpers";
+import { createEmptyProgram } from "blockspression/src/language/program";
 
 /**
  * What the project's buttons do, apart from how they are shown: starting a new

@@ -1,4 +1,4 @@
-import { type StlFiles, validateStlFiles } from "../language/files";
+import { type StlFiles, validateStlFiles } from "../cad/files";
 
 /**
  * Keeping a project's STL files in the browser between visits. The files can be

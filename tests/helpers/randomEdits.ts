@@ -1,9 +1,10 @@
 import { EXAMPLES } from "../../src/cadfly/examples";
-import { BlockFlag, addProgram, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "../../src/cadfly/language/edit";
-import { COMMANDS, commandById } from "../../src/cadfly/language/commands";
-import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, findBlock, freshScriptName, pointLists } from "../../src/cadfly/language/program";
-import type { Block, Program } from "../../src/cadfly/language/types";
-import { canDisable, canHide } from "../../src/cadfly/language/commands/types";
+import { BlockFlag, addScript, createBlock, dropBlocks, insertBlocks, moveScriptTo, removeScript, setArg, setFlag, setScriptFold, setScriptInputs, setScriptName, takeBlock, takeOutOfHolder } from "blockspression/src/language/edit";
+import { canDisable, canHide } from "blockspression/src/language/commands";
+import { type InsertPoint, allBlocks, canHold, canHoldInScript, canStartScript, childBlocks, findBlock, freshScriptName } from "blockspression/src/language/program";
+import type { Block, Program } from "blockspression/src/language/types";
+import { CAD_BLOCKS } from "../../src/cadfly/cad/definitions";
+import { addProgram } from "../../src/cadfly/cad/programOps";
 
 /**
  * Random editing for tests: a seeded random number generator, and a way to make
@@ -44,11 +45,8 @@ export interface Edit {
   program: Program;
 }
 
-/**
- * The kinds of block that can be dragged out of the palette: every command that
- * is not a fixed part of another block.
- */
-const PALETTE_KINDS = COMMANDS.filter((c) => !c.automatic).map((c) => c.id);
+/** The kinds of block that can be dragged out of the palette: every block type that a palette entry makes. */
+const PALETTE_KINDS = CAD_BLOCKS.palette.flatMap((e) => e.variants);
 
 /**
  * Every place where these blocks may go, by the rule the editor uses: in a block
@@ -59,14 +57,14 @@ const PALETTE_KINDS = COMMANDS.filter((c) => !c.automatic).map((c) => c.id);
  * @param blocks The blocks that are to be put there.
  */
 export function legalPoints(program: Program, blocks: Block[]): InsertPoint[] {
-  const lists = pointLists(program);
   const points: InsertPoint[] = [];
   for (const script of program) {
-    if (canHoldInScript(blocks, script)) for (let index = 0; index <= script.blocks.length; index++) points.push({ scriptId: script.id, index });
+    if (canHoldInScript(CAD_BLOCKS, blocks, script)) for (let index = 0; index <= script.blocks.length; index++) points.push({ scriptId: script.id, index });
   }
   for (const block of allBlocks(program)) {
-    if (!commandById(block.kind)?.inner) continue;
-    if (canHold(blocks, block.kind, lists.get(block.id) ?? null)) for (let index = 0; index <= (block.inner?.length ?? 0); index++) points.push({ parentId: block.id, index });
+    for (const slot of CAD_BLOCKS.slotsOf(block.kind)) {
+      if (canHold(CAD_BLOCKS, blocks, block.kind, slot.id)) for (let index = 0; index <= (block.slots?.[slot.id]?.length ?? 0); index++) points.push({ parentId: block.id, slotId: slot.id, index });
+    }
   }
   return points;
 }
@@ -79,10 +77,10 @@ export function legalPoints(program: Program, blocks: Block[]): InsertPoint[] {
  * @returns The new program and where the blocks went, or undefined if there was nowhere.
  */
 function dropSomewhere(program: Program, blocks: Block[], random: Random): { program: Program; where: string } | undefined {
-  const choices: { where: string; make: () => Program }[] = legalPoints(program, blocks).map((point) => ({ where: JSON.stringify(point), make: () => dropBlocks(program, point, blocks) }));
+  const choices: { where: string; make: () => Program }[] = legalPoints(program, blocks).map((point) => ({ where: JSON.stringify(point), make: () => dropBlocks(CAD_BLOCKS, program, point, blocks) }));
   const build = program.find((s) => s.name === "build");
-  if (build && canHoldInScript(blocks, build)) choices.push({ where: "end of build", make: () => insertBlocks(program, { end: true }, blocks) });
-  if (canStartScript(blocks)) choices.push({ where: "a new script", make: () => insertBlocks(program, { newScript: true }, blocks) });
+  if (build && canHoldInScript(CAD_BLOCKS, blocks, build)) choices.push({ where: "end of build", make: () => insertBlocks(CAD_BLOCKS, program, { end: true }, blocks) });
+  if (canStartScript(CAD_BLOCKS, blocks)) choices.push({ where: "a new script", make: () => insertBlocks(CAD_BLOCKS, program, { newScript: true }, blocks) });
   if (!choices.length) return undefined;
   const chosen = pick(random, choices);
   return { program: chosen.make(), where: chosen.where };
@@ -98,7 +96,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     weight: 6,
     make(program, random) {
       const kind = pick(random, PALETTE_KINDS);
-      const dropped = dropSomewhere(program, [createBlock(program, kind)], random);
+      const dropped = dropSomewhere(program, [createBlock(CAD_BLOCKS, program, kind)], random);
       return dropped && { label: `new ${kind} at ${dropped.where}`, program: dropped.program };
     },
   },
@@ -106,7 +104,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     name: "carry a block somewhere else",
     weight: 6,
     make(program, random) {
-      const movable = allBlocks(program).filter((b) => !commandById(b.kind)?.automatic);
+      const movable = allBlocks(program);
       if (!movable.length) return undefined;
       const block = pick(random, movable);
       const taken = takeBlock(program, block.id);
@@ -118,7 +116,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     name: "throw a block away",
     weight: 2,
     make(program, random) {
-      const throwable = allBlocks(program).filter((b) => !commandById(b.kind)?.automatic);
+      const throwable = allBlocks(program);
       if (!throwable.length) return undefined;
       const block = pick(random, throwable);
       return { label: `throw away ${block.kind} ${block.id}`, program: takeBlock(program, block.id).program };
@@ -128,12 +126,11 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     name: "take what is in a holder out",
     weight: 1,
     make(program, random) {
-      const lists = pointLists(program);
-      const holders = allBlocks(program).filter((b) => b.inner?.length && !commandById(b.kind)?.automatic);
+      const holders = allBlocks(program).filter((b) => childBlocks(b).length);
       if (!holders.length) return undefined;
       const holder = pick(random, holders);
       const where = findBlock(program, holder.id)!;
-      const fits = where.parent ? canHold(holder.inner!, where.parent.kind, lists.get(where.parent.id) ?? null) : canHoldInScript(holder.inner!, where.script);
+      const fits = where.parent ? canHold(CAD_BLOCKS, childBlocks(holder), where.parent.kind, where.slotId!) : canHoldInScript(CAD_BLOCKS, childBlocks(holder), where.script);
       return fits ? { label: `take the contents out of ${holder.kind} ${holder.id}`, program: takeOutOfHolder(program, holder.id) } : undefined;
     },
   },
@@ -144,11 +141,11 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
       const blocks = allBlocks(program);
       if (!blocks.length) return undefined;
       const block = pick(random, blocks);
-      const params = (commandById(block.kind)?.params ?? []).filter((p) => p.type.kind !== "caption" && p.type.kind !== "file");
+      const params = (CAD_BLOCKS.type(block.kind)?.fields ?? []).filter((p) => p.type.kind !== "caption" && p.type.kind !== "asset" && p.type.kind !== "ref");
       if (!params.length) return undefined;
       const param = pick(random, params);
       const type = param.type;
-      const value = type.kind === "flag" ? random() < 0.5 : type.kind === "choice" ? pick(random, type.options).value : type.kind === "var" ? pick(random, ["i", "j", "k", "n"]) : type.kind === "text" ? pick(random, ["a", "hello", "x y"]) : pick(random, VALUES);
+      const value = type.kind === "flag" ? random() < 0.5 : type.kind === "choice" ? pick(random, type.options).value : type.kind === "name" ? pick(random, ["i", "j", "k", "n"]) : type.kind === "text" ? pick(random, ["a", "hello", "x y"]) : pick(random, VALUES);
       return { label: `set ${block.kind} ${block.id} field ${param.id} to ${JSON.stringify(value)}`, program: setArg(program, block.id, param.id, value) };
     },
   },
@@ -159,7 +156,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
       const blocks = allBlocks(program);
       if (!blocks.length) return undefined;
       const block = pick(random, blocks);
-      const def = commandById(block.kind)!;
+      const def = CAD_BLOCKS.type(block.kind)!;
       const flags: BlockFlag[] = [BlockFlag.Collapsed, ...(canHide(def) ? [BlockFlag.Hidden] : []), ...(canDisable(def) ? [BlockFlag.Disabled] : [])];
       const flag = pick(random, flags);
       const on = random() < 0.7;
@@ -216,7 +213,7 @@ const MAKERS: { name: string; weight: number; make: (program: Program, random: R
     make(program, random) {
       const example = pick(random, EXAMPLES);
       try {
-        const added = addProgram(program, structuredClone(example.program), { title: example.name, inline: false, files: {} });
+        const added = addProgram(program, example.program, { title: example.name, inline: false, files: {} });
         return { label: `add the ${example.id} example`, program: added.program };
       } catch {
         return undefined; // adding an example may be refused, and then the project stays as it was

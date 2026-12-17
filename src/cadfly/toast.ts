@@ -1,4 +1,4 @@
-import type { Problem } from "./language/types";
+import type { Problem } from "blockspression/src/language/types";
 
 /**
  * What the message box over the workspace says, as plain functions of what is

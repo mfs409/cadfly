@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { type AssistantState, ask, checkerFor } from "../src/cadfly/assistant/assistant";
+import { type AssistantState, ask } from "../src/cadfly/assistant/assistant";
+import { CAD_ASSISTANT, checkerFor } from "../src/cadfly/cad/assistant";
 import { ScriptedBackend } from "./helpers/scripted";
-import { WORKED_EXAMPLES } from "../src/cadfly/assistant/workedExamples";
+import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { answerSchema } from "../src/cadfly/assistant/schema";
 import { sharedKernel } from "./helpers/kernel";
-import { findBlock } from "../src/cadfly/language/program";
-import { runProgram } from "../src/cadfly/language/run";
-import type { Block } from "../src/cadfly/language/types";
-import { oneScript } from "./helpers/script-helpers";
-import { blk } from "./helpers/blocks";
+import { findBlock } from "blockspression/src/language/program";
+import { runProgram } from "../src/cadfly/cad/run";
+import { blk, oneScript } from "./helpers/slotBlocks";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The assistant's conversation with a model: asking, being told what went wrong
@@ -22,7 +22,7 @@ const check = () => checkerFor(k);
 
 // cast: a model's reply as text, with ops of any shape (some tests give it ones that are wrong)
 const say = (ops: unknown[], reply = "done") => JSON.stringify({ ops, reply });
-const fresh = (): AssistantState => ({ program: [], history: [] });
+const fresh = (): AssistantState => ({ domain: CAD_ASSISTANT, program: [], history: [] });
 const [makePlate] = WORKED_EXAMPLES;
 
 describe("a request that works the first time", () => {
@@ -47,9 +47,9 @@ describe("a request that works the first time", () => {
 
   test("the model is given the schema, the instructions, and the request with the current program", async () => {
     const backend = new ScriptedBackend([say([])]);
-    await ask(backend, check(), { program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller");
+    await ask(backend, check(), { domain: CAD_ASSISTANT, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller");
     const req = backend.calls[0];
-    expect(req.schema).toEqual(answerSchema());
+    expect(req.schema).toEqual(answerSchema(BLOCKS));
     expect(req.messages[0].role).toBe("system");
     expect(req.messages.at(-1)!.content).toContain("b1 box name=a");
     expect(req.messages.at(-1)!.content).toContain("Request: make it taller");
@@ -58,7 +58,7 @@ describe("a request that works the first time", () => {
 
   test("a question gets an answer and no change", async () => {
     const p = oneScript([blk("b1", "box", { name: "a" })]);
-    const out = await ask(new ScriptedBackend([say([], "There is one box, called a.")]), check(), { program: p, history: [] }, "what is there?");
+    const out = await ask(new ScriptedBackend([say([], "There is one box, called a.")]), check(), { domain: CAD_ASSISTANT, program: p, history: [] }, "what is there?");
     expect(out).toMatchObject({ ok: true, program: p, changeLog: [], reply: "There is one box, called a." });
   });
 
@@ -82,7 +82,7 @@ describe("when the model gets it wrong, it is told why and tries again", () => {
 
   test("an op that cannot be applied: the error names what is wrong", async () => {
     const backend = new ScriptedBackend([say([{ op: "delete", block: "zz" }]), say(makePlate.ops)]);
-    const out = await ask(backend, check(), { program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "remove it");
+    const out = await ask(backend, check(), { domain: CAD_ASSISTANT, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "remove it");
     expect(out.ok).toBe(true);
     expect(out.attempts).toBe(2);
     expect(backend.calls[1].messages.at(-1)!.content).toContain('no block "zz" (the blocks are b1)');
@@ -111,7 +111,7 @@ describe("when the model gets it wrong, it is told why and tries again", () => {
   test("if it still cannot be applied, nothing changes and the person is told", async () => {
     const p = oneScript([blk("b1", "box", { name: "a" })]);
     const backend = new ScriptedBackend([say([{ op: "delete", block: "zz" }]), say([{ op: "delete", block: "yy" }])]);
-    const out = await ask(backend, check(), { program: p, history: [{ user: "hi", assistant: say([]) }] }, "remove it");
+    const out = await ask(backend, check(), { domain: CAD_ASSISTANT, program: p, history: [{ user: "hi", assistant: say([]) }] }, "remove it");
     expect(out.ok).toBe(false);
     expect(out.attempts).toBe(2);
     expect(out.program).toBe(p);
@@ -206,7 +206,7 @@ describe("the conversation", () => {
   test("the next request carries the last exchanges, so it can say 'it'", async () => {
     const first = await ask(new ScriptedBackend([say(makePlate.ops, makePlate.reply)]), check(), fresh(), "a plate");
     const backend = new ScriptedBackend([say([])]);
-    await ask(backend, check(), { program: first.program, history: first.history }, "make it thicker");
+    await ask(backend, check(), { domain: CAD_ASSISTANT, program: first.program, history: first.history }, "make it thicker");
     const sent = backend.calls[0].messages.map((m) => m.content);
     expect(sent).toContain("a plate");
     expect(sent.some((c) => c.includes(makePlate.reply))).toBe(true);
@@ -236,7 +236,7 @@ describe("stopping", () => {
 describe("editing what is there", () => {
   test("setting a value on a block the model was shown", async () => {
     const [, tweak] = WORKED_EXAMPLES;
-    const out = await ask(new ScriptedBackend([say(tweak.ops, tweak.reply)]), check(), { program: tweak.program, history: [] }, "make the holes radius 4");
+    const out = await ask(new ScriptedBackend([say(tweak.ops, tweak.reply)]), check(), { domain: CAD_ASSISTANT, program: tweak.program, history: [] }, "make the holes radius 4");
     expect(out.ok).toBe(true);
     expect(findBlock(out.program, "b4")!.block.args.r).toBe("4");
     expect(out.changeLog).toHaveLength(4);
@@ -246,7 +246,7 @@ describe("editing what is there", () => {
 describe("showing how it works", () => {
   test("the result carries what the model was given, with the size of its window", async () => {
     const backend = new ScriptedBackend([say([])]);
-    const out = await ask(backend, check(), { program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller");
+    const out = await ask(backend, check(), { domain: CAD_ASSISTANT, program: oneScript([blk("b1", "box", { name: "a" })]), history: [] }, "make it taller");
     expect(out.prompt.messages).toEqual(backend.calls[0].messages);
     expect(out.prompt.window).toBe(4096);
     expect(out.prompt.tokens).toBeGreaterThan(1000);

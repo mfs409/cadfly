@@ -1,4 +1,4 @@
-import { trashRect } from "../../src/cadfly/ui/editor/geometry";
+import { trashRect } from "blockspression/src/ui/editor/geometry";
 import { TEST_FRAME } from "./frame";
 
 /**

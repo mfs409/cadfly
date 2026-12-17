@@ -1,4 +1,5 @@
-import type { Program } from "../language/types";
+import { CAD_ASSISTANT, stlNotes } from "../cad/assistant";
+import type { Program } from "blockspression/src/language/types";
 import type { Checker } from "../assistant/assistant";
 import { RunPurpose, RunStopped, type BuildingEngine, stoppedProblem } from "../engine";
 import { type LocalModel, WebLlm } from "../llm";
@@ -58,9 +59,9 @@ export class AssistantPanel {
      * build is a `check` run, which edits to the program on screen do not end.
      * A problem that stopped the engine is a problem with the change.
      */
-    const checker: Checker = async (p, f) => {
+    const checker: Checker = async (p) => {
       await runner.requestFonts(p);
-      return engine.run(p, f, RunPurpose.Check).catch((e) => {
+      return engine.run(p, project.files(), RunPurpose.Check).catch((e) => {
         if (!(e instanceof RunStopped)) throw e;
         return { problem: stoppedProblem(e.why, e.detail) };
       });
@@ -73,9 +74,10 @@ export class AssistantPanel {
         get model() {
           return panel.localModel;
         },
+        domain: CAD_ASSISTANT,
         program: () => project.program(),
         problem: () => runner.problem(),
-        files: () => project.files(),
+        notes: () => stlNotes(project.files()),
         uiMode: () => settings.currentMode(),
         checker: () => (engine.ready() ? checker : undefined),
         apply: (next) => project.applyAsStep(next),

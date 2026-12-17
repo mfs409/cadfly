@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Placement, boundsOf, fontPixels, linePixels, placement, splitColor } from "../src/cadfly/ui/piecemath";
+import { Placement, boundsOf, fontPixels, linePixels, placement, splitColor } from "blockspression/src/ui/piecemath";
 
 describe("how a thing sits with respect to a clip rectangle", () => {
   const room = boundsOf({ x: 10, y: 20, w: 100, h: 50 });

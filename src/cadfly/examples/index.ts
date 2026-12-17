@@ -53,6 +53,8 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
           "airplane",
           "align",
           "place-against",
+          "spines-on-a-curve",
+          "label-on-a-dome",
         ],
       },
       {
@@ -147,6 +149,7 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
         title: "Moving joints",
         ids: [
           "swivel",
+          "snap-swivel",
           "ball-joint",
           "ball-and-socket",
           "ball-stud-mount",
@@ -238,6 +241,7 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
         title: "Mechanisms",
         ids: [
           "ratchet-and-pawl",
+          "trigger-and-sear",
           "cam-and-follower",
           "bolt-and-nut",
           "ball-bearing",

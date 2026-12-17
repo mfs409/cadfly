@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ExprError, RESERVED, ValueKind, type Vars, evaluateExpr } from "../src/cadfly/geometry/expr";
+import { ExprError, RESERVED, ValueKind, type Vars, evaluateExpr } from "blockspression/src/language/expr";
 
 /** The expression language behind every number field. */
 

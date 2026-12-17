@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { sharedKernel } from "./helpers/kernel";
-import { runProgram } from "../src/cadfly/language/run";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { runProgram } from "../src/cadfly/cad/run";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { readoutLine, readoutText } from "../src/cadfly/ui/view/show";
 import { snapshotOf } from "../src/cadfly/snapshot";
 import { MAX_STEPS, OVERLAP_VOLUME, overlapVolume, sweepOverlap, sweepOverlapOfMeshes, swingAngles, turnAbout, TurnAxis, turnAxisNamed } from "../src/cadfly/geometry/clearance";
 import { centerOf, describeSweep, readSweep, solidsShowing, testedAgainst, whyNoJointTest } from "../src/cadfly/ui/view/jointTest";
+import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The overlap check: when a run is asked to check, the later one of two
@@ -18,7 +20,7 @@ import { centerOf, describeSweep, readSweep, solidsShowing, testedAgainst, whyNo
 const k = await sharedKernel();
 
 /** Run block text as a program, checking for overlaps unless told not to. */
-const run = (text: string, check = true) => runProgram(k, applyOps([], [{ op: "append", blocks: text }]).program, {}, false, check);
+const run = (text: string, check = true) => runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program, {}, false, check);
 
 /** What the clearance check marked, as "name overlaps other". */
 const clashes = (text: string, check = true) => run(text, check).shapes.filter((s) => s.clash !== undefined).map((s) => `${s.name} overlaps ${s.clash}`);

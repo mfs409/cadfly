@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { PopupHost } from "../src/cadfly/ui/editor/anchor";
-import { DropDown, type DropDownRequest, keepInView, listWidth, moveHighlight, planList, rowAt, typeAheadIndex } from "../src/cadfly/ui/editor/dropdown";
-import type { EditorContext } from "../src/cadfly/ui/editor/types";
+import type { PopupHost } from "blockspression/src/ui/editor/anchor";
+import { DropDown, type DropDownRequest, keepInView, listWidth, moveHighlight, planList, rowAt, typeAheadIndex } from "blockspression/src/ui/editor/dropdown";
+import type { EditorContext } from "blockspression/src/ui/editor/types";
 
 describe("the list that is chosen from", () => {
   /*

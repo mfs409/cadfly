@@ -180,7 +180,7 @@ async function toggleFullscreen() {
 <template>
   <div class="shell" :data-pane="pane">
     <header class="bar" role="toolbar" aria-label="Blocks, files and help">
-      <button class="btn add" :aria-pressed="paletteOpen" title="Ctrl+B" aria-keyshortcuts="Control+B Meta+B" @click="paletteOpen = !paletteOpen; pane = Pane.Blocks">+ Add block</button>
+      <button class="btn add" data-walk="add-block" :aria-pressed="paletteOpen" title="Ctrl+B" aria-keyshortcuts="Control+B Meta+B" @click="paletteOpen = !paletteOpen; pane = Pane.Blocks">+ Add block</button>
       <button class="btn" aria-label="Undo" :disabled="!snap?.canUndo" @click="app?.undo()">↶</button>
       <button class="btn" aria-label="Redo" :disabled="!snap?.canRedo" @click="app?.redo()">↷</button>
       <span class="grow"></span>
@@ -203,14 +203,14 @@ async function toggleFullscreen() {
       <section class="view" aria-label="3D view">
         <div ref="viewHost" class="view-host"></div>
         <button class="view-button test" title="Look for overlaps, or test how a joint moves (the program is not changed)" @click="app?.toggleTest()">Test</button>
-        <button class="view-button fit" title="Frame the whole model in the view" @click="app?.fit()">Fit</button>
+        <button class="view-button fit" data-walk="fit" title="Frame the whole model in the view" @click="app?.fit()">Fit</button>
         <TestPanel v-if="snap?.test.open" :snap="snap" />
       </section>
     </main>
     <Toast v-if="snap" :snap="snap" />
     <UpdateBanner v-if="pendingUpdate" :notice="pendingUpdate" />
     <footer class="bar">
-      <button class="btn mode" aria-haspopup="dialog" @click="page = Page.Mode">Mode: {{ snap?.mode }} ▾</button>
+      <button class="btn mode" data-walk="mode" aria-haspopup="dialog" @click="page = Page.Mode">Mode: {{ snap?.mode }} ▾</button>
       <span class="grow">
         <button v-if="statusWord" class="status" title="Show all of this in a message" @click="app?.say(statusLine)">{{ statusWord }}</button>
         <button v-if="snap?.problem" class="btn problem" @click="pane = Pane.Blocks; app?.showProblem()">A block has a problem</button>

@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { History, type ProjectState, copyForHistory, sameFileNames, replacingFileData } from "../src/cadfly/history";
-import { BlockFlag, carryViewState, insertBlocks, removeScript, setFlag, setScriptFold, takeBlock } from "../src/cadfly/language/edit";
-import { findBlock } from "../src/cadfly/language/program";
-import type { Program } from "../src/cadfly/language/types";
-import { blk, box } from "./helpers/blocks";
+import { BlockFlag, carryViewState, insertBlocks, removeScript, setFlag, setScriptFold, takeBlock } from "blockspression/src/language/edit";
+import { findBlock } from "blockspression/src/language/program";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
+import type { Program } from "blockspression/src/language/types";
+import { blk, box } from "./helpers/slotBlocks";
 
 /**
  * Undo and redo of whole projects, including their STL files, and what undo and
@@ -163,7 +164,7 @@ describe("undo and redo leave what is folded and opened as it is", () => {
 
   test("a fold made after a step is still there when that step is undone, and redone", () => {
     const s = session(start());
-    s.change(insertBlocks(s.program, { scriptId: "s1", index: 2 }, [box("b5")]));
+    s.change(insertBlocks(CAD_BLOCKS, s.program, { scriptId: "s1", index: 2 }, [box("b5")]));
     s.view(setScriptFold(s.program, "s2", true));
     s.view(setFlag(s.program, "b1", BlockFlag.Collapsed, true));
     s.undo();
@@ -178,7 +179,7 @@ describe("undo and redo leave what is folded and opened as it is", () => {
 
   test("a fold that was undone with the fold turned off stays off", () => {
     const s = session(setScriptFold(start(), "s2", true));
-    s.change(insertBlocks(s.program, { scriptId: "s1", index: 2 }, [box("b5")]));
+    s.change(insertBlocks(CAD_BLOCKS, s.program, { scriptId: "s1", index: 2 }, [box("b5")]));
     s.view(setScriptFold(s.program, "s2", false));
     s.undo();
     expect(s.program[1].collapsed).toBeUndefined();

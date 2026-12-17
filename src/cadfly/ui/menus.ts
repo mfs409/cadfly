@@ -1,9 +1,10 @@
 import { exampleSection, exampleTab } from "../examples";
 import type { Example } from "../examples/types";
-import { addProgram } from "../language/edit";
-import type { StlFiles } from "../language/files";
-import type { Program } from "../language/types";
-import { type ModeSpec, type UiMode, allowsScripts, hiddenKindsUsed } from "../language/modes";
+import { CAD_BLOCKS } from "../cad/definitions";
+import { addProgram } from "../cad/programOps";
+import type { StlFiles } from "../cad/files";
+import type { Program } from "blockspression/src/language/types";
+import { type ModeSpec, type UiMode, allowsScripts, hiddenEntriesUsed } from "blockspression/src/language/modes";
 
 /**
  * The cards for choosing a mode or an example, and the rule for adding an
@@ -53,7 +54,7 @@ export interface ExampleCard {
  * @param mode The mode in force.
  */
 export function exampleCards(examples: readonly Example[], mode: ModeSpec | undefined): ExampleCard[] {
-  return examples.filter((e) => !hiddenKindsUsed(e.program, mode).length).map((e) => ({ id: e.id, name: e.name, description: e.description, tab: exampleTab(e.id), section: exampleSection(e.id) }));
+  return examples.filter((e) => !hiddenEntriesUsed(CAD_BLOCKS, e.program, mode).length).map((e) => ({ id: e.id, name: e.name, description: e.description, tab: exampleTab(e.id), section: exampleSection(e.id) }));
 }
 
 /** What adding an example came to: the new program and what to tell the person, or why it was refused */
