@@ -158,7 +158,7 @@ function onBlockKey(e: KeyboardEvent) {
     <div class="tabs" role="tablist" aria-label="Kinds of block">
       <button v-for="(t, i) in palette.tabs" :key="t.id" class="tab" role="tab" :aria-selected="t.id === palette.category" :style="{ '--tab': t.color }" :tabindex="t.id === palette.category ? 0 : -1" @click="category = t.id" @keydown="onKey($event, i)">{{ t.label }}</button>
     </div>
-    <button v-for="b in palette.blocks" :key="b.id" class="block" :style="{ background: b.color }" @pointerdown="press($event, b.id)" @pointermove="move" @pointerup="release" @pointercancel="release" @contextmenu.prevent @click="$event.detail === 0 && app.tapPalette(b.id)" @keydown="onBlockKey" @keydown.enter.prevent="app.tapPalette(b.id)" @keydown.space.prevent="app.tapPalette(b.id)">{{ b.word }}<small v-if="b.goesIn"> (in {{ b.goesIn }})</small></button>
+    <button v-for="b in palette.blocks" :key="b.id" class="block" :data-walk="`palette:${b.id}`" :style="{ background: b.color }" @pointerdown="press($event, b.id)" @pointermove="move" @pointerup="release" @pointercancel="release" @contextmenu.prevent @click="$event.detail === 0 && app.tapPalette(b.id)" @keydown="onBlockKey" @keydown.enter.prevent="app.tapPalette(b.id)" @keydown.space.prevent="app.tapPalette(b.id)">{{ b.word }}<small v-if="b.goesIn"> (in {{ b.goesIn }})</small></button>
     <button v-if="palette.scripts" class="block new" @keydown="onBlockKey" @click="app.addScript()">+ new script</button>
     <p class="hint">Drag a block into the program, or use the arrow keys to reach it and press Enter to add it at the end.</p>
   </nav>

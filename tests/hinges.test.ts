@@ -5,7 +5,8 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, TurnAxis } from "../src/cadfly/geometry/clearance";
 import type { Kernel, Solid, Vec3 } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
-import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "blockspression/src/language/types";
 
 /**

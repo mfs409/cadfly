@@ -2,10 +2,11 @@ import { describeSource, loadTarget, projectNameOf, withoutLoadParam } from "../
 import { LoadError, fetchProjectText } from "../fetchProject";
 import { keepOnlyMeshesNamed } from "../geometry/stl";
 import { History, type ProjectState, copyForHistory, replacingFileData, sameFileNames } from "../history";
-import { BLOCKS } from "../cad/blocks";
+import { CAD_BLOCKS } from "../cad/definitions";
 import { carryViewState } from "blockspression/src/language/edit";
-import { type StlFiles, validateStlFiles } from "../cad/files";
-import { parseProject, serializeProject } from "blockspression/src/language/format";
+import { readProject } from "../cad/oldFiles";
+import type { StlFiles } from "../cad/files";
+import { serializeProject } from "blockspression/src/language/format";
 import { createEmptyProgram, isBlank } from "blockspression/src/language/program";
 import type { Program } from "blockspression/src/language/types";
 import { unsavedChanges, contentText } from "../unsaved";
@@ -191,7 +192,7 @@ export class Project {
 
   /** Take the project as it is now to be the saved one. */
   markSaved() {
-    this.savedProgramText = contentText(BLOCKS, this.blocks);
+    this.savedProgramText = contentText(CAD_BLOCKS, this.blocks);
     this.savedFiles = this.stlFiles;
   }
 
@@ -212,7 +213,7 @@ export class Project {
     const savedProgram = readStored(STORAGE_KEY);
     if (savedProgram) {
       try {
-        this.blocks = parseProject(BLOCKS, savedProgram, validateStlFiles).program;
+        this.blocks = readProject(savedProgram).program;
       } catch {
         // it cannot be read: start empty, but keep it, since the next change would write over it
         const kept = writeStored(UNREADABLE_KEY, savedProgram);
@@ -311,7 +312,7 @@ export class Project {
 
   /** True if there is something here that was not saved since it last changed */
   private unsaved(): boolean {
-    return unsavedChanges(BLOCKS, this.blocks, this.stlFiles, this.savedProgramText, this.savedFiles);
+    return unsavedChanges(CAD_BLOCKS, this.blocks, this.stlFiles, this.savedProgramText, this.savedFiles);
   }
 
   /**
@@ -341,9 +342,9 @@ export class Project {
       const label = describeSource(target.url);
       this.host.notify(`Opening ${label}…`);
       const text = await fetchProjectText(target.url, { pageOrigin: location.origin });
-      let loaded: ReturnType<typeof parseProject>;
+      let loaded: ReturnType<typeof readProject>;
       try {
-        loaded = parseProject(BLOCKS, text, validateStlFiles);
+        loaded = readProject(text);
       } catch (e) {
         throw new LoadError(`${label}: ${(e as Error).message}`);
       }

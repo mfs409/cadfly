@@ -1,4 +1,4 @@
-import type { BlockSet } from "blockspression/src/language/commands";
+import type { TextVocabulary } from "./vocabulary";
 
 /**
  * Blocks as plain indented text: the way the model writes new blocks.
@@ -44,11 +44,11 @@ const POSITIONAL_VALUE = new RegExp(`^[^=]*?(?=\\s+${NAME}=|$)`);
  * The words that a kind of block takes as a bare flag: its flag fields, and
  * `hidden` (the eye) and `disabled` (the power switch) where the block has them.
  *
- * @param blockSet The block kinds.
+ * @param kinds The block kinds.
  * @param kind The kind of block.
  */
-function flagsOf(blockSet: BlockSet, kind: string): Set<string> {
-  const def = blockSet.command(kind);
+function flagsOf(kinds: TextVocabulary, kind: string): Set<string> {
+  const def = kinds.command(kind);
   const flags = new Set<string>();
   if (!def) return flags;
   for (const p of def.params) if (p.type.kind === "flag") flags.add(p.id);
@@ -61,11 +61,11 @@ function flagsOf(blockSet: BlockSet, kind: string): Set<string> {
  * Read one line: `box name=plate w=40`, and optionally an id in front, as the
  * program view shows them (`b3 box ...`)
  *
- * @param blockSet The block kinds.
+ * @param kinds The block kinds.
  * @param text The line.
  * @param line Its number, for a message.
  */
-function parseLine(blockSet: BlockSet, text: string, line: number): NewBlock {
+function parseLine(kinds: TextVocabulary, text: string, line: number): NewBlock {
   /** Stop reading the line, with a message that names it. */
   const fail = (why: string): never => {
     throw new BlockTextError(`line ${line} (${text.trim().slice(0, 40)}): ${why}`);
@@ -78,19 +78,19 @@ function parseLine(blockSet: BlockSet, text: string, line: number): NewBlock {
   // the program view puts an id in front (b3 circle ...); a block that is being added has none, but it is harmless to say one
   if (/^b\d+$/.test(kind)) {
     const next = WORD.exec(rest);
-    if (next && blockSet.command(next[0])) {
+    if (next && kinds.command(next[0])) {
       kind = next[0];
       rest = rest.slice(kind.length).trimStart();
     }
   }
-  const flags = flagsOf(blockSet, kind);
+  const flags = flagsOf(kinds, kind);
   const args: Record<string, string | boolean> = {};
   let hidden = false; // the eye: a flag of every block that makes a shape
   let disabled = false; // the power switch: a flag of every block that changes what is inside it
   let last: string | undefined; // the field whose value is being read: a value may run on over spaces (x=i * 12)
 
   // a field that may be written without its name (face 1 2 3 4): whatever comes before the first name=value is its value
-  const positional = blockSet.command(kind)?.params.find((p) => p.positional);
+  const positional = kinds.command(kind)?.params.find((p) => p.positional);
   if (positional && rest.length && !FIELD_START.test(rest)) {
     const value = POSITIONAL_VALUE.exec(rest)![0];
     args[positional.id] = value.trim().replace(/^"(.*)"$/, "$1");
@@ -131,8 +131,8 @@ function parseLine(blockSet: BlockSet, text: string, line: number): NewBlock {
       const before = last === undefined ? undefined : String(args[last]);
       const goesOn = before !== undefined && (/^[-+*/%(),]/.test(m) || /[-+*/%(,]$/.test(before));
       if (!goesOn) {
-        const fields = (blockSet.command(kind)?.params ?? []).map((p) => p.id);
-        const known = blockSet.command(kind) ? `a ${kind} block has the fields ${fields.join(", ")}` : `there is no block called "${kind}"`;
+        const fields = (kinds.command(kind)?.params ?? []).map((p) => p.id);
+        const known = kinds.command(kind) ? `a ${kind} block has the fields ${fields.join(", ")}` : `there is no block called "${kind}"`;
         return fail(`I do not understand "${m}": ${known}. Write fields as name=value, and put a value with spaces in quotes`);
       }
       args[last!] = `${before} ${m}`;
@@ -146,10 +146,10 @@ function parseLine(blockSet: BlockSet, text: string, line: number): NewBlock {
 /**
  * Read block text into blocks, with the ones inside others in `inner`
  *
- * @param blockSet The block kinds.
+ * @param kinds The block kinds.
  * @param text The block text.
  */
-export function parseBlocks(blockSet: BlockSet, text: string): NewBlock[] {
+export function parseBlocks(kinds: TextVocabulary, text: string): NewBlock[] {
   const top: NewBlock[] = [];
   const open: { indent: number; block: NewBlock }[] = [];
   text
@@ -159,7 +159,7 @@ export function parseBlocks(blockSet: BlockSet, text: string): NewBlock[] {
     .forEach((raw, i) => {
       if (!raw.trim() || raw.trim().startsWith("#")) return;
       const indent = raw.length - raw.trimStart().length;
-      const block = parseLine(blockSet, raw, i + 1);
+      const block = parseLine(kinds, raw, i + 1);
       while (open.length && open[open.length - 1].indent >= indent) open.pop();
       const parent = open[open.length - 1]?.block;
       if (parent) (parent.inner ??= []).push(block);

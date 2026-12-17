@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { sharedKernel } from "./helpers/kernel";
-import { inlineUse } from "blockspression/src/language/edit";
+import { inlineUse } from "../src/cadfly/cad/programOps";
 import { EXAMPLES } from "../src/cadfly/examples";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
@@ -8,7 +9,6 @@ import { validateProgram } from "blockspression/src/language/format";
 import { allBlocks, blocksWithin, findBlock } from "blockspression/src/language/program";
 import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "blockspression/src/language/types";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
  * The Make button on a `use`: the blocks of the script take the use's place,
@@ -43,9 +43,9 @@ function made(p: Program) {
 
 /** Make the use, which must be possible, and check that the result is a program that still opens */
 function make(p: Program, id: string) {
-  const out = inlineUse(BLOCKS, p, id);
+  const out = inlineUse(p, id);
   if ("refused" in out) throw new Error(out.refused);
-  expect(validateProgram(BLOCKS, out.program)).toBeUndefined();
+  expect(validateProgram(CAD_BLOCKS, out.program)).toBeUndefined();
   const ids = allBlocks(out.program).map((b) => b.id);
   expect(new Set(ids).size).toBe(ids.length);
   return out;
@@ -125,10 +125,10 @@ describe("putting a script in place of its use", () => {
     const p = program([{ name: BUILD, text: `transform x=20\n  use name=plate values="10, 6"\nrepeat times=2 counter=j\n  transform y="20 * j + 20"\n    use name=plate values="j + 4, 4"` }, plate]);
     const first = make(p, useOf(p, "plate"));
     const holder = findBlock(first.program, allBlocks(first.program).find((b) => b.kind === "transform")!.id)!;
-    expect(holder.block.inner!.map((b) => b.kind)).toEqual(["set", "set", "box"]);
+    expect(holder.block.slots!.inside.map((b) => b.kind)).toEqual(["set", "set", "box"]);
     expect(made(first.program).each).toEqual(made(p).each);
     // the second use is inside two blocks, and is made in its own right
-    const second = inlineUse(BLOCKS, first.program, useOf(first.program, "plate"));
+    const second = inlineUse(first.program, useOf(first.program, "plate"));
     expect("refused" in second).toBe(false);
     if ("program" in second) expect(made(second.program)).toEqual(made(p));
   });
@@ -148,7 +148,7 @@ describe("putting a script in place of its use", () => {
     sameAfter(p, useOf(p, "tower"));
     // made again inside the script itself, where its own names are all in the surroundings
     const inside = program([{ name: BUILD, text: `use name=tower values="0"` }, tower]);
-    const out = inlineUse(BLOCKS, inside, allBlocks(inside).filter((b) => b.kind === "use" && b.args.name === "tower")[1].id);
+    const out = inlineUse(inside, allBlocks(inside).filter((b) => b.kind === "use" && b.args.name === "tower")[1].id);
     expect("program" in out).toBe(true);
     if ("program" in out) {
       expect(out.renamed).toEqual({ n: "n2" });
@@ -187,7 +187,7 @@ describe("where it is not done", () => {
   test("no such block, a block that is not a use, no such script, or the wrong number of values", () => {
     const p = program([{ name: BUILD, text: `box name=b\nuse name=nothing values="1"\nuse name=plate values="1"` }, plate]);
     const refused = (id: string) => {
-      const out = inlineUse(BLOCKS, p, id);
+      const out = inlineUse(p, id);
       expect("refused" in out).toBe(true);
       return out;
     };
@@ -197,18 +197,18 @@ describe("where it is not done", () => {
     refused(useOf(p, "plate"));
     // build is not a script that can be used
     const self = program([{ name: BUILD, text: `use name=build` }]);
-    expect("refused" in inlineUse(BLOCKS, self, useOf(self, "build"))).toBe(true);
+    expect("refused" in inlineUse(self, useOf(self, "build"))).toBe(true);
   });
 
   test("a script with nothing in it and no inputs", () => {
     const p = program([{ name: BUILD, text: `use name=empty` }, { name: "empty", text: `` }]);
-    expect("refused" in inlineUse(BLOCKS, p, useOf(p, "empty"))).toBe(true);
+    expect("refused" in inlineUse(p, useOf(p, "empty"))).toBe(true);
   });
 
   test("a script that reads a global that the script around the use has its own value for", () => {
     const reads = { name: "reads", text: `box name=r w=size d=size h=size` };
     const p = program([{ text: `set name=size value=10` }, { name: BUILD, text: `set name=size value=3\nuse name=reads` }, reads]);
-    const out = inlineUse(BLOCKS, p, useOf(p, "reads"));
+    const out = inlineUse(p, useOf(p, "reads"));
     expect("refused" in out && out.refused).toMatch(/size/);
     // the same use, where the script around it leaves the global alone
     const fine = program([{ text: `set name=size value=10` }, { name: BUILD, text: `use name=reads` }, reads]);
@@ -218,7 +218,7 @@ describe("where it is not done", () => {
   test("a script that gives a value to a name that is also a global", () => {
     const sets = { name: "sets", text: `set name=size value=3\nbox name=r w=size d=size h=size` };
     const p = program([{ text: `set name=size value=10` }, { name: BUILD, text: `use name=sets\nbox name=after w=size d=size h=size z=20` }, sets]);
-    const out = inlineUse(BLOCKS, p, useOf(p, "sets"));
+    const out = inlineUse(p, useOf(p, "sets"));
     expect("refused" in out && out.refused).toMatch(/size/);
   });
 
@@ -229,7 +229,7 @@ describe("where it is not done", () => {
     const fits = program([{ name: BUILD, text: `extrude name=e height=5\n  use name=outline values="6"` }, flat, solid]);
     sameAfter(fits, useOf(fits, "outline"));
     const wrong = program([{ name: BUILD, text: `extrude name=f height=5\n  use name=block` }, flat, solid]);
-    expect("refused" in inlineUse(BLOCKS, wrong, useOf(wrong, "block"))).toBe(true);
+    expect("refused" in inlineUse(wrong, useOf(wrong, "block"))).toBe(true);
   });
 });
 
@@ -248,11 +248,11 @@ describe("what the examples build", () => {
     expect(uses.length).toBeGreaterThan(0);
     const before = made(p);
     for (const use of uses) {
-      const out = inlineUse(BLOCKS, p, use.id);
+      const out = inlineUse(p, use.id);
       if ("refused" in out) throw new Error(`${id}: ${out.refused}`);
       p = out.program;
     }
-    expect(validateProgram(BLOCKS, p)).toBeUndefined();
+    expect(validateProgram(CAD_BLOCKS, p)).toBeUndefined();
     // a use makes one shape of what its script makes, so what is merged is what is the same
     expect(made(p).all).toEqual(before.all);
   }, 120_000);

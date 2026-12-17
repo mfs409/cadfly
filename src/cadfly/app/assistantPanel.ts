@@ -1,4 +1,3 @@
-import { BLOCKS } from "../cad/blocks";
 import { CAD_ASSISTANT, stlNotes } from "../cad/assistant";
 import type { Program } from "blockspression/src/language/types";
 import type { Checker } from "../assistant/assistant";
@@ -75,7 +74,6 @@ export class AssistantPanel {
         get model() {
           return panel.localModel;
         },
-        blockSet: BLOCKS,
         domain: CAD_ASSISTANT,
         program: () => project.program(),
         problem: () => runner.problem(),

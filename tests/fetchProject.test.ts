@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { LOAD_TIMEOUT_MS, LoadError, MAX_PROJECT_TEXT_BYTES, fetchProjectText } from "../src/cadfly/fetchProject";
 import { parseProject, serializeProject } from "blockspression/src/language/format";
 import { createEmptyProgram } from "blockspression/src/language/program";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /**
  * Getting a project's text from a web address, against a fake `fetch`: the
@@ -67,9 +67,9 @@ describe("fetching a project", () => {
 
   test("a project that parses is what comes back, and one that does not is for the reader to refuse", async () => {
     const good = await fetchProjectText(URL_OK, { fetch: answering(new Response(serializeProject(createEmptyProgram()))).fetchFn });
-    expect(parseProject(BLOCKS, good).program).toEqual(createEmptyProgram());
+    expect(parseProject(CAD_BLOCKS, good).program).toEqual(createEmptyProgram());
     const garbage = await fetchProjectText(URL_OK, { fetch: answering(new Response("<html>not a project</html>")).fetchFn });
-    expect(() => parseProject(BLOCKS, garbage)).toThrow(/not a valid block program file/);
+    expect(() => parseProject(CAD_BLOCKS, garbage)).toThrow(/not a valid block program file/);
   });
 
   test("an answer that is an error says which, and where it came from", async () => {

@@ -1,25 +1,29 @@
+import { BUILD, type Program } from "blockspression/src/language/types";
 import { type NewBlock, parseBlocks } from "../assistant/blocktext";
-import { BLOCKS } from "../cad/blocks";
-import { BUILD, type Block, type Program } from "blockspression/src/language/types";
+import type { TextBlock } from "../assistant/vocabulary";
+import { CAD_TEXT } from "../cad/textLayout";
 import type { Example, ExampleSpec, ScriptText } from "./types";
 
 /**
  * Reading an example's block text into the program it stands for. The blocks
  * hold only the fields the text names (the rest take their defaults when the
  * program runs), and they are numbered in the order they are written, across
- * all the scripts: b1, b2, and so on, with the scripts s1, s2.
+ * all the scripts: b1, b2, and so on, with the scripts s1, s2. The blocks that
+ * block text writes for a slot (the vertices of a solid) take a number too, so
+ * that the ids stay what they were when they were blocks of their own, though
+ * the program keeps them as slots.
  */
 
 /**
- * Make blocks of what the block text says, numbering them as they come.
+ * Make blocks of block text of what the text says, numbering them as they come.
  *
  * @param requested What the text said, as the text reader read it.
  * @param nextId Gives the next block id each time it is called.
  */
-function blocksOf(requested: NewBlock[], nextId: () => string): Block[] {
+function blocksOf(requested: NewBlock[], nextId: () => string): TextBlock[] {
   return requested.map((want) => {
     const id = nextId();
-    const params = BLOCKS.command(want.kind)?.params ?? [];
+    const params = CAD_TEXT.kinds.command(want.kind)?.params ?? [];
     const args: Record<string, string | boolean> = {};
     for (const [key, value] of Object.entries(want.args ?? {})) {
       // a field that is a tick is true or false, whether the text wrote it bare or as `show=false`
@@ -49,7 +53,7 @@ export function programFromText(scripts: ScriptText[]): Program {
     id: `s${i + 1}`,
     ...(s.name !== undefined ? { name: s.name } : {}),
     ...(s.inputs !== undefined ? { inputs: s.inputs } : {}),
-    blocks: blocksOf(parseBlocks(BLOCKS, s.text), nextId),
+    blocks: blocksOf(parseBlocks(CAD_TEXT.kinds, s.text), nextId).map((b) => CAD_TEXT.layout.fromText(b)),
   }));
 }
 

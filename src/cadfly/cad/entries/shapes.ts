@@ -9,21 +9,23 @@ import type { Solid, Vec3 } from "../../geometry/kernel";
 import { PolyhedronError, hullFaces, parseCorners, polyhedronSolid } from "../../geometry/polyhedron";
 import { meshOfFile } from "../../geometry/stl";
 import { BlockArgs, Env, ProgramError } from "../env";
-import { type Block, Category, type Param } from "blockspression/src/language/types";
-import { expr, caption, text, flag, verticesOf } from "../helpers";
+import { Category, type Param } from "../commandTable";
+import type { Block } from "blockspression/src/language/types";
+import { expr, caption, text, flag, slotOf, verticesOf } from "../helpers";
 import type { CommandEntry } from "../meaning";
 
 /**
- * The faces in a solid's faces section: the vertex numbers of each face block,
- * in the order given (around the face, in either direction). Fails, against the
- * face block, for a face that has fewer than 3 vertices, names one that does
- * not exist, or lists one twice.
+ * The faces of a solid: the vertex numbers of each face block, in the order
+ * given (around the face, in either direction). Fails, against the face block,
+ * for a face that has fewer than 3 vertices, names one that does not exist, or
+ * lists one twice.
  *
+ * @param faceBlocks The face blocks of the solid's faces slot.
  * @param points The solid's vertices, which the face numbers refer to (from 1).
  */
-function facesOf(env: Env, holder: Block, points: Vec3[]): number[][] {
+function facesOf(env: Env, faceBlocks: Block[], points: Vec3[]): number[][] {
   const def = env.blockSet.command("face")!;
-  return (holder.inner ?? []).filter((k) => k.kind === "face").map((k) => {
+  return faceBlocks.map((k) => {
     const fa = new BlockArgs(env, k, def);
     let corners: number[];
     try {
@@ -172,29 +174,23 @@ export const shapesEntries: readonly CommandEntry[] = [
       set.blank("faces", nextId()),
     ],
     make: (env, a) => {
-      const inside = a.block.inner ?? [];
-      const vertices = inside.filter((k) => k.kind === "vertices");
-      const faces = inside.filter((k) => k.kind === "faces");
-      if (vertices.length !== 1) throw new ProgramError(a.block.id, "a solid needs one vertices section (and may have one faces section)");
-      if (faces.length > 1) throw new ProgramError(faces[1].id, "a solid can have only one faces section");
-      const points = verticesOf(env, a, 4, vertices[0]);
-      const faceBlocks = faces.length ? (faces[0].inner ?? []).filter((k) => k.kind === "face") : [];
+      const points = verticesOf(env, a, "vertices", 4);
+      const faceBlocks = slotOf(a.block, "faces").filter((k) => k.kind === "face");
       // no faces: the convex solid around the points. With faces: exactly those
       // faces.
-      const corners = faces.length ? facesOf(env, faces[0], points) : [];
+      const corners = facesOf(env, faceBlocks, points);
       // what to look at in the 3D view, drawn before the solid is built, so
       // that they are there even if it cannot be: a corner is a dot with its
-      // number, a face a translucent polygon (each is shown when its section
-      // has `show` on)
-      const shows = (section: Block) => new BlockArgs(env, section, env.blockSet.command(section.kind)!).flag("show");
-      if (shows(vertices[0])) points.forEach((at, i) => env.overlays.push({ kind: "point", at, label: String(i + 1) }));
-      if (faces.length && shows(faces[0])) corners.forEach((ring, i) => env.overlays.push({ kind: "face", blockId: faceBlocks[i].id, ring: ring.map((c) => points[c - 1]), label: `f${i + 1}` }));
+      // number, a face a translucent polygon (each is shown when the solid's
+      // `showVertices` or `showFaces` is on)
+      if (a.flag("showVertices")) points.forEach((at, i) => env.overlays.push({ kind: "point", at, label: String(i + 1) }));
+      if (a.flag("showFaces")) corners.forEach((ring, i) => env.overlays.push({ kind: "face", blockId: faceBlocks[i].id, ring: ring.map((c) => points[c - 1]), label: `f${i + 1}` }));
       try {
         if (corners.length) return polyhedronSolid(env.kernel, points, corners);
         const hull = env.kernel.hull(points);
-        // an empty faces section can be filled with what the hull is made of
-        // (its "hull" button), to edit from a valid shape
-        if (faces.length) env.hullFaces.set(faces[0].id, hullFaces(points, hull.mesh()));
+        // an empty faces slot can be filled with what the hull is made of
+        // (the solid's "hull" button), to edit from a valid shape
+        if (a.block.slots?.faces) env.hullFaces.set(a.block.id, hullFaces(points, hull.mesh()));
         return hull;
       } catch (e) {
         // a problem with a face is pointed at that face, not at the whole solid

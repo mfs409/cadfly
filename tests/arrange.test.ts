@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { Alignment, Side, align, alignmentNamed, placeAgainst, sideNamed } from "../src/cadfly/geometry/arrange";
 import { sharedKernel } from "./helpers/kernel";
-import { box, three } from "./helpers/blocks";
+import { box, three } from "./helpers/slotBlocks";
 
 /** Lining up solids along an axis and placing one against another. */
 

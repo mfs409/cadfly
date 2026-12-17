@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import * as fasteners from "../src/cadfly/examples/fasteners";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
@@ -6,7 +7,8 @@ import { OVERLAP_VOLUME, overlapVolume, sweepOverlap, TurnAxis } from "../src/ca
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "blockspression/src/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
@@ -146,7 +148,7 @@ describe("the fastener examples", () => {
       expect(spec.name.length).toBeGreaterThan(0);
       expect(spec.description.length).toBeGreaterThan(20);
       expect(spec.description.length).toBeLessThanOrEqual(140);
-      validateProgram(BLOCKS, readExample(spec).program);
+      validateProgram(CAD_BLOCKS, structuredClone(readExample(spec).program));
     }
   });
 

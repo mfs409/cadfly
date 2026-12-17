@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { createManifoldKernel } from "../src/cadfly/geometry/manifold";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
@@ -6,7 +7,8 @@ import { readExample } from "../src/cadfly/examples/read";
 import { cardboardCornerClip, cardboardTClip } from "../src/cadfly/examples/cardboard";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "blockspression/src/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
@@ -174,7 +176,7 @@ for (const { spec, script, name } of CLIPS) {
   describe(`${name}: the print layout`, () => {
     test("the example is complete", () => {
       const e = readExample(spec);
-      validateProgram(BLOCKS, e.program);
+      validateProgram(CAD_BLOCKS, e.program);
       expect(e.name).toBe(name);
       expect(e.description.length).toBeLessThanOrEqual(140);
     });

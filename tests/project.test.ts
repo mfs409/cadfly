@@ -3,8 +3,7 @@ import { type ProjectHost, Project } from "../src/cadfly/app/project";
 import { serializeProject } from "blockspression/src/language/format";
 import { createEmptyProgram } from "blockspression/src/language/program";
 import type { Program } from "blockspression/src/language/types";
-import { blk } from "./helpers/blocks";
-import { oneScript } from "./helpers/script-helpers";
+import { blk, oneScript } from "./helpers/slotBlocks";
 
 /**
  * The project as the page uses it: the blocks and files, the steps that undo

@@ -1,16 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { sharedKernel } from "./helpers/kernel";
 import { createBlock } from "blockspression/src/language/edit";
-import { oneScript } from "./helpers/script-helpers";
+import { oneScript } from "./helpers/slotBlocks";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /** Lofts and sweeps. */
 
 const k = await sharedKernel();
 
-const run = (text: string) => runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program);
+const run = (text: string) => runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program);
 const vol = (text: string) => run(text).combined!.volume();
 
 const bounds = (text: string) => {
@@ -49,14 +50,14 @@ describe("loft", () => {
     expect(b[1]).toBeCloseTo(-10, 3);
   });
   test("it says what is wrong", () => {
-    expect(run("loft\n  bottom\n    rectangle").problem?.message).toMatch(/one bottom block and one top/);
+    expect(run("loft\n  top\n    circle").problem?.message).toMatch(/inside the bottom/);
     expect(run("loft\n  bottom\n    rectangle\n  top").problem?.message).toMatch(/inside the top/);
     expect(run("loft\n  bottom\n    rectangle\n    circle u=30 v=0 r=2\n  top\n    circle").problem?.message).toMatch(/single outline/);
     expect(run("loft\n  bottom\n    rectangle hole\n  top\n    circle").problem?.message).toMatch(/not a hole/);
     expect(run("loft\n  bottom\n    rectangle w=20 h=20\n    circle r=3 hole\n  top\n    circle").problem?.message).toMatch(/single outline with no holes/);
   });
   test("a new loft block works as it is", () => {
-    const block = createBlock(BLOCKS, [], "loft");
+    const block = createBlock(CAD_BLOCKS, [], "loft");
     const r = runProgram(k, oneScript([block]));
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeGreaterThan(0);
@@ -85,7 +86,7 @@ describe("sweep", () => {
     expect(run("sweep\n  circle u=0 v=0 r=1\n  vertex x=0 y=0 z=0").problem?.message).toMatch(/at least 2/);
   });
   test("a new sweep block works as it is", () => {
-    const r = runProgram(k, oneScript([createBlock(BLOCKS, [], "sweep")]));
+    const r = runProgram(k, oneScript([createBlock(CAD_BLOCKS, [], "sweep")]));
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeGreaterThan(0);
   });

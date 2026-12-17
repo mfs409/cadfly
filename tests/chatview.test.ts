@@ -45,7 +45,6 @@ function make(model: LocalModel) {
   const page = { changed: () => void told.push("changed"), scrollToEnd: () => void told.push("scroll"), focusPrompt: () => void told.push("focus") };
   return new Chat(
     {
-      blockSet: BLOCKS,
       domain: CAD_ASSISTANT,
       model,
       program: () => program,

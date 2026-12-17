@@ -127,7 +127,7 @@ export class ProjectActions {
   replaceWithExample(id: string): boolean {
     const example = exampleById(id);
     if (!example || !this.host.project.okToReplace(`Open the ${example.name} example?`)) return false;
-    this.host.project.replace(structuredClone(example.program));
+    this.host.project.replace(example.program);
     this.host.notify(example.description);
     return true;
   }

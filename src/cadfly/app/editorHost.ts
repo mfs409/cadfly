@@ -1,5 +1,5 @@
-import { BLOCKS } from "../cad/blocks";
-import { fillFaces, inlineUse } from "blockspression/src/language/edit";
+import { CAD_BLOCKS } from "../cad/definitions";
+import { fillFaces, inlineUse } from "../cad/programOps";
 import type { RunSnapshot } from "../snapshot";
 import type { EditorHost } from "blockspression/src/ui/editor";
 import type { ModeSpec } from "blockspression/src/language/modes";
@@ -28,8 +28,8 @@ export interface ProjectEditorBridgeHost {
   /** Say something to the person. */
   notify(message: string, isProblem?: boolean, undo?: boolean): void;
   /**
-   * Choose a file for an import block's field in a menu of the page's own, if
-   * it has one
+   * Choose an asset for an asset field in a menu of the page's own, if it has
+   * one
    */
   pickFile?(current: string, pick: (name: string) => void): void;
 }
@@ -46,13 +46,13 @@ export interface ProjectEditorBridgeHost {
  */
 export class ProjectEditorBridge implements EditorHost {
   /**
-   * Ask the page for a file, when it has a menu of its own: the editor opens
+   * Ask the page for an asset, when it has a menu of its own: the editor opens
    * its own menu when this is missing.
    */
-  readonly pickFile?: (current: string, pick: (name: string) => void) => void;
+  readonly pickAsset?: (assetKind: string, current: string, pick: (name: string) => void) => void;
 
   /** The block kinds of CADFly. */
-  readonly blockSet = BLOCKS;
+  readonly blockSet = CAD_BLOCKS;
 
   /**
    * Make the bridge.
@@ -60,7 +60,8 @@ export class ProjectEditorBridge implements EditorHost {
    * @param host What it needs from the page.
    */
   constructor(private readonly host: ProjectEditorBridgeHost) {
-    this.pickFile = host.pickFile;
+    const pickFile = host.pickFile;
+    if (pickFile) this.pickAsset = (_assetKind, current, pick) => pickFile(current, pick);
   }
 
   /** The blocks as they are now */
@@ -86,9 +87,9 @@ export class ProjectEditorBridge implements EditorHost {
     this.host.notify(message, isProblem, undo);
   }
 
-  /** The names of the STL files the project has */
-  files(): string[] {
-    return Object.keys(this.host.project.files());
+  /** The names of the project's assets of one kind: its STL files */
+  assets(assetKind: string): string[] {
+    return assetKind === "stl" ? Object.keys(this.host.project.files()) : [];
   }
 
   /** How much of each block to offer and show */
@@ -106,7 +107,7 @@ export class ProjectEditorBridge implements EditorHost {
 
   /**
    * A block's own button was pressed: the Make button on a use, or the hull
-   * button on the faces of a solid.
+   * button on the faces of a solid (the solid is the block that has it).
    *
    * @param blockId The block whose button it was.
    * @param id Which button it was.
@@ -115,7 +116,7 @@ export class ProjectEditorBridge implements EditorHost {
     const { project, runner, notify } = this.host;
     if (id === "make") {
       // the script's blocks take the use's place: one step to undo
-      const made = inlineUse(this.blockSet, project.program(), blockId);
+      const made = inlineUse(project.program(), blockId);
       if ("refused" in made) {
         notify(`This use was not replaced: ${made.refused}.`, true);
         return;
@@ -140,7 +141,7 @@ export class ProjectEditorBridge implements EditorHost {
       return;
     }
     project.record();
-    project.setProgram(fillFaces(this.blockSet, project.program(), blockId, faces));
+    project.setProgram(fillFaces(project.program(), blockId, faces));
     notify(`Filled in the ${faces.length} faces of the hull, each listed counterclockwise as seen from outside. Turn on show labels on the faces to see them in the view: the outside is the solid side.`);
   }
 }

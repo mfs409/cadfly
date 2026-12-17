@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { BUILD } from "blockspression/src/language/types";
+import { allBlocks } from "blockspression/src/language/program";
 import { programFromText, readExample } from "../src/cadfly/examples/read";
 import { EXAMPLES } from "../src/cadfly/examples";
 
@@ -11,13 +12,18 @@ import { EXAMPLES } from "../src/cadfly/examples";
 describe("the blocks", () => {
   test("are numbered in the order they are written, an outer block before the ones inside it", () => {
     const [script] = programFromText([{ name: BUILD, text: "union name=u\n  box w=1\n  transform z=2\n    sphere r=3\ncylinder r=1" }]);
-    const ids: string[] = [];
-    const walk = (blocks: typeof script.blocks) => blocks.forEach((b) => (ids.push(`${b.id}:${b.kind}`), walk(b.inner ?? [])));
-    walk(script.blocks);
+    const ids = allBlocks([script]).map((b) => `${b.id}:${b.kind}`);
     expect(ids).toEqual(["b1:union", "b2:box", "b3:transform", "b4:sphere", "b5:cylinder"]);
   });
 
-  test("hold only the fields the text names, and no inner list when there is nothing inside", () => {
+  test("that block text writes for a slot take a number too, so the ids stay what they were", () => {
+    const [script] = programFromText([{ name: BUILD, text: "solid\n  vertices\n    vertex\n  faces\nbox" }]);
+    // the solid is b1, its vertices section b2, the vertex b3, its faces section b4, and the box b5: the sections are slots now, with no block of their own
+    expect(script.blocks.map((b) => b.id)).toEqual(["b1", "b5"]);
+    expect(script.blocks[0].slots!.vertices.map((b) => b.id)).toEqual(["b3"]);
+  });
+
+  test("hold only the fields the text names, and no slots when the kind has none", () => {
     const [script] = programFromText([{ text: "box name=plate w=40" }]);
     expect(script.blocks).toEqual([{ id: "b1", kind: "box", args: { name: "plate", w: "40" } }]);
   });
@@ -30,13 +36,13 @@ describe("the blocks", () => {
   test("keep hidden and disabled", () => {
     const [script] = programFromText([{ text: "transform z=1 disabled\n  box hidden" }]);
     expect(script.blocks[0]).toMatchObject({ disabled: true });
-    expect(script.blocks[0].inner?.[0]).toMatchObject({ hidden: true });
+    expect(script.blocks[0].slots!.inside[0]).toMatchObject({ hidden: true });
   });
 
   test("leave out the notes that start with a hash, wherever they are", () => {
     const [script] = programFromText([{ text: "# a note\nunion\n  # another\n  box w=1" }]);
     expect(script.blocks).toHaveLength(1);
-    expect(script.blocks[0].inner).toHaveLength(1);
+    expect(script.blocks[0].slots!.inside).toHaveLength(1);
   });
 });
 
@@ -72,7 +78,7 @@ describe("an example", () => {
   test("every example the app offers has a build script and block ids that are not repeated", () => {
     for (const e of EXAMPLES) {
       expect(e.program.some((s) => s.name === BUILD), e.id).toBe(true);
-      const ids = e.program.flatMap((s) => s.blocks.flatMap(function all(b): string[] { return [b.id, ...(b.inner ?? []).flatMap(all)]; }));
+      const ids = allBlocks(e.program).map((b) => b.id);
       expect(new Set(ids).size, e.id).toBe(ids.length);
     }
   });

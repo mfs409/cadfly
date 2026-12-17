@@ -59,7 +59,6 @@ let previews: (Program | undefined)[];
 function setup(replies: (string | (() => string))[], opts: { ready?: boolean } = {}) {
   const backend = new ScriptedBackend(replies);
   const host: ChatHost = {
-    blockSet: BLOCKS,
     domain: CAD_ASSISTANT,
     model: {} as never, // cast: the request never touches the local model
     program: () => program,

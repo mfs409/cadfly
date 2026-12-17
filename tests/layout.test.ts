@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { findBlock, createEmptyProgram } from "blockspression/src/language/program";
 import { DEFAULT_METRICS, type EditableScriptLayout, HitKind, PartKind, type Rect, type DropPoint, ScriptHeaderKind, type ScriptLayout, ScriptRole, acceptingPoints, blockOutline, fitText, hit, layoutProgram, nearestPoint, roundedPolygon, type Hit } from "blockspression/src/ui/layout";
 import type { Block, Point, Program } from "blockspression/src/language/types";
-import { oneScript, topBlocks } from "./helpers/script-helpers";
+import { blk, box, columns, ids, oneScript, set, three, topBlocks } from "./helpers/slotBlocks";
 import { addScript, setScriptFold, takeBlock } from "blockspression/src/language/edit";
 import { UI_MODES, modeByName } from "../src/cadfly/cad/modes";
-import { blk, box, set, ids, columns, three } from "./helpers/blocks";
 
 /** Blocks of these kinds with nothing inside them, for asking where blocks like them would drop. */
 const ofKinds = (kinds: string[]): Block[] => kinds.map((k, i) => blk(`k${i}`, k));
@@ -21,7 +20,7 @@ const ofKinds = (kinds: string[]): Block[] => kinds.map((k, i) => blk(`k${i}`, k
 const holderOf = (a: DropPoint): string | null => ("parentId" in a ? a.parentId : null);
 
 const measure = (t: string) => t.length * 0.1;
-const lay = (blocks: Block[], width = 8) => layoutProgram(BLOCKS, oneScript(blocks), { x: 1, y: 2, width, measure });
+const lay = (blocks: Block[], width = 8) => layoutProgram(CAD_BLOCKS, oneScript(blocks), { x: 1, y: 2, width, measure });
 
 const within = (inner: Rect, outer: Rect) =>
   inner.x >= outer.x - 1e-9 && inner.y >= outer.y - 1e-9 && inner.x + inner.w <= outer.x + outer.w + 1e-9 && inner.y + inner.h <= outer.y + outer.h + 1e-9;
@@ -56,7 +55,7 @@ describe("one block", () => {
   test("its header is a word, then each label and field, in order, left to right", () => {
     const l = lay(p).blocks[0];
     // the caption (here "plate") is a line above the header, not part of it
-    const fields = BLOCKS.command("box")!.params.filter((param) => param.type.kind !== "caption");
+    const fields = CAD_BLOCKS.type("box")!.fields.filter((param) => param.type.kind !== "caption");
     const given: Record<string, string> = { w: "40", d: "30", h: "5" };
     expect(l.parts.map((x) => [x.kind, x.text])).toEqual([
       ["caption", "plate"], // first, so Tab goes caption, then the fields
@@ -188,7 +187,7 @@ describe("a block with blocks inside", () => {
     expect(rect.bounds.x).toBeCloseTo(1 + m.indent);
     expect(rect.bounds.y).toBeCloseTo(ext.rows[0].y + ext.rows.length * m.rowH);
     expect(circ.bounds.y).toBeCloseTo(rect.bounds.y + rect.bounds.h);
-    expect(ext.spine).toBeDefined();
+    expect(ext.slots[0].spine).toBeDefined();
     expect(ext.footer!.y).toBeCloseTo(circ.bounds.y + circ.bounds.h);
     expect(within(rect.bounds, ext.bounds)).toBe(true);
     expect(within(circ.bounds, ext.bounds)).toBe(true);
@@ -207,10 +206,10 @@ describe("a block with blocks inside", () => {
   test("an empty one shows a gap to drop into, and a drop point inside it", () => {
     const l = lay([blk("b1", "extrude")]);
     const ext = l.blocks[0];
-    expect(ext.empty).toBeDefined();
-    expect(ext.empty!.h).toBe(m.emptyH);
+    expect(ext.slots[0].empty).toBeDefined();
+    expect(ext.slots[0].empty!.h).toBe(m.emptyH);
     const inside = l.dropPoints.filter((a) => holderOf(a) === "b1");
-    expect(inside).toEqual([{ parentId: "b1", index: 0, x: 1 + m.indent, y: 2 + m.rowH }]);
+    expect(inside).toEqual([{ parentId: "b1", slotId: "inside", index: 0, x: 1 + m.indent, y: 2 + m.rowH }]);
   });
 
   test("drop points inside name the block that holds them", () => {
@@ -225,23 +224,23 @@ describe("where a dragged script may go", () => {
 
   test("a solid goes at the top level only; a flat shape goes there or into an extrude", () => {
     const l = lay(p);
-    const top = acceptingPoints(BLOCKS, l, oneScript(p), ofKinds(["box"]));
+    const top = acceptingPoints(CAD_BLOCKS, l, oneScript(p), ofKinds(["box"]));
     expect(top.every((a) => holderOf(a) === null)).toBe(true);
     expect(top).toHaveLength(4);
-    const piece = acceptingPoints(BLOCKS, l, oneScript(p), ofKinds(["circle"]));
+    const piece = acceptingPoints(CAD_BLOCKS, l, oneScript(p), ofKinds(["circle"]));
     expect(piece.every((a) => holderOf(a) === null || holderOf(a) === "b1" || holderOf(a) === "b4")).toBe(true);
     expect(piece).toHaveLength(7); // the four places at the top, and before and after the rectangle, and into the empty extrude
   });
 
   test("a script goes where all of its blocks are allowed", () => {
     const l = lay(p);
-    expect(acceptingPoints(BLOCKS, l, oneScript(p), ofKinds(["rectangle", "box"]))).toHaveLength(4); // only the top takes a box
-    expect(acceptingPoints(BLOCKS, l, oneScript(p), ofKinds(["rectangle", "circle"]))).toHaveLength(7);
+    expect(acceptingPoints(CAD_BLOCKS, l, oneScript(p), ofKinds(["rectangle", "box"]))).toHaveLength(4); // only the top takes a box
+    expect(acceptingPoints(CAD_BLOCKS, l, oneScript(p), ofKinds(["rectangle", "circle"]))).toHaveLength(7);
   });
 
   test("the nearest drop point wins, within a range", () => {
     const l = lay(p);
-    const all = acceptingPoints(BLOCKS, l, oneScript(p), ofKinds(["box"]));
+    const all = acceptingPoints(CAD_BLOCKS, l, oneScript(p), ofKinds(["box"]));
     expect(nearestPoint(all, 1.1, 2.1, 1)).toEqual(all[0]);
     const last = all[all.length - 1];
     expect(nearestPoint(all, last.x + 0.1, last.y - 0.1, 1)).toEqual(last);
@@ -269,7 +268,7 @@ describe("what is under a pointer", () => {
   test("the word, the frame and the footer give the block", () => {
     const word0 = l.blocks[0].parts.find((x) => x.kind === PartKind.Word)!;
     expect(hit(l, ...center(word0.rect))).toEqual({ kind: HitKind.Block, blockId: "b1" });
-    expect(hit(l, ...center(l.blocks[0].spine!))).toEqual({ kind: HitKind.Block, blockId: "b1" });
+    expect(hit(l, ...center(l.blocks[0].slots[0].spine))).toEqual({ kind: HitKind.Block, blockId: "b1" });
     expect(hit(l, ...center(l.blocks[0].footer!))).toEqual({ kind: HitKind.Block, blockId: "b1" });
     // a block inside another is found as itself
     const word = l.blocks[1].parts.find((x) => x.kind === PartKind.Word)!.rect;
@@ -312,8 +311,8 @@ describe("holders of shapes", () => {
 
   test("shapes can be dropped inside a holder, and the parts of a block cannot", () => {
     const l = lay([blk("b1", "transform", {}, [])]);
-    expect(acceptingPoints(BLOCKS, l, oneScript([blk("b1", "transform", {}, [])]), ofKinds(["box", "transform", "set"])).length).toBeGreaterThan(0);
-    expect(acceptingPoints(BLOCKS, l, oneScript([blk("b1", "transform", {}, [])]), ofKinds(["point"])).every((a) => holderOf(a) !== "b1")).toBe(true);
+    expect(acceptingPoints(CAD_BLOCKS, l, oneScript([blk("b1", "transform", {}, [])]), ofKinds(["box", "transform", "set"])).length).toBeGreaterThan(0);
+    expect(acceptingPoints(CAD_BLOCKS, l, oneScript([blk("b1", "transform", {}, [])]), ofKinds(["point"])).every((a) => holderOf(a) !== "b1")).toBe(true);
   });
 });
 
@@ -345,9 +344,8 @@ describe("folding a block", () => {
     expect(l.blocks.map((b) => b.block.id)).toEqual(["b1", "b4"]);
     const b1 = l.blocks[0];
     expect(b1.parts.map((p) => p.kind)).toEqual(["fold"]);
-    expect(b1.spine).toBeUndefined();
+    expect(b1.slots).toEqual([]);
     expect(b1.footer).toBeUndefined();
-    expect(b1.empty).toBeUndefined();
     // a small square, and the next block follows it directly
     expect(b1.bounds.w).toBeLessThan(0.8);
     expect(b1.bounds.h).toBeCloseTo(m.rowH);
@@ -403,7 +401,7 @@ describe("the outline of a block that holds others", () => {
     const l = lay(program).blocks[0];
     const sharp = blockOutline(l, 0)!;
     expect(sharp).toHaveLength(8); // a C: eight corners
-    const area = l.rows.reduce((s, r) => s + r.w * r.h, 0) + l.spine!.w * l.spine!.h + l.footer!.w * l.footer!.h;
+    const area = l.rows.reduce((s, r) => s + r.w * r.h, 0) + l.slots[0].spine.w * l.slots[0].spine.h + l.footer!.w * l.footer!.h;
     expect(polygonArea(sharp)).toBeCloseTo(area, 6);
     // the gap to the right of the bar is outside
     expect(polygonArea(sharp)).toBeLessThan(l.bounds.w * l.bounds.h);
@@ -429,13 +427,13 @@ describe("the outline of a block that holds others", () => {
 
   test("an empty block that holds others is a C with an empty slot", () => {
     const l = lay([blk("b1", "transform", {}, [])]).blocks[0];
-    expect(l.empty).toBeDefined();
+    expect(l.slots[0].empty).toBeDefined();
     expect(blockOutline(l, 0)).toHaveLength(8);
   });
 });
 
 describe("the layout of scripts", () => {
-  const lay = (p: Program, width = 8) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  const lay = (p: Program, width = 8) => layoutProgram(CAD_BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
 
   test("expanded scripts go one under another, in order, from the workspace corner", () => {
     const l = lay(three());
@@ -506,7 +504,7 @@ describe("the layout of scripts", () => {
   });
 
   test("points inside a holder name the holder, not a script", () => {
-    const p: Program = [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [blk("m", "transform", {}, { inner: [box("c")] })] }];
+    const p: Program = [{ id: "s1", name: "build", blocks: [box("a")] }, { id: "s2", name: "f", blocks: [blk("m", "transform", {}, [box("c")])] }];
     const inside = lay(p).dropPoints.filter((a) => "parentId" in a && a.parentId === "m");
     expect(inside.map((a) => [Object.keys(a).includes("script"), a.index])).toEqual([[false, 0], [false, 1]]);
   });
@@ -514,7 +512,7 @@ describe("the layout of scripts", () => {
   test("a global script takes only set blocks, and build and functions take any block that is not a part of another", () => {
     const p: Program = [{ id: "g1", blocks: [set("g")] }, ...three()];
     const l = lay(p);
-    const scriptsFor = (kinds: string[]) => [...new Set(acceptingPoints(BLOCKS, l, p, ofKinds(kinds)).flatMap((a) => ("scriptId" in a ? [a.scriptId] : [])))];
+    const scriptsFor = (kinds: string[]) => [...new Set(acceptingPoints(CAD_BLOCKS, l, p, ofKinds(kinds)).flatMap((a) => ("scriptId" in a ? [a.scriptId] : [])))];
     expect(scriptsFor(["box"])).toEqual(["s1", "s2", "s3"]); // not the global script, g1
     expect(scriptsFor(["set"])).toEqual(["g1", "s1", "s2", "s3"]);
     expect(scriptsFor(["point"])).toEqual([]);
@@ -586,23 +584,23 @@ describe("the layout of scripts", () => {
 
 describe("asking again which drop points take some blocks (as a drag does at every movement)", () => {
   const measure = (t: string) => t.length * 0.1;
-  const lay = (p: Program) => layoutProgram(BLOCKS, p, { x: 0, y: 0, width: 8, measure });
+  const lay = (p: Program) => layoutProgram(CAD_BLOCKS, p, { x: 0, y: 0, width: 8, measure });
 
   test("the answer is the same each time for the same program", () => {
     const p = three();
     const l = lay(p);
-    const first = acceptingPoints(BLOCKS, l, p, ofKinds(["box"]));
+    const first = acceptingPoints(CAD_BLOCKS, l, p, ofKinds(["box"]));
     expect(first.length).toBeGreaterThan(0);
-    for (let i = 0; i < 3; i++) expect(acceptingPoints(BLOCKS, l, p, ofKinds(["box"]))).toEqual(first);
+    for (let i = 0; i < 3; i++) expect(acceptingPoints(CAD_BLOCKS, l, p, ofKinds(["box"]))).toEqual(first);
     // and a different set of kinds is not confused with it: a global script takes only set blocks
-    expect(acceptingPoints(BLOCKS, l, [{ id: "s1", blocks: [set("g")] }], ofKinds(["box"]))).toEqual([]);
+    expect(acceptingPoints(CAD_BLOCKS, l, [{ id: "s1", blocks: [set("g")] }], ofKinds(["box"]))).toEqual([]);
   });
 
   test("another program is worked out afresh, even when its ids are the same", () => {
-    const holder = (kind: string): Program => oneScript([blk("h", kind, {}, [])]);
+    const holder = (kind: string): Program => oneScript([blk("h", kind, {})]);
     const withUnion = holder("union");
     const withBox = holder("box"); // a box holds nothing, so nothing can go inside it
-    const inside = (p: Program) => acceptingPoints(BLOCKS, lay(p), p, ofKinds(["box"])).filter((a) => "parentId" in a);
+    const inside = (p: Program) => acceptingPoints(CAD_BLOCKS, lay(p), p, ofKinds(["box"])).filter((a) => "parentId" in a);
     expect(inside(withUnion)).toHaveLength(1);
     expect(inside(withBox)).toHaveLength(0);
     // asking about the first again still gives its own answer
@@ -611,7 +609,7 @@ describe("asking again which drop points take some blocks (as a drag does at eve
 });
 
 describe("the flow of scripts: folded ones share a row while they fit", () => {
-  const lay = (p: Program, width = 8) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  const lay = (p: Program, width = 8) => layoutProgram(CAD_BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
   /** Scripts n1, n2, ... of one block each, with the ones at the numbered places folded */
   const named = (count: number, foldedAt: number[]): Program => {
     const program: Program = Array.from({ length: count }, (_, i) => ({ id: `s${i + 1}`, name: `n${i + 1}`, blocks: [box(`b${i + 1}`)] }));
@@ -687,7 +685,7 @@ describe("the flow of scripts: folded ones share a row while they fit", () => {
 });
 
 describe("the frame around a script", () => {
-  const lay = (p: Program, width = 8) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+  const lay = (p: Program, width = 8) => layoutProgram(CAD_BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
   const pad = DEFAULT_METRICS.framePad;
   /** A script's own blocks: the ones its drop points say are at the top of it */
   const blocksOf = (l: ReturnType<typeof lay>, program: Program, scriptId: string) => {
@@ -793,7 +791,7 @@ describe("the frame around a script", () => {
 describe("the header of a named script, in a mode that has scripts", () => {
   const builder = modeByName("Builder");
   const firstSteps = modeByName("First steps");
-  const lay = (p: Program, mode?: ReturnType<typeof modeByName>) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1, mode });
+  const lay = (p: Program, mode?: ReturnType<typeof modeByName>) => layoutProgram(CAD_BLOCKS, p, { x: 1, y: 2, width: 8, measure: (t) => t.length * 0.1, mode });
   const mid = (r: { x: number; y: number; w: number; h: number }) => [r.x + r.w / 2, r.y + r.h / 2] as const;
   const withGlobal = (): Program => [{ id: "s1", blocks: [set("g")] }, ...three()];
   /** The layout of a script whose header is editable (it fails the test if it is not) */
@@ -875,18 +873,18 @@ describe("picking up one block", () => {
   });
 
   test("a holder comes out with what is inside it", () => {
-    const p = oneScript([{ id: "m", kind: "transform", args: {}, inner: [{ id: "c", kind: "box", args: {} }, { id: "d", kind: "box", args: {} }] }, { id: "z", kind: "box", args: {} }]);
+    const p = oneScript([blk("m", "transform", {}, [blk("c", "box"), blk("d", "box")]), blk("z", "box")]);
     const { program, blocks } = takeBlock(p, "m");
     expect(ids(blocks)).toEqual(["m"]);
-    expect(ids(blocks[0].inner ?? [])).toEqual(["c", "d"]);
+    expect(ids(blocks[0].slots!.inside)).toEqual(["c", "d"]);
     expect(ids(topBlocks(program))).toEqual(["z"]);
   });
 
   test("one block of the inside of a holder comes out alone", () => {
-    const p = oneScript([{ id: "m", kind: "transform", args: {}, inner: [{ id: "c", kind: "box", args: {} }, { id: "d", kind: "box", args: {} }, { id: "e", kind: "box", args: {} }] }]);
+    const p = oneScript([blk("m", "transform", {}, [blk("c", "box"), blk("d", "box"), blk("e", "box")])]);
     const { program, blocks } = takeBlock(p, "d");
     expect(ids(blocks)).toEqual(["d"]);
-    expect(ids(program[0].blocks[0].inner ?? [])).toEqual(["c", "e"]);
+    expect(ids(program[0].blocks[0].slots!.inside)).toEqual(["c", "e"]);
   });
 
   test("a block that is not there leaves the program alone", () => {
@@ -899,7 +897,7 @@ describe("picking up one block", () => {
 
 describe("how far the layout reaches", () => {
   test("a script's header is above its first block, and the layout says how far up it goes", () => {
-    const l = layoutProgram(BLOCKS, addScript(createEmptyProgram(), "f"), { x: 1, y: 2, width: 8, measure });
+    const l = layoutProgram(CAD_BLOCKS, addScript(createEmptyProgram(), "f"), { x: 1, y: 2, width: 8, measure });
     const highest = Math.min(...l.scripts.map((s) => s.header.y));
     expect(highest).toBeLessThan(2); // above y, where the first script's blocks start
     expect(l.top).toBeCloseTo(highest - DEFAULT_METRICS.framePad); // the frame reaches a little above the header

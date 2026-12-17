@@ -1,6 +1,6 @@
 import type { Flat, Kernel, Solid } from "../geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../geometry/clearance";
-import { MAX_BUILT_BLOCKS } from "blockspression/src/language/commands";
+import { MAX_BUILT_BLOCKS } from "./commandTable";
 import { RESERVED } from "blockspression/src/language/expr";
 import { allBlocks } from "blockspression/src/language/program";
 import { BUILD, type Block, type Problem, type Program } from "blockspression/src/language/types";
@@ -8,6 +8,8 @@ import { type Shape, isFlat } from "./shape";
 import { BLOCKS } from "./blocks";
 import { BlockArgs, Env, type Overlay, type Part, ProgramError, Scope, toProblem } from "./env";
 import type { StlFiles } from "./files";
+import { baseKind } from "./flow";
+import { insideOf, slotOf } from "./helpers";
 import { meaningOf } from "./meaning";
 
 /**
@@ -78,8 +80,8 @@ export interface RunResult {
   /** The flat shapes merged, if there are any */
   flat: Flat | null;
   /**
-   * For each empty faces section (by block id): the faces its solid's hull
-   * would have, which the "hull" button fills it with
+   * For each solid with an empty faces slot (by the id of the solid): the faces
+   * its hull would have, which the "hull" button fills it with
    */
   hullFaces: Record<string, number[][]>;
   /** The corners and faces of solids to draw in the 3D view */
@@ -125,7 +127,7 @@ const FLAT_THICKNESS = 0.2;
  * @param block The block to build.
  */
 function makeShape(env: Env, block: Block): Shape | null {
-  const def = BLOCKS.command(block.kind);
+  const def = env.commandFor(block.kind);
   if (!def) throw new ProgramError(block.id, `unknown block: ${block.kind}`);
   if (def.piece) throw new ProgramError(block.id, `a ${def.word} block belongs inside another block`);
   if (++env.blocksBuilt > MAX_BUILT_BLOCKS) throw new ProgramError(block.id, `the program has built more than ${MAX_BUILT_BLOCKS} blocks: check how many times it repeats`);
@@ -141,20 +143,20 @@ function makeShape(env: Env, block: Block): Shape | null {
     let kids: Shape[] = [];
     if (def.buildsInner) {
       const loop = meaning.loop?.(env, args);
-      if (!loop) kids = buildAll(env, block.inner ?? []);
+      if (!loop) kids = buildAll(env, insideOf(block));
       else {
         // the counter is its own variable for each pass, and gone afterwards
         for (let pass = 0; pass < loop.times; pass++) {
           env.inNewScope(() => {
             env.scope.set(loop.counter, pass);
-            kids.push(...buildAll(env, block.inner ?? []));
+            kids.push(...buildAll(env, insideOf(block)));
           });
         }
       }
     }
     // everything inside has its eye shut: nothing to work on, which is not a
     // mistake (what the shapes inside drew is still moved, below)
-    const nothing = def.buildsInner && !kids.length && (block.inner ?? []).some((k) => k.hidden === true && BLOCKS.command(k.kind)?.shape);
+    const nothing = def.buildsInner && !kids.length && insideOf(block).some((k) => k.hidden === true && env.commandFor(k.kind)?.shape);
     const made = nothing ? null : meaning.make(env, args, kids);
     // the points and faces that were drawn for the shapes inside: a block that
     // moves its contents moves them too, and a hidden block has none
@@ -229,12 +231,12 @@ function labelOf(block: Block): string {
   if (block.kind === "use") return String(block.args.name ?? "").trim() || "script";
   // an if with an else is not called after what is in its first branch: which
   // branch is built is not what it is
-  if (block.kind === "if" && (block.inner ?? []).some((k) => k.kind === "else" && k.inner?.length)) return "if";
-  const named = BLOCKS.command(block.kind)?.params.find((p) => p.type.kind === "caption");
+  if (baseKind(block.kind) === "if" && slotOf(block, "else").length) return "if";
+  const named = BLOCKS.command(baseKind(block.kind))?.params.find((p) => p.type.kind === "caption");
   const own = String(block.args[named?.id ?? ""] ?? "").trim();
   if (own) return own;
   // the pieces drawn inside an extrude are not what it is called
-  const inside = (block.inner ?? []).filter((b) => BLOCKS.command(b.kind)?.shape && !meaningOf(b.kind)?.sketch);
+  const inside = insideOf(block).filter((b) => BLOCKS.command(baseKind(b.kind))?.shape && !meaningOf(baseKind(b.kind))?.sketch);
   return inside.length === 1 ? labelOf(inside[0]) : block.kind;
 }
 
@@ -255,17 +257,17 @@ function runGlobals(env: Env, program: Program) {
   // the first global script to set each name owns it
   const owner = new Map<string, number>();
   /** The name a `set` block sets, or nothing for any other block. */
-  const nameOf = (block: Block) => (block.kind === "set" ? new BlockArgs(env, block, BLOCKS.command("set")!).text("name") : "");
+  const nameOf = (block: Block) => (baseKind(block.kind) === "set" ? new BlockArgs(env, block, BLOCKS.command("set")!).text("name") : "");
   program.forEach((script, i) => {
     if (script.name !== undefined) return;
-    for (const block of script.blocks) if (block.kind === "set" && !owner.has(nameOf(block))) owner.set(nameOf(block), i);
+    for (const block of script.blocks) if (baseKind(block.kind) === "set" && !owner.has(nameOf(block))) owner.set(nameOf(block), i);
   });
   program.forEach((script, i) => {
     if (script.name !== undefined) return;
     const own = new Scope();
     env.inScope(own, () => {
       for (const block of script.blocks) {
-        if (block.kind !== "set") throw new ProgramError(block.id, `a ${BLOCKS.command(block.kind)?.word ?? block.kind} block cannot be in a global script (only set blocks can)`);
+        if (baseKind(block.kind) !== "set") throw new ProgramError(block.id, `a ${BLOCKS.command(baseKind(block.kind))?.word ?? block.kind} block cannot be in a global script (only set blocks can)`);
         const name = nameOf(block);
         if (owner.get(name) !== i) throw new ProgramError(block.id, `"${name}" is already set by another global script: a global is set in only one script`);
         try {

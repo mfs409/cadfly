@@ -6,7 +6,7 @@ import { allBlocks, isBlank } from "blockspression/src/language/program";
 import type { Program } from "blockspression/src/language/types";
 import { type StlFiles, addStlFile } from "../src/cadfly/cad/files";
 import { writeStl } from "../src/cadfly/geometry/stl";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 
 /**
  * The requests that the evaluation puts to a model, and the checks that say whether each answer is what was asked for.
@@ -47,7 +47,7 @@ export interface Case {
 }
 
 /** The program that applying these operations to an empty project makes. */
-const program = (ops: Op[]): Program => applyOps(BLOCKS, [], ops).program;
+const program = (ops: Op[]): Program => applyOps(CAD_TEXT, [], ops).program;
 /** A 40 by 30 plate, 5 thick, with a hole of radius 3 near each corner: the starting point of many requests to change something. */
 const PLATE = program(WORKED_EXAMPLES[0].ops);
 /** A variable `width` (40) and two boxes: `a` (width by 20 by 10) and `b` (10 by 10 by 30). */

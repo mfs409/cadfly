@@ -1,6 +1,7 @@
-import type { CommandDef } from "blockspression/src/language/commands";
+import type { ModeSpec } from "blockspression/src/language/modes";
 import type { Program } from "blockspression/src/language/types";
 import type { Op } from "./ops";
+import type { TextBlockSet } from "./vocabulary";
 
 /**
  * What the assistant must be told about the kind of program it is changing.
@@ -20,14 +21,18 @@ export interface WorkedExample {
   reply: string;
 }
 
-/** What the opening instructions depend on. */
-export interface OpeningContext {
-  /** The commands the person is offered, which the model may use */
-  offered: CommandDef[];
-  /** Whether the person may use scripts other than the main one */
-  scripts: boolean;
+/** What the list of blocks depends on. */
+export interface CatalogContext {
+  /** Which blocks the person is offered, which the model may use (all of them if there is no mode) */
+  mode: ModeSpec | undefined;
   /** Whether the model has a small window, so the words should be few */
   compact: boolean;
+}
+
+/** What the opening instructions depend on. */
+export interface OpeningContext extends CatalogContext {
+  /** Whether the person may use scripts other than the main one */
+  scripts: boolean;
 }
 
 /**
@@ -49,8 +54,8 @@ export interface OpSamples {
   within: string;
 }
 
-/** What the assistant is told about one kind of program. */
-export interface AssistantDomain {
+/** What the assistant is told about one kind of program, besides its words. */
+export interface AssistantDomain extends TextBlockSet {
   /**
    * The instructions that come first: what the model does, how it answers, and
    * how programs of this kind work, ending with how blocks are written as
@@ -60,6 +65,14 @@ export interface AssistantDomain {
    * @returns The lines of text.
    */
   opening(context: OpeningContext): string[];
+  /**
+   * The list of the blocks the model may use, one line for each, with its
+   * fields and what it means.
+   *
+   * @param context Which blocks are offered, and how much room there is.
+   * @returns The lines of text.
+   */
+  catalog(context: CatalogContext): string[];
   /** Block text for the list of ops to use as samples. */
   samples: OpSamples;
   /** The advice that ends the instructions, about what to do with the ops. */

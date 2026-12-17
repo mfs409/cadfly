@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { canDisable, canHide } from "blockspression/src/language/commands";
+import { canDisable, canHide } from "../src/cadfly/cad/commandTable";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { COMMANDS, meaningOf, BLOCKS } from "../src/cadfly/cad/blocks";
-import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import type { Block } from "blockspression/src/language/types";
-import { oneScript } from "./helpers/script-helpers";
+import { oneScript } from "./helpers/slotBlocks";
 import { sharedKernel } from "./helpers/kernel";
-import { ids } from "./helpers/blocks";
+import { ids } from "./helpers/slotBlocks";
 import { showsEye, showsPower } from "blockspression/src/language/modes";
 import { validateProgram } from "blockspression/src/language/format";
 
@@ -49,7 +51,7 @@ describe("the command list itself", () => {
   });
 
   test("a blank program built from blank blocks runs (except where something has to go inside)", () => {
-    const r = runProgram(k, oneScript([BLOCKS.blank("box", "1"), BLOCKS.blank("sphere", "2"), BLOCKS.blank("cylinder", "3")]));
+    const r = runProgram(k, oneScript([CAD_BLOCKS.blank("box", "1"), CAD_BLOCKS.blank("sphere", "2"), CAD_BLOCKS.blank("cylinder", "3")]));
     expect(r.problem).toBeUndefined();
     expect(names(r)).toEqual(["box", "sphere", "cylinder"]);
   });
@@ -76,11 +78,13 @@ describe("which blocks may be hidden or switched off", () => {
 
   test("the eye, the power switch and the file format all follow the same rules", () => {
     for (const c of COMMANDS) {
+      const def = CAD_BLOCKS.type(c.id);
+      if (!def) continue; // the sections of a solid or a loft and the else of an if are slots, not block types
       // a block that is hidden (or disabled) always shows its switch, in any mode, so the rule is what the switch is for
-      expect(showsEye(c, undefined, { id: "b1", kind: c.id, args: {}, hidden: true }), c.id).toBe(canHide(c));
-      expect(showsPower(c, undefined, { id: "b1", kind: c.id, args: {}, disabled: true }), c.id).toBe(canDisable(c));
+      expect(showsEye(def, undefined, { id: "b1", kind: c.id, args: {}, hidden: true }), c.id).toBe(canHide(c));
+      expect(showsPower(def, undefined, { id: "b1", kind: c.id, args: {}, disabled: true }), c.id).toBe(canDisable(c));
       // the format accepts the flag exactly where the rule allows it
-      const flagged = (flag: "hidden" | "disabled") => () => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "b1", kind: c.id, args: {}, [flag]: true }] }]);
+      const flagged = (flag: "hidden" | "disabled") => () => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "b1", kind: c.id, args: {}, [flag]: true }] }]);
       if (c.piece) continue; // a piece cannot be at the top of a script, which the format would say first
       if (canHide(c)) expect(flagged("hidden"), c.id).not.toThrow();
       else expect(flagged("hidden"), c.id).toThrow(/cannot be hidden/);

@@ -24,8 +24,8 @@ export function contentText(blockSet: BlockSet, program: Program): string {
   const strip = (blocks: Block[]): Block[] =>
     blocks.map(({ collapsed: _c, ...rest }) => {
       const args = { ...rest.args };
-      for (const id of blockSet.command(rest.kind)?.viewOnly ?? []) delete args[id];
-      return { ...rest, args, ...(rest.inner ? { inner: strip(rest.inner) } : {}) } as Block;
+      for (const id of blockSet.type(rest.kind)?.editor?.viewOnly ?? []) delete args[id];
+      return { ...rest, args, ...(rest.slots ? { slots: Object.fromEntries(Object.entries(rest.slots).map(([id, inside]) => [id, strip(inside)])) } : {}) } as Block;
     });
   return serializeProject(program.map(({ collapsed: _folded, ...script }) => ({ ...script, blocks: strip(script.blocks) })));
 }

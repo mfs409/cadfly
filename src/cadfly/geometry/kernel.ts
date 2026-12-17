@@ -217,6 +217,25 @@ export interface Kernel {
    */
   hull(points: Vec3[]): Solid;
   /**
+   * A solid with every point moved. Its long edges are cut first, so that the
+   * flat faces have points to bend with: no edge is longer than `maxEdge` (a
+   * little more, in places). The faces keep their connections, so the result is
+   * only a solid if `move` does not push faces through each other: it is for a
+   * gentle bend, and the result is checked (an invalid one throws).
+   *
+   * @param s The solid.
+   * @param maxEdge The longest edge to leave, in mm.
+   * @param move Where a point goes, given where it is.
+   * @throws An error if the result is not a valid solid with volume.
+   */
+  warp(s: Solid, maxEdge: number, move: (p: Vec3) => Vec3): Solid;
+  /**
+   * The separate pieces a solid is made of, each a solid of its own (pieces
+   * that only touch along an edge or at a point are separate too). A solid of
+   * one piece gives a list of one.
+   */
+  pieces(s: Solid): Solid[];
+  /**
    * Reflect across the plane through the origin that is perpendicular to an
    * axis (0 = x: the plane where x = 0)
    */

@@ -2,15 +2,18 @@ import { describe, expect, test } from "vitest";
 
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 import { validateProgram } from "blockspression/src/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { type RunResult } from "../src/cadfly/cad/run";
 import type { Block, Program, Script } from "blockspression/src/language/types";
-import { oneScript } from "./helpers/script-helpers";
+import { blk, box, holding, oneScript } from "./helpers/slotBlocks";
 import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { modeByName } from "../src/cadfly/cad/modes";
 import { programView } from "../src/cadfly/assistant/prompt";
 import { HitKind, PartKind, hit, layoutProgram } from "blockspression/src/ui/layout";
-import { blk, box } from "./helpers/blocks";
+import type { Block as SlotBlock, Program as SlotProgram } from "blockspression/src/language/types";
+import { runProgram } from "../src/cadfly/cad/run";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /** Running programs that make, place, combine and measure shapes. */
 
@@ -21,12 +24,7 @@ const k = await sharedKernel();
 let n = 0;
 
 /** A block, with an id, in as few characters as possible */
-const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Block[]): Block => ({
-  id: `b${++n}`,
-  kind,
-  args,
-  ...(inner ? { inner } : {}),
-});
+const b = (kind: string, args: Record<string, string | boolean> = {}, inner: Block[] = []): Block => blk(`b${++n}`, kind, args, inner);
 
 /** Run these blocks as the `build` script. */
 const run = (...blocks: Block[]) => runProgram(k, oneScript(blocks));
@@ -53,7 +51,7 @@ const fn = (name: string, inputs: string, blocks: Block[]): Script => ({ id: "s1
 const runWith = (blocks: Block[], ...others: Script[]) => runProgram(k, [{ id: "s1", name: "build", blocks }, ...others]);
 
 /** Run block text as a program. */
-const runText = (text: string) => runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program);
+const runText = (text: string) => runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program);
 /** The volume of what block text builds. */
 const volOfText = (text: string) => runText(text).combined!.volume();
 
@@ -238,14 +236,14 @@ describe("combining shapes", () => {
   });
 
   test("a subtract and an intersect have the power switch, in the modes that have switches, and the file and the assistant take the flag", () => {
-    const layout = (kind: string, mode?: ReturnType<typeof named>) => layoutProgram(BLOCKS, oneScript([blk("b1", kind, {}, [blk("b2", "box"), blk("b3", "box")])]), { x: 1, y: 2, width: 8, measure, mode });
+    const layout = (kind: string, mode?: ReturnType<typeof named>) => layoutProgram(CAD_BLOCKS, oneScript([blk("b1", kind, {}, [blk("b2", "box"), blk("b3", "box")])]), { x: 1, y: 2, width: 8, measure, mode });
     for (const kind of ["subtract", "intersect"]) {
       expect(layout(kind).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(true);
       expect(layout(kind, named("First steps")).blocks[0].parts.some((p) => p.kind === PartKind.Power), kind).toBe(false);
-      expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind, args: {}, inner: [], disabled: true }] }]), kind).not.toThrow();
-      const made = applyOps(BLOCKS, [], [{ op: "append", blocks: `${kind} disabled\n  box\n  box` }]).program;
+      expect(() => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind, args: {}, inner: [], disabled: true }] }]), kind).not.toThrow();
+      const made = applyOps(CAD_TEXT, [], [{ op: "append", blocks: `${kind} disabled\n  box\n  box` }]).program;
       expect(made[0].blocks[0].disabled, kind).toBe(true);
-      expect(programView(BLOCKS, made), kind).toContain(`b1 ${kind} disabled`);
+      expect(programView(CAD_TEXT, made), kind).toContain(`b1 ${kind} disabled`);
     }
   });
 
@@ -259,14 +257,14 @@ describe("combining shapes", () => {
   });
 
   test("disabled is only for blocks that change what is inside them", () => {
-    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, disabled: true }] }])).toThrow(/does not change what is inside it, so it cannot be disabled/);
-    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: "yes" }] }])).toThrow(/disabled must be true or false/);
-    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: true }] }])).not.toThrow();
+    expect(() => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, disabled: true }] }])).toThrow(/does not change what is inside it, so it cannot be disabled/);
+    expect(() => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: "yes" }] }])).toThrow(/disabled must be true or false/);
+    expect(() => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "transform", args: {}, inner: [], disabled: true }] }])).not.toThrow();
   });
 
   test("hidden is only for blocks that make a shape", () => {
-    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "set", args: {}, hidden: true }] }])).toThrow(/makes no shape of its own, so it cannot be hidden/);
-    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, hidden: "yes" }] }])).toThrow(/hidden must be true or false/);
+    expect(() => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "set", args: {}, hidden: true }] }])).toThrow(/makes no shape of its own, so it cannot be hidden/);
+    expect(() => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "box", args: {}, hidden: "yes" }] }])).toThrow(/hidden must be true or false/);
   });
 
   test("a shape's label is its own name, or the name of the one shape inside it", () => {
@@ -305,7 +303,7 @@ describe("mirror", () => {
   });
 
   test("a mirrored solid is still a solid with outward faces (volume is not negative)", () => {
-    const r = run(b("mirror", { axis: "x" }, [b("solid", {}, [b("vertices", {}, [["0", "0", "0"], ["10", "0", "0"], ["0", "10", "0"], ["0", "0", "10"]].map(([x, y, z]) => b("vertex", { x, y, z }))), b("faces", {})])]));
+    const r = run(b("mirror", { axis: "x" }, [holding(`b${++n}`, "solid", {}, { vertices: [["0", "0", "0"], ["10", "0", "0"], ["0", "10", "0"], ["0", "0", "10"]].map(([x, y, z]) => b("vertex", { x, y, z })), faces: [] })]));
     expect(vol(r)).toBeCloseTo(1000 / 6);
     expect(r.combined!.isValid()).toBe(true);
   });
@@ -383,15 +381,15 @@ describe("a cone is a cylinder with a smaller top", () => {
   });
   test("it is a field of the block in every mode that offers one, First steps too", () => {
     for (const mode of ["First steps", "Starter"]) {
-      const labels = layoutProgram(BLOCKS, oneScript([blk("b1", "cylinder")]), { x: 1, y: 2, width: 8, measure, mode: named(mode) }).blocks[0].parts.filter((p) => p.kind === PartKind.Label).map((p) => p.text);
+      const labels = layoutProgram(CAD_BLOCKS, oneScript([blk("b1", "cylinder")]), { x: 1, y: 2, width: 8, measure, mode: named(mode) }).blocks[0].parts.filter((p) => p.kind === PartKind.Label).map((p) => p.text);
       expect(labels, mode).toContain("top radius");
     }
   });
 });
 
 describe("measure: a ? that shows what it found, and no switches", () => {
-  const prog = (): Program => oneScript([blk("b1", "measure", { name: "top" }, [blk("b2", "box", { w: "40", d: "20", h: "5" })]), blk("b3", "box", { w: "top_w", d: "top_d", h: "top_h" })]);
-  const lay = (p: Program) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width: 8, measure });
+  const prog = (): SlotProgram => oneScript([blk("b1", "measure", { name: "top" }, [blk("b2", "box", { w: "40", d: "20", h: "5" })]), blk("b3", "box", { w: "top_w", d: "top_d", h: "top_h" })]);
+  const lay = (p: SlotProgram) => layoutProgram(CAD_BLOCKS, p, { x: 1, y: 2, width: 8, measure });
 
   test("its header ends with a ?, and it has no eye or power switch", () => {
     const parts = lay(prog()).blocks[0].parts;
@@ -408,9 +406,9 @@ describe("measure: a ? that shows what it found, and no switches", () => {
   });
 
   test("a measure block cannot be hidden (the shape inside has the eye), in the file or from the assistant", () => {
-    expect(() => validateProgram(BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "measure", args: {}, inner: [], hidden: true }] }])).toThrow(/makes no shape of its own/);
-    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "measure\n  box hidden" }])).not.toThrow(); // the box inside may be
-    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "measure hidden\n  box" }])).toThrow();
+    expect(() => validateProgram(CAD_BLOCKS, [{ id: "s1", name: "build", blocks: [{ id: "a", kind: "measure", args: {}, inner: [], hidden: true }] }])).toThrow(/makes no shape of its own/);
+    expect(() => applyOps(CAD_TEXT, [], [{ op: "append", blocks: "measure\n  box hidden" }])).not.toThrow(); // the box inside may be
+    expect(() => applyOps(CAD_TEXT, [], [{ op: "append", blocks: "measure hidden\n  box" }])).toThrow();
   });
 
   test("the run keeps what each measure block found, by block id: the size and the edges, under the names the blocks below use", () => {
@@ -427,7 +425,7 @@ describe("measure: a ? that shows what it found, and no switches", () => {
 });
 
 describe("transform: one block that scales, turns and moves a group", () => {
-  const sel = (text: string) => applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program;
+  const sel = (text: string) => applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program;
   const bounds = (text: string) => {
     const b = runProgram(k, sel(text)).combined!.bounds();
     return [...b.min, ...b.max];
@@ -449,28 +447,28 @@ describe("transform: one block that scales, turns and moves a group", () => {
   });
 
   test("every field of it is left out of what the model reads while it is at its neutral value", () => {
-    expect(programView(BLOCKS, oneScript([blk("b1", "transform", { x: "5" }, [blk("b2", "box", { name: "a" })])])).split("\n")[0]).toBe("b1 transform x=5");
+    expect(programView(CAD_TEXT, oneScript([blk("b1", "transform", { x: "5" }, [blk("b2", "box", { name: "a" })])])).split("\n")[0]).toBe("b1 transform x=5");
   });
 
   test("the power switch is part of its header, and tapping it is a hit; disabled it leaves the shapes as they were", () => {
-    const l = layoutProgram(BLOCKS, oneScript([blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })])]), { x: 1, y: 2, width: 8, measure });
+    const l = layoutProgram(CAD_BLOCKS, oneScript([blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })])]), { x: 1, y: 2, width: 8, measure });
     const power = l.blocks[0].parts.find((p) => p.kind === PartKind.Power)!;
     expect(power.text).toBe("on");
     expect(hit(l, power.rect.x + power.rect.w / 2, power.rect.y + power.rect.h / 2)).toMatchObject({ kind: HitKind.Power, blockId: "b1" });
     expect(l.blocks[0].parts.at(-1)!.kind).toBe("eye"); // the eye comes last, after the power switch
-    const off = layoutProgram(BLOCKS, oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }]), { x: 1, y: 2, width: 8, measure });
+    const off = layoutProgram(CAD_BLOCKS, oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }]), { x: 1, y: 2, width: 8, measure });
     expect(off.blocks[0].parts.find((p) => p.kind === PartKind.Power)!.text).toBe("off");
     expect(runProgram(k, oneScript([{ ...blk("b1", "transform", { x: "50" }, [blk("b2", "box", { name: "a" })]), disabled: true }])).combined!.bounds().min[0]).toBeCloseTo(-5, 3);
   });
 
   test("a block that is not a modifier has no power switch; the eye alone", () => {
-    const l = layoutProgram(BLOCKS, oneScript([blk("b1", "box")]), { x: 1, y: 2, width: 8, measure });
+    const l = layoutProgram(CAD_BLOCKS, oneScript([blk("b1", "box")]), { x: 1, y: 2, width: 8, measure });
     expect(l.blocks[0].parts.some((p) => p.kind === PartKind.Power)).toBe(false);
   });
 
   test("a disabled or hidden block always shows its switch, whatever the mode, so it can be turned back on", () => {
     const first = named("First steps");
-    const mk = (extra: Partial<Block>) => layoutProgram(BLOCKS, oneScript([{ ...blk("b1", "transform", {}, [blk("b2", "box")]), ...extra }]), { x: 1, y: 2, width: 8, measure, mode: first }).blocks[0].parts.map((p) => p.kind);
+    const mk = (extra: Partial<SlotBlock>) => layoutProgram(CAD_BLOCKS, oneScript([{ ...blk("b1", "transform", {}, [blk("b2", "box")]), ...extra }]), { x: 1, y: 2, width: 8, measure, mode: first }).blocks[0].parts.map((p) => p.kind);
     expect(mk({})).not.toContain(PartKind.Power); // First steps has no switches
     expect(mk({ disabled: true })).toContain(PartKind.Power);
     expect(mk({ hidden: true })).toContain(PartKind.Eye);
@@ -478,13 +476,13 @@ describe("transform: one block that scales, turns and moves a group", () => {
 
   test("the assistant can set hidden and disabled, and write them in block text", () => {
     const p = oneScript([blk("b1", "transform", { x: "5" }, [blk("b2", "box")])]);
-    expect(applyOps(BLOCKS, p, [{ op: "set", block: "b2", field: "hidden", value: "true" }]).program[0].blocks[0].inner![0].hidden).toBe(true);
-    expect(applyOps(BLOCKS, p, [{ op: "set", block: "b1", field: "disabled", value: "true" }]).program[0].blocks[0].disabled).toBe(true);
-    expect(() => applyOps(BLOCKS, p, [{ op: "set", block: "b2", field: "disabled", value: "true" }])).toThrow(/does not change what is inside it/);
-    const made = applyOps(BLOCKS, [], [{ op: "append", blocks: "transform x=5 disabled\n  box hidden" }]).program;
+    expect(applyOps(CAD_TEXT, p, [{ op: "set", block: "b2", field: "hidden", value: "true" }]).program[0].blocks[0].slots!.inside[0].hidden).toBe(true);
+    expect(applyOps(CAD_TEXT, p, [{ op: "set", block: "b1", field: "disabled", value: "true" }]).program[0].blocks[0].disabled).toBe(true);
+    expect(() => applyOps(CAD_TEXT, p, [{ op: "set", block: "b2", field: "disabled", value: "true" }])).toThrow(/does not change what is inside it/);
+    const made = applyOps(CAD_TEXT, [], [{ op: "append", blocks: "transform x=5 disabled\n  box hidden" }]).program;
     expect(made[0].blocks[0].disabled).toBe(true);
-    expect(made[0].blocks[0].inner![0].hidden).toBe(true);
-    expect(programView(BLOCKS, made)).toContain("b1 transform x=5 disabled");
-    expect(programView(BLOCKS, made)).toMatch(/b2 box .*hidden/);
+    expect(made[0].blocks[0].slots!.inside[0].hidden).toBe(true);
+    expect(programView(CAD_TEXT, made)).toContain("b1 transform x=5 disabled");
+    expect(programView(CAD_TEXT, made)).toMatch(/b2 box .*hidden/);
   });
 });

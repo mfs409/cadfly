@@ -5,10 +5,10 @@ import { TouchKind, type Touched } from "blockspression/src/ui/editor/gesture";
 import type { EditorContext, EditorHost } from "blockspression/src/ui/editor/types";
 import { type Hit, HitKind, PartKind } from "blockspression/src/ui/layout";
 import { findBlock } from "blockspression/src/language/program";
-import type { Param, Program } from "blockspression/src/language/types";
-import { blk } from "./helpers/blocks";
-import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import type { FieldDef as Param } from "blockspression/src/language/definitions";
+import type { Program } from "blockspression/src/language/types";
+import { blk, oneScript } from "./helpers/slotBlocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /**
  * What a tap does in the editor: which change to the program each kind of tap
@@ -30,7 +30,7 @@ function setup(program: Program, extra: Partial<EditorHost> = {}) {
   const notices: string[] = [];
   const pressed: [string, string][] = [];
   const host = {
-    blockSet: BLOCKS,
+    blockSet: CAD_BLOCKS,
     program: () => current,
     change: (next: Program, options?: { undoable?: boolean }) => {
       current = next;
@@ -71,12 +71,6 @@ describe("tapping a block, and the bar of buttons over it", () => {
     expect((t.st as { selected?: string }).selected).toBeUndefined(); // cast: the test's state has the one field
   });
 
-  test("a part of another block cannot be selected", () => {
-    const t = setup(oneScript([blk("s1", "solid", {}, [blk("f1", "faces", {}, [])])]));
-    tapBlock(t, "f1");
-    expect((t.st as { selected?: string }).selected).toBeUndefined(); // cast: the test's state has the one field
-  });
-
   test("Delete takes the block out as a step and says so, with a way to take it back", () => {
     const t = setup(oneScript([box(), blk("b2", "sphere", { r: "5" })]));
     tapBlock(t);
@@ -101,7 +95,7 @@ describe("tapping a block, and the bar of buttons over it", () => {
 describe("tapping a block in the palette", () => {
   test("a block is added at the end of the program, with all its fields, as a step", () => {
     const t = setup(oneScript([box()]));
-    t.tap({ kind: TouchKind.Palette, blockKind: "sphere" });
+    t.tap({ kind: TouchKind.Palette, entryId: "sphere" });
     const blocks = t.program()[0].blocks;
     expect(blocks.map((b) => b.kind)).toEqual(["box", "sphere"]);
     expect(Object.keys(blocks[1].args).length).toBeGreaterThan(0);
@@ -111,15 +105,15 @@ describe("tapping a block in the palette", () => {
 
   test("a piece goes into the last block that can hold it", () => {
     const t = setup(oneScript([blk("b1", "polygon", {}, [blk("b2", "point", { u: "0", v: "0" })]), blk("b3", "polygon", {}, [])]));
-    t.tap({ kind: TouchKind.Palette, blockKind: "point" });
+    t.tap({ kind: TouchKind.Palette, entryId: "point" });
     const [first, second] = t.program()[0].blocks;
-    expect(first.inner).toHaveLength(1);
-    expect(second.inner!.map((b) => b.kind)).toEqual(["point"]);
+    expect(first.slots!.points).toHaveLength(1);
+    expect(second.slots!.points.map((b) => b.kind)).toEqual(["point"]);
   });
 
   test("a piece with nothing to hold it is not added, and the person is told where it goes", () => {
     const t = setup(oneScript([box()]));
-    t.tap({ kind: TouchKind.Palette, blockKind: "point" });
+    t.tap({ kind: TouchKind.Palette, entryId: "point" });
     expect(t.changes).toEqual([]);
     expect(t.notices).toHaveLength(1);
     expect(t.notices[0]).toMatch(/point/);
@@ -298,21 +292,21 @@ describe("tapping a field", () => {
     expect(t.ctx.text.open).not.toHaveBeenCalled();
   });
 
-  test("a file field is a list of the project's files when the page has no menu of its own", () => {
-    const file: Param = { id: "file", label: "file", type: { kind: "file" }, default: "" } as Param; // cast: only the shape the editor reads is needed
-    const t = setup(oneScript([blk("b1", "import", { file: "" })]), { files: () => ["a.stl", "b.stl"] });
+  test("an asset field is a list of the project's assets when the page has no menu of its own", () => {
+    const file: Param = { id: "file", label: "file", type: { kind: "asset", assetKind: "stl" }, default: "" };
+    const t = setup(oneScript([blk("b1", "import", { file: "" })]), { assets: () => ["a.stl", "b.stl"] });
     t.work({ kind: HitKind.Field, blockId: "b1", param: file, rect: RECT });
     expect(vi.mocked(t.ctx.dropdown.open).mock.calls[0][0].options.map((o) => o.value)).toEqual(["", "a.stl", "b.stl"]);
   });
 });
 
-describe("a file field on a page with a menu of its own", () => {
-  test("is handed to the page, which says the file chosen, and the editor's menu stays closed", () => {
-    const file: Param = { id: "file", label: "file", type: { kind: "file" }, default: "" } as Param; // cast: only the shape the editor reads is needed
+describe("an asset field on a page with a menu of its own", () => {
+  test("is handed to the page, which says the asset chosen, and the editor's menu stays closed", () => {
+    const file: Param = { id: "file", label: "file", type: { kind: "asset", assetKind: "stl" }, default: "" };
     const asked: string[] = [];
     let choose: (name: string) => void = () => {};
     const t = setup(oneScript([blk("b1", "import", { file: "a.stl" })]), {
-      pickFile: (current: string, pick: (name: string) => void) => {
+      pickAsset: (_assetKind: string, current: string, pick: (name: string) => void) => {
         asked.push(current);
         choose = pick;
       },
@@ -348,12 +342,12 @@ describe("selecting a block from outside the editor", () => {
     expect(t.changes[0].options).toEqual({ undoable: false });
   });
 
-  test("a block that is not on show, or that is part of another, is left alone", () => {
+  test("a block that is not on show is left alone", () => {
     const t = setup(oneScript([box()]));
     layoutOf(t, "box");
     t.actions.selectBlock("zz");
-    layoutOf(t, "faces");
-    t.actions.selectBlock("b1");
+    layoutOf(t, "box");
+    t.actions.selectBlock("b2");
     expect((t.st as { selected?: string }).selected).toBeUndefined(); // cast: the test's state has the one field
     expect(t.ctx.reveal).not.toHaveBeenCalled();
   });

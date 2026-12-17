@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import * as mechanisms from "../src/cadfly/examples/mechanisms";
 import { readExample } from "../src/cadfly/examples/read";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
@@ -6,7 +7,8 @@ import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance"
 import type { Kernel, MeshData, Solid } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "blockspression/src/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
@@ -101,12 +103,12 @@ const moved = (s: Solid, by: [number, number, number]) => k.place(s, { position:
 
 describe("the mechanism examples", () => {
   test("each is written as a valid example with the id it is listed under", () => {
-    expect(SPECS.map((s) => s.id).sort()).toEqual(["ball-bearing", "bayonet-lock", "bolt-and-nut", "cam-and-follower", "ratchet-and-pawl"]);
+    expect(SPECS.map((s) => s.id).sort()).toEqual(["ball-bearing", "bayonet-lock", "bolt-and-nut", "cam-and-follower", "ratchet-and-pawl", "trigger-and-sear"]);
     for (const spec of SPECS) {
       expect(spec.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
       expect(spec.name.length).toBeGreaterThan(0);
       expect(spec.description.length).toBeGreaterThan(20);
-      validateProgram(BLOCKS, readExample(spec).program);
+      validateProgram(CAD_BLOCKS, structuredClone(readExample(spec).program));
     }
   });
 

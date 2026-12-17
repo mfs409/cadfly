@@ -61,7 +61,7 @@ describe("opening a project file", () => {
     expect(page.okToReplace.mock.calls[0][0]).toMatch(/stool\.cadfly/);
     expect(page.replace).toHaveBeenCalledTimes(1);
     const [program, files] = page.replace.mock.calls[0];
-    expect(program).toEqual(structuredClone(exampleById("step-stool")!.program));
+    expect(program).toEqual(exampleById("step-stool")!.program);
     expect(files).toEqual({});
     expect(page.noteHiddenBlocks).toHaveBeenCalledTimes(1);
     expect(page.notify).not.toHaveBeenCalled();

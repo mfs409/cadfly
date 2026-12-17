@@ -16,13 +16,13 @@ import type { ReplyAction } from "../ui/chat/names";
 import { RunPurpose, ShapeEngine, StopReason } from "../engine";
 import type { ExportChoice } from "../exportStl";
 import { wantsTestHandle } from "../address";
+import { Walkthroughs } from "./walkthrough";
 import type { LocalModel } from "../llm";
-import { BLOCKS } from "../cad/blocks";
+import { CAD_BLOCKS } from "../cad/definitions";
 import { PROJECT_EXTENSION } from "blockspression/src/language/format";
 import { allBlocks } from "blockspression/src/language/program";
-import { Category } from "blockspression/src/language/types";
 import { Editor } from "blockspression/src/ui/editor";
-import { categoryNamed, visibleTabs } from "../ui/palette";
+import { goesIn, tabOf, visibleTabs } from "../ui/palette";
 import { allowsScripts } from "blockspression/src/language/modes";
 import { Surface } from "blockspression/src/ui/surface";
 import { type Theme, themeFromTokens } from "blockspression/src/ui/theme";
@@ -87,6 +87,8 @@ export class CadflyApp implements Controller {
   private pageHooks: Parameters<Controller["assistant"]["onPage"]>[0] | undefined;
   /** Stops watching for files dropped on the page */
   private readonly unwatchDrops: () => void;
+  /** Plays the walkthrough that the address asks for */
+  private readonly walkthroughs = new Walkthroughs({ notify: (message) => this.notify(message) });
   /** Has the app been disposed? */
   private disposed = false;
 
@@ -99,7 +101,7 @@ export class CadflyApp implements Controller {
    */
   static async start(canvasHost: HTMLElement, viewHost: HTMLElement, fontUrl: string): Promise<CadflyApp> {
     const tokens = pageTokens();
-    const theme = themeFromTokens(tokens);
+    const theme = themeFromTokens(tokens, CAD_BLOCKS.defs.categories.map((c) => c.token));
     const surface = await Surface.create({ parent: canvasHost, background: theme.workspace, pixelsPerMeter }, fontUrl);
     return new CadflyApp(surface, viewHost, theme, tokens);
   }
@@ -212,6 +214,7 @@ export class CadflyApp implements Controller {
       theme,
     );
     this.project.start();
+    void this.walkthroughs.startFromAddress();
     // for browser checks: the page hands them the assistant only when the address says `?test=1`
     if (wantsTestHandle(location.search)) {
       (window as unknown as { __cadfly: unknown }).__cadfly = { setModel: (m: LocalModel) => this.assistantPanel.useModel(m), chat, fileMenu: this.fileMenu, editor: this.editor };
@@ -354,11 +357,11 @@ export class CadflyApp implements Controller {
    * offers them.
    */
   palette(category: string) {
-    const shown = visibleTabs(BLOCKS, this.settings.currentMode(), categoryNamed(category) ?? Category.Shapes);
+    const shown = visibleTabs(CAD_BLOCKS, this.settings.currentMode(), category);
     return {
-      tabs: shown.tabs.map((t) => ({ id: t.id, label: t.label, color: this.theme.kinds[t.color] })),
+      tabs: shown.tabs.map((t) => ({ id: t.id, label: t.label, color: this.theme.kinds[t.token] })),
       category: shown.category,
-      blocks: shown.offered.filter((d) => d.category === shown.category && !d.automatic).map((d) => ({ id: d.id, word: d.word, color: this.theme.kinds[d.color], goesIn: d.piece ? (d.partOf ?? "a sketch") : undefined })),
+      blocks: shown.offered.filter((e) => tabOf(CAD_BLOCKS, e) === shown.category).map((e) => ({ id: e.id, word: e.label, color: this.theme.kinds[CAD_BLOCKS.category(CAD_BLOCKS.type(e.variants[0])!.category)!.token], goesIn: goesIn(CAD_BLOCKS, e) })),
       scripts: allowsScripts(this.settings.currentMode()),
     };
   }
@@ -464,6 +467,7 @@ export class CadflyApp implements Controller {
     this.disposed = true;
     this.listeners.clear();
     this.unwatchDrops();
+    this.walkthroughs.dispose();
     this.editor?.dispose();
     this.surface.dispose();
     this.toast.dispose();

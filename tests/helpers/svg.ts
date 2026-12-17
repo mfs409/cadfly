@@ -8,13 +8,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import opentype from "opentype.js";
-import { parseProject } from "blockspression/src/language/format";
+import { readProject } from "../../src/cadfly/cad/oldFiles";
 import type { Program } from "blockspression/src/language/types";
 import { type BlockLayout, type Measure, PartKind, type Rect, ScriptHeaderKind, ScriptRole, blockOutline, layoutProgram } from "blockspression/src/ui/layout";
 import type { ModeSpec } from "blockspression/src/language/modes";
 import type { Theme } from "blockspression/src/ui/theme";
 import { theme } from "./theme";
-import { BLOCKS } from "../../src/cadfly/cad/blocks";
+import { CAD_BLOCKS } from "../../src/cadfly/cad/definitions";
 
 /**
  * What `programToSvg` needs besides the program. The picture is the blocks as
@@ -141,7 +141,7 @@ function text(r: Rect, s: string, color: string, size = 20): string {
 function drawBlock(b: BlockLayout, out: string[], theme: Theme) {
   const c = theme.blocks;
   const faded = b.block.hidden === true || b.block.disabled === true;
-  const kind = theme.kinds[b.def.color];
+  const kind = theme.kinds[b.token];
   const frame: Box = { fill: faded ? `${kind}66` : kind, line: faded ? c.frameFadedLine : c.frameLine, lineWidth: 0.03 };
   const outline = blockOutline(b);
   if (outline) {
@@ -152,8 +152,8 @@ function drawBlock(b: BlockLayout, out: string[], theme: Theme) {
     const last = b.rows[b.rows.length - 1];
     out.push(rect({ x: first.x, y: first.y, w: first.w, h: last.y + last.h - first.y }, frame));
   }
-  if (b.empty) out.push(rect(b.empty, { fill: c.hollowFill, line: c.hollowLine }));
-  for (const p of b.parts) {
+  for (const slot of b.slots) if (slot.empty) out.push(rect(slot.empty, { fill: c.hollowFill, line: c.hollowLine }));
+  for (const p of [...b.parts, ...b.slots.flatMap((slot) => slot.parts)]) {
     const r = p.rect;
     switch (p.kind) {
       case "word":
@@ -222,9 +222,9 @@ function drawBlock(b: BlockLayout, out: string[], theme: Theme) {
 export function programToSvg(program: Program, o: SvgOptions): string {
   const scale = o.scale ?? 80;
   const c = o.theme.blocks;
-  const layout = layoutProgram(BLOCKS, program, { x: 0, y: 0, width: o.width ?? WORK_WIDTH, measure: o.measure, mode: o.mode });
+  const layout = layoutProgram(CAD_BLOCKS, program, { x: 0, y: 0, width: o.width ?? WORK_WIDTH, measure: o.measure, mode: o.mode });
   const body: string[] = [];
-  const bands = { [ScriptRole.Build]: c.scriptBuild, [ScriptRole.Named]: c.scriptNamed, [ScriptRole.Global]: c.scriptGlobal };
+  const bands = { [ScriptRole.Build]: c.scriptBuild, [ScriptRole.Launch]: c.scriptBuild, [ScriptRole.Named]: c.scriptNamed, [ScriptRole.Global]: c.scriptGlobal };
   for (const s of layout.scripts) {
     // the frame behind the script: a panel, a band under the header and an edge down the left
     body.push(rect(s.frame, { fill: c.scriptPanelFill, line: c.scriptPanelLine, lineWidth: 0.02, radius: 0.14 }), rect(s.band, { fill: bands[s.role], radius: 0.14 }));
@@ -303,5 +303,5 @@ export function renderProgram(program: Program, options: Omit<SvgOptions, "measu
 
 /** The picture of what a project file holds (its text) */
 export function renderProject(fileText: string, options: Omit<SvgOptions, "measure" | "theme"> = {}): string {
-  return renderProgram(parseProject(BLOCKS, fileText).program, options);
+  return renderProgram(readProject(fileText).program, options);
 }

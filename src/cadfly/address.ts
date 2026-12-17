@@ -4,7 +4,8 @@ import { findModeName } from "./cad/modes";
  * What the page's address can ask for, as plain functions of its query string
  * (`?mode=Starter&ai=off&test=1&load=https://example.com/bracket.cadfly`). A
  * teacher can hand out an address that picks and locks the interface mode and
- * the assistant switch, or that opens a project from the web.
+ * the assistant switch, that opens a project from the web, or that plays a
+ * walkthrough.
  */
 
 /**
@@ -44,6 +45,9 @@ export function wantsTestHandle(search: string): boolean {
 /** The query parameter that names a project to open: `?load=<address>`. */
 const LOAD_PARAM = "load";
 
+/** The query parameter that names a walkthrough to play: `?walkthrough=<address>`. */
+const WALKTHROUGH_PARAM = "walkthrough";
+
 /** The hosts that may be reached without encryption: this computer only. */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -66,20 +70,21 @@ function shortened(text: string): string {
 }
 
 /**
- * The project that the address asks to open (`?load=...`), if it asks for one.
- * Only `https` addresses are accepted, and `http` ones for this computer; an
- * address with a name and password in it is refused too, as is anything else
+ * The web address that a query parameter asks for, if it asks for one. Only
+ * `https` addresses are accepted, and `http` ones for this computer; an address
+ * with a name and password in it is refused too, as is anything else
  * (`javascript:`, `data:`, `file:`, `blob:`). A relative address is taken
- * relative to the page. An empty `load`, or none, asks for nothing; when it is
- * given more than once the first is used.
+ * relative to the page. An empty parameter, or none, asks for nothing; when it
+ * is given more than once the first is used.
  *
  * @param search The address's query string, such as `location.search`.
  * @param pageAddress The page's own address, which a relative address is taken
  *                    from.
+ * @param param The name of the query parameter.
  * @returns Undefined if nothing is asked for.
  */
-export function loadTarget(search: string, pageAddress: string): LoadTarget | undefined {
-  const given = (new URLSearchParams(search).get(LOAD_PARAM) ?? "").trim();
+function webAddressOf(search: string, pageAddress: string, param: string): LoadTarget | undefined {
+  const given = (new URLSearchParams(search).get(param) ?? "").trim();
   if (!given) return undefined;
   let url: URL;
   try {
@@ -93,6 +98,28 @@ export function loadTarget(search: string, pageAddress: string): LoadTarget | un
   }
   if (url.username || url.password) return { error: `"${shortened(given)}" cannot be opened: an address with a name and password in it is not accepted` };
   return { url };
+}
+
+/**
+ * The project that the address asks to open (`?load=...`), if it asks for one,
+ * under the rules of `webAddressOf`.
+ *
+ * @param search The address's query string, such as `location.search`.
+ * @param pageAddress The page's own address.
+ */
+export function loadTarget(search: string, pageAddress: string): LoadTarget | undefined {
+  return webAddressOf(search, pageAddress, LOAD_PARAM);
+}
+
+/**
+ * The walkthrough that the address asks to play (`?walkthrough=...`), if it
+ * asks for one, under the rules of `webAddressOf`.
+ *
+ * @param search The address's query string, such as `location.search`.
+ * @param pageAddress The page's own address.
+ */
+export function walkthroughTarget(search: string, pageAddress: string): LoadTarget | undefined {
+  return webAddressOf(search, pageAddress, WALKTHROUGH_PARAM);
 }
 
 /**

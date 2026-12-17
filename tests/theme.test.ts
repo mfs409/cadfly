@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
-import { BlockColor } from "blockspression/src/language/commands";
-import { CATEGORY_COLORS, COMMANDS } from "../src/cadfly/cad/blocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import {
   BLOCK_COLOR_NAMES,
   FIELD_COLOR_NAMES,
@@ -84,14 +83,15 @@ describe("the theme the style sheet describes", () => {
     for (const [name, color] of all) expect(color, name).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/);
   });
 
-  test("every kind of block has a color of its own", () => {
-    expect(Object.keys(theme.kinds).sort()).toEqual(Object.values(BlockColor).sort());
-    expect(new Set(Object.values(theme.kinds)).size).toBe(Object.values(BlockColor).length);
+  test("every category of block has a color of its own", () => {
+    const tokens = CAD_BLOCKS.defs.categories.map((c) => c.token);
+    expect(Object.keys(theme.kinds).sort()).toEqual([...tokens].sort());
+    expect(new Set(Object.values(theme.kinds)).size).toBe(tokens.length);
   });
 
-  test("every command and every palette tab has a color the theme knows", () => {
-    for (const c of COMMANDS) expect(theme.kinds[c.color], c.id).toBeDefined();
-    for (const kind of Object.values(CATEGORY_COLORS)) expect(theme.kinds[kind], kind).toBeDefined();
+  test("every block type and every palette tab has a color the theme knows", () => {
+    for (const t of CAD_BLOCKS.types) expect(theme.kinds[CAD_BLOCKS.category(t.category)!.token], t.id).toBeDefined();
+    for (const c of CAD_BLOCKS.defs.categories) expect(theme.kinds[c.token], c.id).toBeDefined();
   });
 
   test("the names of the theme and the canvas tokens of the style sheet are the same list", () => {
@@ -116,12 +116,12 @@ describe("the theme the style sheet describes", () => {
 
   test("a block kind's color that is see-through is refused, by name, since a faded block adds transparency to it", () => {
     const read = (name: string) => (name === "--cat-shapes" ? "#2f7fe080" : tokens(name));
-    expect(() => themeFromTokens(read)).toThrow("--cat-shapes");
-    expect(themeFromTokens(tokens).kinds.shapes).toMatch(/^#[0-9a-f]{6}$/);
+    expect(() => themeFromTokens(read, ["cat-shapes"])).toThrow("--cat-shapes");
+    expect(themeFromTokens(tokens, ["cat-shapes"]).kinds["cat-shapes"]).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   test("a style sheet that lacks a token the theme needs is refused, by name", () => {
-    expect(() => themeFromTokens(tokensFromCss(":root { --x: 1px; }"))).toThrow("--workspace");
+    expect(() => themeFromTokens(tokensFromCss(":root { --x: 1px; }"), [])).toThrow("--workspace");
   });
 });
 

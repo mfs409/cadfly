@@ -10,11 +10,37 @@
 import type { Flat, Solid, Vec3 } from "../geometry/kernel";
 import { FontError } from "../geometry/fonts";
 import { type SketchShape, SketchError, shapeToContour, shapeToContours } from "../geometry/sketch";
-import { MAX_BUILT_BLOCKS, POINT_LIST_FLOW } from "blockspression/src/language/commands/types";
+import { MAX_BUILT_BLOCKS, type Param } from "./commandTable";
 import { BlockArgs, Env, ProgramError } from "./env";
-import { type Block, type Param } from "blockspression/src/language/types";
+import type { Block } from "blockspression/src/language/types";
+import { FLOW, baseKind } from "./flow";
 import { type FlatPiece, type Shape, isFlat } from "./shape";
 import { meaningOf } from "./meaning";
+
+/**
+ * The blocks in one slot of a block, in order: none for a slot the block does
+ * not have.
+ *
+ * @param block The block that has the slot.
+ * @param slotId The slot.
+ */
+export function slotOf(block: Block, slotId: string): Block[] {
+  return block.slots?.[slotId] ?? [];
+}
+
+/**
+ * The blocks a block holds as its contents, for the blocks that build what is
+ * inside them (and for working out what to call one): the ones in the `inside`
+ * slot of a holder, in the `do` slot of a `repeat` or in the `then` slot of an
+ * `if`. A block that holds its parts in slots of their own (a solid, a loft, a
+ * sweep, a polygon) has none here.
+ *
+ * @param block The block.
+ */
+export function insideOf(block: Block): Block[] {
+  const slots = block.slots ?? {};
+  return slots.inside ?? slots.do ?? slots.then ?? [];
+}
 
 /** A field that holds a number, or arithmetic using variables */
 export function expr(id: string, label: string, def: string): Param {
@@ -60,7 +86,7 @@ export function choice(id: string, label: string, options: string[], def = optio
  * drawn (`FontError`) or an outline that cannot be made (`SketchError`).
  */
 function sketchShapes(env: Env, block: Block): SketchShape[] {
-  const def = env.blockSet.command(block.kind)!;
+  const def = env.commandFor(block.kind)!;
   let made: SketchShape | SketchShape[];
   try {
     made = meaningOf(def.id)!.sketch!(env, new BlockArgs(env, block, def));
@@ -102,18 +128,14 @@ export function drawFlat(env: Env, block: Block, a: BlockArgs): FlatPiece {
 }
 
 /**
- * The blocks an `if` uses this time: the ones inside it when its condition is
- * true, else what its else block holds. Only the chosen branch is looked at, so
- * the other may be wrong without harm. Throws a ProgramError, against the
- * second else, if the `if` has more than one.
+ * The blocks an `if` uses this time: the ones in its then slot when its
+ * condition is true, else the ones in its else slot. Only the chosen branch is
+ * looked at, so the other may be wrong without harm.
  *
  * @param a The arguments of the `if` block.
  */
 export function chosenBranch(a: BlockArgs): Block[] {
-  const inside = a.block.inner ?? [];
-  const elses = inside.filter((k) => k.kind === "else");
-  if (elses.length > 1) throw new ProgramError(elses[1].id, "an if can have only one else");
-  return a.truth("condition") ? inside.filter((k) => k.kind !== "else") : (elses[0]?.inner ?? []);
+  return slotOf(a.block, a.truth("condition") ? "then" : "else");
 }
 
 /**
@@ -124,7 +146,7 @@ export function chosenBranch(a: BlockArgs): Block[] {
  * @param kind The kind of point (`point` or `vertex`).
  */
 export function makesPoints(block: Block, kind: string): boolean {
-  return block.kind === kind || (POINT_LIST_FLOW.includes(block.kind) && (block.inner ?? []).some((k) => makesPoints(k, kind)));
+  return block.kind === kind || (FLOW.includes(baseKind(block.kind)) && Object.values(block.slots ?? {}).some((held) => held.some((k) => makesPoints(k, kind))));
 }
 
 /**
@@ -155,19 +177,20 @@ export function piecesIn<T>(env: Env, holder: Block, blocks: Block[], kind: stri
   const walk = (list: Block[]) => {
     for (const b of list) {
       if (++env.blocksBuilt > MAX_BUILT_BLOCKS) throw new ProgramError(holder.id, `the program has built more than ${MAX_BUILT_BLOCKS} blocks: check how many times it repeats`);
+      const base = baseKind(b.kind);
       if (b.kind === kind) found.push(read(b));
-      else if (b.kind === "set") meaningOf(setDef.id)!.run!(env, new BlockArgs(env, b, setDef));
-      else if (b.kind === "repeat") {
+      else if (base === "set") meaningOf(setDef.id)!.run!(env, new BlockArgs(env, b, setDef));
+      else if (base === "repeat") {
         const { counter, times } = meaningOf(repeatDef.id)!.loop!(env, new BlockArgs(env, b, repeatDef));
         // the counter is its own variable for each pass, and gone afterwards
         for (let pass = 0; pass < times; pass++) {
           env.inNewScope(() => {
             env.scope.set(counter, pass);
-            walk(b.inner ?? []);
+            walk(slotOf(b, "do"));
           });
         }
-      } else if (b.kind === "if") env.inNewScope(() => walk(chosenBranch(new BlockArgs(env, b, ifDef))));
-      else throw new ProgramError(b.id, `a ${env.blockSet.command(b.kind)?.word ?? b.kind} block cannot be among the ${kind} blocks of ${env.blockSet.command(holder.kind)?.word ?? holder.kind}`);
+      } else if (base === "if") env.inNewScope(() => walk(chosenBranch(new BlockArgs(env, b, ifDef))));
+      else throw new ProgramError(b.id, `a ${env.commandFor(b.kind)?.word ?? b.kind} block cannot be among the ${kind} blocks of ${env.commandFor(holder.kind)?.word ?? holder.kind}`);
     }
   };
   env.inNewScope(() => walk(blocks));
@@ -175,22 +198,21 @@ export function piecesIn<T>(env: Env, holder: Block, blocks: Block[], kind: stri
 }
 
 /**
- * The corner points in a block (a solid's vertices section, or a sweep's path):
- * its vertex blocks, in order, including the ones that a `repeat` or `if` makes.
+ * The corner points in a slot of a block (a solid's vertices, or a sweep's
+ * path): its vertex blocks, in order, including the ones that a `repeat` or
+ * `if` makes.
  *
- * @param a The arguments of the block that asks (errors are reported on it).
+ * @param a The arguments of the block that has the slot (errors are reported on it).
+ * @param slotId The slot that holds the vertex blocks.
  * @param least The fewest points that make sense (4 for a solid, 2 for a path).
- * @param holder The block that holds the vertex blocks (default: the same one).
  */
-export function verticesOf(env: Env, a: BlockArgs, least = 4, holder: Block = a.block): Vec3[] {
+export function verticesOf(env: Env, a: BlockArgs, slotId: string, least: number): Vec3[] {
   const def = env.blockSet.command("vertex")!;
-  // a sweep holds a flat shape too (and its own repeats and ifs of shapes): only what makes vertices is the path
-  const blocks = (holder.inner ?? []).filter((k) => holder.kind !== "sweep" || makesPoints(k, "vertex"));
-  const points = piecesIn(env, holder, blocks, "vertex", (k) => {
+  const points = piecesIn(env, a.block, slotOf(a.block, slotId), "vertex", (k) => {
     const va = new BlockArgs(env, k, def);
     return [va.num("x"), va.num("y"), va.num("z")] as Vec3;
   });
-  if (points.length < least) throw new ProgramError(holder.id, `put at least ${least} vertex blocks inside (there ${points.length === 1 ? "is" : "are"} ${points.length})`);
+  if (points.length < least) throw new ProgramError(a.block.id, `put at least ${least} vertex blocks inside (there ${points.length === 1 ? "is" : "are"} ${points.length})`);
   return points;
 }
 
@@ -241,7 +263,7 @@ export function mergedSolid(env: Env, a: BlockArgs, kids: Shape[]): Solid {
  * shape, which the block cannot work on.
  */
 export function solidOnly(a: BlockArgs, shape: Shape): Solid {
-  if (isFlat(shape)) throw new ProgramError(a.block.id, `a ${a.env.blockSet.command(a.block.kind)?.word ?? a.block.kind} block works on 3D shapes: extrude the flat shape first`);
+  if (isFlat(shape)) throw new ProgramError(a.block.id, `a ${a.env.commandFor(a.block.kind)?.word ?? a.block.kind} block works on 3D shapes: extrude the flat shape first`);
   return shape;
 }
 
@@ -273,7 +295,7 @@ export function baseAndRest(env: Env, a: BlockArgs, kids: Shape[], what: string,
   // with the eye shut on a shape inside, carry on with what is left rather than
   // complain: that is what the eye is for. A hidden base leaves nothing to
   // cut, or nothing to line the others up with.
-  const makers = (a.block.inner ?? []).filter((k) => env.blockSet.command(k.kind)?.shape);
+  const makers = insideOf(a.block).filter((k) => env.commandFor(k.kind)?.shape);
   const gone = makers.filter((k) => k.hidden === true);
   if (gone.length) {
     if (gone.includes(makers[0])) return { done: whenBaseHidden === WhenBaseHidden.Merged && kids.length ? merged(env, a, kids) : null };

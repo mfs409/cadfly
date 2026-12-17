@@ -2,9 +2,10 @@ import { describe, expect, test } from "vitest";
 import type { Kernel, Vec2 } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { runProgram } from "../src/cadfly/cad/run";
 import { snapshotOf } from "../src/cadfly/snapshot";
-import { box } from "./helpers/blocks";
+import { box } from "./helpers/slotBlocks";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /** The geometry kernel itself, and releasing its memory after a run. */
@@ -18,7 +19,7 @@ const rect = (w: number, h: number): Vec2[] => [
   [0, h],
 ];
 
-const program = (text: string) => applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program;
+const program = (text: string) => applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program;
 
 describe("extrudeFlat", () => {
   test("20x10 rectangle extruded by 5", () => {
@@ -192,5 +193,16 @@ describe("building again after a release", () => {
     k.release();
     expect(a.problem).toBeUndefined();
     expect(b.combined!.volume).toBeCloseTo(a.combined!.volume);
+  });
+});
+
+describe("pieces", () => {
+  test("a solid in several parts gives each part, and a solid of one part gives a list of one", async () => {
+    const k = await sharedKernel();
+    const two = k.union(k.box(2, 2, 2), k.place(k.box(2, 2, 2), { position: [10, 0, 0] }));
+    const parts = k.pieces(two);
+    expect(parts).toHaveLength(2);
+    parts.forEach((p) => expect(p.volume()).toBeCloseTo(8, 6));
+    expect(k.pieces(k.box(3, 3, 3))).toHaveLength(1);
   });
 });

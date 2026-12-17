@@ -11,16 +11,19 @@ For facts about a library's API (Pixi.js, three.js, Vue, manifold-3d), read its 
 
 Everything the app is lives in `src/cadfly/`.
 
-- `language/`: the block language.
-  The program types, what each kind of block is (`commands/`: its word, fields and nesting), the expression language, the names a program may use, the `.cadfly` file format, the editing operations, and the modes (which kinds of block are offered).
+- The block language and the block editor are the `blockspression` package, in its own repository, which CADFly imports as `blockspression/src/...` (see Commands for how it is linked).
+  A program is scripts of blocks, and a block holds other blocks in its slots: a solid has a slot of vertices and a slot of faces, a loft a bottom and a top, an `if` a then and an else.
+  The package has the program types, the block definitions that a host gives it (block types with their fields and slots, the palette entries, the categories and the rules for scripts), the editing operations, the `.cadfly` file format and the editor.
 - `cad/`: CADFly's side of the block language: what a block builds, and how a program runs.
-  Running a program (`run.ts`, `env.ts` with its variable scopes), what each kind of block builds (`entries/`, `helpers.ts`, `meaning.ts`), the table that puts the kinds in order (`blocks.ts`), the STL files a project carries, and the assistant's words and worked examples for CADFly's blocks.
+  Running a program (`run.ts`, `env.ts` with its variable scopes), what each kind of block builds (`entries/`, `helpers.ts`, `meaning.ts`), the table of commands that puts the kinds in order (`blocks.ts`, with the types it is written in in `commandTable.ts`), the block definitions made from that table for the editor (`definitions.ts`: one palette entry makes a different block type among shapes, among the points of a polygon and among vertices), the operations that depend on what blocks mean (`programOps.ts`), the reader of project files of the first version, which kept one list in each block (`oldFiles.ts`), the STL files a project carries, and the assistant's words and worked examples for CADFly's blocks.
   `tests/boundaries.test.ts` says which layers may import which.
 - `geometry/`: shape-making that knows nothing about blocks.
   The wrapper around manifold-3d, sketches, sweeps and lofts, finishing (shell, round, fillet), polyhedra, text, STL reading and writing, and the zip writer.
 - `assistant/`: the AI assistant.
   Block text, the operations a reply may ask for, the prompt, retries, the reply schema, and the Google backend.
   What the model is told about CADFly's blocks comes in as an `AssistantDomain` (`cad/assistant.ts`), so the rest imports nothing from `cad/`.
+  The assistant reads and writes programs in slots.
+  Block text writes a solid's vertices and faces, a loft's bottom and top and the else of an if as blocks of their own, and the domain's layout (`cad/textLayout.ts`) turns that into slots and back.
 - `ui/`: what the app shows.
   The block editor (drawn on a canvas) and its layout, the 3D view, the assistant's conversation and set-up and the joint test (each as plain data for the page to draw), and the pure rules the editor uses.
 - `app/`: the page's pieces and how they fit together.
@@ -65,7 +68,8 @@ Outside `src/`:
 - Scoping is lexical.
   A script sees its own variables and the globals, and never its caller's.
 - A polygon's points, a solid's vertices and a sweep's path are lists of points.
-  A `repeat`, `if` (with its `else`) or `set` inside such a list makes points from a formula, so what may go inside a `repeat` depends on where the `repeat` is: `accepts` takes the kind of point list as its third argument.
+  A `repeat`, `if` (with its `else`) or `set` inside such a list makes points from a formula.
+  Each of them is a block type of its own for each kind of place (`repeat`, `repeatPoint`, `repeatVertex`), and one palette entry offers them all: the one that fits where it is dropped is the one made.
 - Editing operations never change a program in place.
   They return a fresh copy, even when nothing changed.
 - A mode says which kinds of block the palette offers, whether blocks have the eye and power switches, and whether scripts are available.
@@ -176,7 +180,7 @@ Say what you looked at and found clean, so the owner knows what was covered, and
   Flag `console.log`, debugging flags, commented-out code, `TODO` with no owner, a `|| true` that hides a failure, and any file that is a review aid or a scratch script (a `catalog/` folder, screenshots, a script written to check something).
   None of those is committed.
 - **Cycles and layering.**
-  Check that no import cycle was added, and that `language/` and `geometry/` import nothing from `ui/`, `app/` or `web/`.
+  Check that no import cycle was added, and that `geometry/` imports nothing from `ui/`, `app/` or `web/`.
 - **Things the type checker cannot see.**
   The page's `.vue` files are not type-checked.
   Read them yourself for wrong names, missing props, and event handlers that do not exist, and say you read them by eye.

@@ -12,10 +12,10 @@ import { PlaneName, onPlane, planeNamed } from "../../geometry/sketch";
 import { loft, sweep, SweepError } from "../../geometry/sweep";
 import { polygonArea } from "../../geometry/vec";
 import { BlockArgs, Env, ProgramError } from "../env";
-import { type Block, Category } from "blockspression/src/language/types";
+import type { Block } from "blockspression/src/language/types";
 import { type FlatPiece, type Shape, isFlat } from "../shape";
-import { expr, caption, text, flag, choice, makesPoints, piecesIn, verticesOf, merged } from "../helpers";
-import { FLAT_SHAPES } from "blockspression/src/language/commands/types";
+import { expr, caption, text, flag, choice, piecesIn, slotOf, verticesOf, merged } from "../helpers";
+import { Category, FLAT_SHAPES } from "../commandTable";
 import type { CommandEntry } from "../meaning";
 
 /** The planes a sketch can be drawn on, as the choices of a block's `plane` */
@@ -52,7 +52,7 @@ function extras(a: BlockArgs) {
 function profileOf(env: Env, block: Block, kids: Block[], what: string): { outers: Vec2[][]; holes: Vec2[][] } {
   const shapes = env.buildBlocks(kids);
   if (!shapes.length) throw new ProgramError(block.id, `put a rectangle, circle or polygon inside ${what}`);
-  const a = new BlockArgs(env, block, env.blockSet.command(block.kind)!);
+  const a = new BlockArgs(env, block, env.commandFor(block.kind)!);
   const flat = flatOf(env, a, shapes, what);
   const rings = flat.flat.polygons();
   return { outers: rings.filter((r) => polygonArea(r) > 0), holes: rings.filter((r) => polygonArea(r) < 0) };
@@ -176,7 +176,7 @@ export const sketchEntries: readonly CommandEntry[] = [
     starter: (set, nextId) => [set.with("point", nextId(), { u: "0", v: "0" }), set.with("point", nextId(), { u: "10", v: "0" }), set.with("point", nextId(), { u: "0", v: "10" })],
     sketch: (env, a) => {
       const pointDef = env.blockSet.command("point")!;
-      const points = piecesIn(env, a.block, a.block.inner ?? [], "point", (p) => {
+      const points = piecesIn(env, a.block, slotOf(a.block, "points"), "point", (p) => {
         const pa = new BlockArgs(env, p, pointDef);
         return [pa.num("u"), pa.num("v")] as [number, number];
       });
@@ -284,13 +284,9 @@ export const sketchEntries: readonly CommandEntry[] = [
       { ...set.blank("top", nextId()), inner: [set.with("circle", nextId(), { u: "0", v: "0", r: "5" })] },
     ],
     make: (env, a) => {
-      const ends = (a.block.inner ?? []).filter((k) => k.kind === "bottom" || k.kind === "top");
-      const bottom = ends.filter((k) => k.kind === "bottom");
-      const top = ends.filter((k) => k.kind === "top");
-      if (bottom.length !== 1 || top.length !== 1) throw new ProgramError(a.block.id, "a loft needs one bottom block and one top block inside it");
-      const [low, high] = [bottom[0], top[0]].map((end) => {
-        const { outers, holes } = profileOf(env, end, end.inner ?? [], `the ${end.kind}`);
-        if (outers.length !== 1 || holes.length) throw new ProgramError(end.id, `the ${end.kind} must be a single outline with no holes, but it has ${outers.length} piece${outers.length === 1 ? "" : "s"} and ${holes.length} hole${holes.length === 1 ? "" : "s"}`);
+      const [low, high] = ["bottom", "top"].map((end) => {
+        const { outers, holes } = profileOf(env, a.block, slotOf(a.block, end), `the ${end}`);
+        if (outers.length !== 1 || holes.length) throw new ProgramError(a.block.id, `the ${end} must be a single outline with no holes, but it has ${outers.length} piece${outers.length === 1 ? "" : "s"} and ${holes.length} hole${holes.length === 1 ? "" : "s"}`);
         return outers[0];
       });
       const height = a.positive("height");
@@ -356,8 +352,8 @@ export const sketchEntries: readonly CommandEntry[] = [
       set.with("vertex", nextId(), { x: "25", y: "0", z: "50" }),
     ],
     make: (env, a) => {
-      const path = verticesOf(env, a, 2);
-      const { outers, holes } = profileOf(env, a.block, (a.block.inner ?? []).filter((k) => !makesPoints(k, "vertex")), "this block");
+      const path = verticesOf(env, a, "path", 2);
+      const { outers, holes } = profileOf(env, a.block, slotOf(a.block, "shape"), "this block");
       if (holes.length) throw new ProgramError(a.block.id, "the outline cannot have holes (cut one out of the result with subtract)");
       if (a.block.hidden === true) {
         // the outline where the path starts and where it ends, as thin slabs

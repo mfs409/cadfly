@@ -325,6 +325,22 @@ export async function createManifoldKernel(options: { wasmUrl?: string } = {}): 
      * Points that all lie in one plane (or a line) give the library an empty
      * shape, not an error, so that is checked for here.
      */
+    warp(s, maxEdge, move) {
+      const fine = memory.own(unwrap(s).refineToLength(maxEdge));
+      const bent = wrapSolid(
+        fine.warp((v) => {
+          const to = move([v[0], v[1], v[2]]);
+          v[0] = to[0];
+          v[1] = to[1];
+          v[2] = to[2];
+        }),
+      );
+      if (!bent.isValid() || !(bent.volume() > 0)) throw new Error("the shape cannot be bent that far without folding over itself");
+      return bent;
+    },
+
+    pieces(s) { return unwrap(s).decompose().map(wrapSolid); },
+
     hull(points) {
       const s = wrapSolid(Manifold.hull(points));
       if (!s.isValid() || !(s.volume() > 0)) throw new Error("the points are all in one plane (or a line), so they do not enclose a solid");

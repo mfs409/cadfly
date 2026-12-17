@@ -1,6 +1,4 @@
-import { BlockSet } from "blockspression/src/language/commands/lookup";
-import { BlockColor, type CommandDef } from "blockspression/src/language/commands/types";
-import { Category, type Param } from "blockspression/src/language/types";
+import { BlockColor, Category, type CommandDef, CommandTable, type Param } from "./commandTable";
 import { codeEntries } from "./entries/code";
 import { shapesEntries } from "./entries/shapes";
 import { sketchEntries } from "./entries/sketch";
@@ -72,7 +70,7 @@ function isQuiet(c: CommandEntry, p: Param): boolean {
  * (joined, as a union would). A subtract that is switched off shows the cutters
  * too, and an intersect that is switched off shows all of its shapes.
  */
-const MODIFIERS = ["transform", "mirror", "round", "fillet", "chamfer", "shell", "lineUp", "placeAgainst", "subtract", "intersect"];
+const MODIFIERS = ["transform", "mirror", "round", "fillet", "chamfer", "shell", "lineUp", "placeAgainst", "standOn", "subtract", "intersect"];
 
 /**
  * A table entry made into a command and what it does: its color filled in (the
@@ -142,10 +140,15 @@ const ORDER = [
   "shell",
   "lineUp",
   "placeAgainst",
+  "standOn",
   "measure",
   "union",
   "subtract",
   "intersect",
+  "inlay",
+  "base",
+  "clear",
+  "fill",
 ];
 
 /**
@@ -167,10 +170,9 @@ function inOrder(entries: readonly CommandEntry[]): CommandEntry[] {
  */
 const FINISHED = inOrder([...codeEntries, ...shapesEntries, ...sketchEntries, ...placeEntries, ...combineEntries]).map(finished);
 export const COMMANDS: readonly CommandDef[] = FINISHED.map((f) => f.def);
-/** The block set of CADFly: every command above. */
-export const BLOCKS = new BlockSet(COMMANDS, CATEGORY_COLORS);
+/** The commands of CADFly, looked up by id: every command above. */
+export const BLOCKS = new CommandTable(COMMANDS);
 installMeanings(new Map(FINISHED.map((f) => [f.def.id, f.meaning])));
 
-export { CATEGORY_COLORS };
 export { meaningOf } from "./meaning";
 export type { CommandEntry, CommandMeaning } from "./meaning";

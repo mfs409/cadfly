@@ -169,7 +169,7 @@ interface Candidate {
 export async function ask(backend: ChatBackend, check: Checker, state: AssistantState, text: string, options: AskOptions = {}): Promise<AskResult> {
   const budget = options.budget ?? DEFAULT_BUDGET;
   const maxAttempts = MAX_ATTEMPTS;
-  const schema = options.schema ?? answerSchema(state.blockSet);
+  const schema = options.schema ?? answerSchema(state.domain.kinds);
   const first = buildMessages(state, text, budget);
   let messages: ChatMessage[] = first.messages;
   const prompt: PromptInfo = { messages: first.messages, tokens: first.tokens, window: budget.context, trimmed: first.trimmed, examplesOffered: first.examplesOffered };
@@ -186,7 +186,7 @@ export async function ask(backend: ChatBackend, check: Checker, state: Assistant
     let problem: Try["problem"];
     try {
       const { ops, reply } = parseAnswer(raw);
-      const { program, changeLog } = applyOps(state.blockSet, state.program, ops, { mode: state.mode });
+      const { program, changeLog } = applyOps(state.domain, state.program, ops, { mode: state.mode });
       const run = await check(program);
       candidate = { program, changeLog, ops, reply, problem: run.problem, tryIndex: tries.length };
       if (run.problem) {

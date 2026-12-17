@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { BlockTextError, parseBlocks } from "../src/cadfly/assistant/blocktext";
 import { WORKED_EXAMPLES } from "../src/cadfly/cad/workedExamples";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { programView } from "../src/cadfly/assistant/prompt";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
@@ -91,15 +92,15 @@ describe("block text the model sees", () => {
   });
 
   test("it reads what the program view writes (without the ids), so the model can copy what it sees", () => {
-    const { program } = applyOps(BLOCKS, [], [{ op: "append", blocks: "transform x=5\n  extrude name=plate height=5\n    rectangle w=40 h=30\n    circle u=8 v=8 r=3 hole" }]);
-    const view = programView(BLOCKS, program).replace(/\bb\d+ /g, "");
+    const { program } = applyOps(CAD_TEXT, [], [{ op: "append", blocks: "transform x=5\n  extrude name=plate height=5\n    rectangle w=40 h=30\n    circle u=8 v=8 r=3 hole" }]);
+    const view = programView(CAD_TEXT, program).replace(/\bb\d+ /g, "");
     expect(parseBlocks(BLOCKS, view)).toEqual(parseBlocks(BLOCKS, "transform x=5\n  extrude name=plate plane=XY height=5\n    rectangle u=0 v=0 w=40 h=30\n    circle u=8 v=8 r=3 hole"));
   });
 });
 
 describe("as ops", () => {
   test("a mistake in the text is an op error that names the op and the line", () => {
-    expect(() => applyOps(BLOCKS, [], [{ op: "append", blocks: "box w=1\nbox \"x" }])).toThrow(/op 1 \(append\): line 2/);
+    expect(() => applyOps(CAD_TEXT, [], [{ op: "append", blocks: "box w=1\nbox \"x" }])).toThrow(/op 1 \(append\): line 2/);
   });
 });
 

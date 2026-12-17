@@ -10,7 +10,7 @@
  */
 
 import type { SketchShape } from "../geometry/sketch";
-import type { CommandDef } from "blockspression/src/language/commands/types";
+import type { CommandDef } from "./commandTable";
 import { BlockArgs, Env, type Overlay } from "./env";
 import type { Shape } from "./shape";
 

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { arimoMeasure, programToSvg, renderProgram, renderProject } from "./helpers/svg";
-import { BlockColor } from "blockspression/src/language/commands";
 import { EXAMPLES, exampleById } from "../src/cadfly/examples";
 import { serializeProject } from "blockspression/src/language/format";
 import { modeByName } from "../src/cadfly/cad/modes";
 import type { Block, Program } from "blockspression/src/language/types";
-import { oneScript, topBlocks } from "./helpers/script-helpers";
+import { blk, oneScript, topBlocks } from "./helpers/slotBlocks";
+import { childBlocks } from "blockspression/src/language/program";
 import { theme } from "./helpers/theme";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /** Pictures of programs as SVG, drawn with the editor's layout and font. */
 
@@ -27,7 +27,7 @@ function wellFormed(svg: string): void {
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
 }
 
-const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Block[]): Block => ({ id: `b${Math.random().toString(36).slice(2)}`, kind, args, ...(inner ? { inner } : {}) });
+const b = (kind: string, args: Record<string, string | boolean> = {}, inner?: Block[]): Block => blk(`b${Math.random().toString(36).slice(2)}`, kind, args, inner ?? {});
 
 // A picture of the blocks, drawn from the editor's own layout, with no editor running
 describe("the picture of a program with several scripts", () => {
@@ -62,9 +62,9 @@ describe("the picture of a program", () => {
     expect(svg.startsWith("<svg ")).toBe(true);
     expect(svg.trimEnd().endsWith("</svg>")).toBe(true);
     const words = new Set<string>();
-    const note = (blocks: Block[]) => blocks.forEach((x) => (words.add(x.kind === "use" ? "use" : x.kind), note(x.inner ?? [])));
+    const note = (blocks: Block[]) => blocks.forEach((x) => (words.add(x.kind === "use" ? "use" : x.kind), note(childBlocks(x))));
     note(topBlocks(program));
-    for (const kind of words) if (kind !== "else" && kind !== "vertex" && kind !== "face") expect(svg, kind).toContain(`>${BLOCKS.command(kind)?.word ?? kind}</text>`);
+    for (const kind of words) if (kind !== "else" && kind !== "vertex" && kind !== "face") expect(svg, kind).toContain(`>${CAD_BLOCKS.type(kind)?.word ?? kind}</text>`);
   });
 
   test("an empty program is a small picture that says so", () => {
@@ -95,9 +95,9 @@ describe("the picture of a program", () => {
   test("a hidden block is drawn faded, and a switched-off one has a dark power switch", () => {
     const plain = programToSvg(oneScript([b("box")]), { theme, measure: fixed });
     const hidden = programToSvg(oneScript([{ ...b("box"), hidden: true }]), { theme, measure: fixed });
-    expect(plain).toContain(`fill="${theme.kinds[BlockColor.Shapes]}"`); // the shapes' color
-    expect(hidden).not.toContain(`fill="${theme.kinds[BlockColor.Shapes]}" stroke`);
-    expect(hidden).toContain(`fill="${theme.kinds[BlockColor.Shapes]}" fill-opacity="0.4"`);
+    expect(plain).toContain(`fill="${theme.kinds["cat-shapes"]}"`); // the shapes' color
+    expect(hidden).not.toContain(`fill="${theme.kinds["cat-shapes"]}" stroke`);
+    expect(hidden).toContain(`fill="${theme.kinds["cat-shapes"]}" fill-opacity="0.4"`);
   });
 
   test("a block that holds others is one outline, and the blocks inside are inside it", () => {

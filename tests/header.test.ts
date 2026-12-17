@@ -3,8 +3,8 @@ import { describe, expect, test } from "vitest";
 import { PART_HEIGHT, flowGroups, headerGroups, type Token } from "blockspression/src/ui/layout/header";
 import { DEFAULT_METRICS as m, type LayoutOptions, PartKind } from "blockspression/src/ui/layout";
 import { modeByName } from "../src/cadfly/cad/modes";
-import { blk, box } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { blk, box } from "./helpers/slotBlocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /**
  * The two steps of laying out a block's header: the tokens it is made of, and
@@ -13,7 +13,7 @@ import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 const measure = (t: string) => t.length * 0.1;
 const opts = (extra: Partial<LayoutOptions> = {}): LayoutOptions => ({ x: 0, y: 0, width: 8, measure, ...extra });
-const groupsOf = (block = box("a"), o = opts(), isBase = false, ordinal = 0, width = 8) => headerGroups(block, BLOCKS.command(block.kind)!, o, m, width, isBase, ordinal);
+const groupsOf = (block = box("a"), o = opts(), isBase = false, ordinal = 0, width = 8) => headerGroups(block, CAD_BLOCKS.type(block.kind)!, o, m, width, isBase, ordinal, ordinal ? "" : undefined);
 const kinds = (groups: Token[][]) => groups.map((g) => g.map((t) => t.kind));
 
 describe("the tokens of a header", () => {

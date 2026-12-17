@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { applyOps } from "../src/cadfly/assistant/ops";
+import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/cad/run";
-import { box } from "./helpers/blocks";
+import { box } from "./helpers/slotBlocks";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 /**
@@ -12,7 +13,7 @@ import { BLOCKS } from "../src/cadfly/cad/blocks";
 
 const k = await sharedKernel();
 
-const run = (text: string) => runProgram(k, applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program);
+const run = (text: string) => runProgram(k, applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program);
 const area = (text: string) => run(text).flat!.area();
 const vol = (text: string) => run(text).combined!.volume();
 
@@ -216,7 +217,7 @@ describe("what takes flat shapes", () => {
 
 describe("the eye on an extrude or revolve shows its sketch instead of the 3D shape", () => {
   const withEye = (text: string) => {
-    const program = applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program;
+    const program = applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program;
     program[0].blocks[0].hidden = true;
     return program;
   };
@@ -248,9 +249,9 @@ describe("the eye on an extrude or revolve shows its sketch instead of the 3D sh
   });
 
   test("a hidden cutter in a subtract shows its sketch, and the cut is left out of the result", () => {
-    const program = applyOps(BLOCKS, [], [{ op: "append", blocks: "subtract\n  extrude height=10\n    rectangle w=40 h=40\n  extrude height=20\n    circle r=8" }]).program;
+    const program = applyOps(CAD_TEXT, [], [{ op: "append", blocks: "subtract\n  extrude height=10\n    rectangle w=40 h=40\n  extrude height=20\n    circle r=8" }]).program;
     const whole = runProgram(k, program).combined!.volume();
-    program[0].blocks[0].inner![1].hidden = true;
+    program[0].blocks[0].slots!.inside[1].hidden = true;
     const r = runProgram(k, program);
     expect(r.problem).toBeUndefined();
     expect(r.combined!.volume()).toBeCloseTo(16000, 0); // the plate, uncut
@@ -260,8 +261,8 @@ describe("the eye on an extrude or revolve shows its sketch instead of the 3D sh
 
   test("it moves with a transform around it, and goes with a hidden holder", () => {
     const text = "transform x=50 z=5\n  extrude height=10\n    rectangle w=10 h=10";
-    const program = applyOps(BLOCKS, [], [{ op: "append", blocks: text }]).program;
-    program[0].blocks[0].inner![0].hidden = true;
+    const program = applyOps(CAD_TEXT, [], [{ op: "append", blocks: text }]).program;
+    program[0].blocks[0].slots!.inside[0].hidden = true;
     const r = runProgram(k, program);
     const b = r.shapes.find((s) => s.preview)!.solid.bounds();
     expect((b.min[0] + b.max[0]) / 2).toBeCloseTo(50, 3);
@@ -271,7 +272,7 @@ describe("the eye on an extrude or revolve shows its sketch instead of the 3D sh
   });
 
   test("a loft shows the two outlines it blends between; a sweep shows its profile where the path starts and where it ends", () => {
-    const loft = applyOps(BLOCKS, [], [{ op: "append", blocks: "loft height=10\n  bottom\n    rectangle w=10 h=10\n  top\n    circle r=4" }]).program;
+    const loft = applyOps(CAD_TEXT, [], [{ op: "append", blocks: "loft height=10\n  bottom\n    rectangle w=10 h=10\n  top\n    circle r=4" }]).program;
     loft[0].blocks[0].hidden = true;
     const l = runProgram(k, loft);
     expect(l.problem).toBeUndefined();
@@ -280,7 +281,7 @@ describe("the eye on an extrude or revolve shows its sketch instead of the 3D sh
     expect(heights).toHaveLength(2);
     expect(heights[0]).toBeCloseTo(0, 3);
     expect(heights[1]).toBeCloseTo(10, 3); // the second is a height up
-    const sweep = applyOps(BLOCKS, [], [{ op: "append", blocks: "sweep\n  circle r=2\n  vertex x=0 y=0 z=0\n  vertex x=0 y=0 z=30\n  vertex x=20 y=0 z=50" }]).program;
+    const sweep = applyOps(CAD_TEXT, [], [{ op: "append", blocks: "sweep\n  circle r=2\n  vertex x=0 y=0 z=0\n  vertex x=0 y=0 z=30\n  vertex x=20 y=0 z=50" }]).program;
     sweep[0].blocks[0].hidden = true;
     const s = runProgram(k, sweep);
     expect(s.problem).toBeUndefined();

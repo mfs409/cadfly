@@ -1,5 +1,4 @@
 import type { Checker } from "../../assistant/assistant";
-import type { BlockSet } from "blockspression/src/language/commands";
 import type { AssistantDomain } from "../../assistant/domain";
 import type { Problem, Program } from "blockspression/src/language/types";
 import type { LocalModel } from "../../llm";
@@ -12,9 +11,7 @@ import type { ModeSpec } from "blockspression/src/language/modes";
 
 /** What the chat needs to know from its host, and what it may do to it */
 export interface ChatHost {
-  /** The block kinds the assistant is told about and may use */
-  readonly blockSet: BlockSet;
-  /** What the assistant is told about the kind of program it changes */
+  /** What the assistant is told about the kind of program it changes, and the blocks it may use */
   readonly domain: AssistantDomain;
   /** The model that runs on this computer, used when the person chooses it */
   model: LocalModel;

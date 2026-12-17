@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { sharedKernel } from "./helpers/kernel";
 import type { Kernel, Solid } from "../src/cadfly/geometry/kernel";
 import { OVERLAP_VOLUME, overlapVolume } from "../src/cadfly/geometry/clearance";
@@ -6,7 +7,8 @@ import { readExample } from "../src/cadfly/examples/read";
 import * as gearExamples from "../src/cadfly/examples/gears2";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "blockspression/src/language/format";
-import { type RunResult, runProgram } from "../src/cadfly/cad/run";
+import { type RunResult } from "../src/cadfly/cad/run";
+import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
 
@@ -163,7 +165,7 @@ describe("the second gear examples", () => {
     expect([...BY_ID.keys()].sort()).toEqual(CASES.map((c) => c.id).sort());
     for (const spec of BY_ID.values()) {
       const e = readExample(spec);
-      validateProgram(BLOCKS, e.program);
+      validateProgram(CAD_BLOCKS, e.program);
       expect(e.name.length).toBeGreaterThan(0);
       expect(e.description.length).toBeGreaterThan(0);
       expect(e.description.length).toBeLessThanOrEqual(140);

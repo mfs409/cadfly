@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ChipAction, canSelect, chipActionAt, chipButtons, chipObstacles } from "blockspression/src/ui/editor/chip";
+import { ChipAction, chipActionAt, chipButtons, chipObstacles } from "blockspression/src/ui/editor/chip";
 import { type BlockLayout, PartKind } from "blockspression/src/ui/layout";
 import { TEST_FRAME } from "./helpers/frame";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
@@ -92,8 +92,4 @@ describe("the bar over a block", () => {
     expect(chipActionAt(buttons, { x: 0, y: 0 })).toBeUndefined();
   });
 
-  test("a block that is a part of another cannot be selected, and an ordinary one can", () => {
-    expect(canSelect(BLOCKS, "box")).toBe(true);
-    expect(canSelect(BLOCKS, "faces")).toBe(false);
-  });
 });

@@ -3,9 +3,8 @@ import type { Program } from "blockspression/src/language/types";
 import { layoutProgram } from "blockspression/src/ui/layout";
 import { modeByName } from "../src/cadfly/cad/modes";
 import { type EdgeZone, dropPlan, edgeScrollSpeed, edgeScrolled, isStale, isTypedInto, sameValue, scrollNeedsDrawing, valueToKeep } from "blockspression/src/ui/rules";
-import { blk, box, set } from "./helpers/blocks";
-import { oneScript } from "./helpers/script-helpers";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { blk, box, oneScript, set } from "./helpers/slotBlocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /**
  * The small decisions the interface makes, as plain functions: whether a
@@ -29,7 +28,7 @@ describe("a gesture or answer that has gone stale", () => {
 describe("where carried blocks would land", () => {
   const measure = (t: string) => t.length * 0.1;
   const program = (): Program => oneScript([box("a"), box("b")]);
-  const layout = (p: Program) => layoutProgram(BLOCKS, p, { x: 1, y: 2, width: 8, measure });
+  const layout = (p: Program) => layoutProgram(CAD_BLOCKS, p, { x: 1, y: 2, width: 8, measure });
   const builder = modeByName("Builder");
   const firstSteps = modeByName("First steps");
 
@@ -37,35 +36,35 @@ describe("where carried blocks would land", () => {
     const p = program();
     const l = layout(p);
     const target = l.dropPoints[1];
-    const plan = dropPlan(BLOCKS, l, p, [box("c")], { x: target.x + 0.1, y: target.y + 0.1 }, true, builder, 0.9);
+    const plan = dropPlan(CAD_BLOCKS, l, p, [box("c")], { x: target.x + 0.1, y: target.y + 0.1 }, true, builder, 0.9);
     expect(plan.snap).toMatchObject({ scriptId: "s1", index: 1 });
     expect(plan.newScript).toBeUndefined();
   });
 
   test("far from every drop point, a set block starts a script of its own, in a mode that has scripts", () => {
     const p = program();
-    const plan = dropPlan(BLOCKS, layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, builder, 0.9);
+    const plan = dropPlan(CAD_BLOCKS, layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, builder, 0.9);
     expect(plan.snap).toBeUndefined();
     expect(plan.newScript).toBe(true);
   });
 
   test("any other block far from everything starts a script too, in a mode that has scripts, and goes nowhere in one that has none", () => {
     const p = program();
-    expect(dropPlan(BLOCKS, layout(p), p, [box("c")], { x: 30, y: 30 }, true, builder, 0.9)).toEqual({ newScript: true });
-    expect(dropPlan(BLOCKS, layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, firstSteps, 0.9)).toEqual({});
-    expect(dropPlan(BLOCKS, layout(p), p, [box("c")], { x: 30, y: 30 }, true, firstSteps, 0.9)).toEqual({});
+    expect(dropPlan(CAD_BLOCKS, layout(p), p, [box("c")], { x: 30, y: 30 }, true, builder, 0.9)).toEqual({ newScript: true });
+    expect(dropPlan(CAD_BLOCKS, layout(p), p, [set("w", "5")], { x: 30, y: 30 }, true, firstSteps, 0.9)).toEqual({});
+    expect(dropPlan(CAD_BLOCKS, layout(p), p, [box("c")], { x: 30, y: 30 }, true, firstSteps, 0.9)).toEqual({});
   });
 
   test("a block that no script takes, such as a vertex, goes nowhere", () => {
     const p = program();
-    expect(dropPlan(BLOCKS, layout(p), p, [blk("v", "vertex")], { x: 30, y: 30 }, true, builder, 0.9)).toEqual({});
+    expect(dropPlan(CAD_BLOCKS, layout(p), p, [blk("v", "vertex")], { x: 30, y: 30 }, true, builder, 0.9)).toEqual({});
   });
 
   test("a pointer outside the workspace lands nowhere, even right on a drop point", () => {
     const p = program();
     const l = layout(p);
     const target = l.dropPoints[0];
-    expect(dropPlan(BLOCKS, l, p, [box("c")], { x: target.x, y: target.y }, false, builder, 0.9)).toEqual({});
+    expect(dropPlan(CAD_BLOCKS, l, p, [box("c")], { x: target.x, y: target.y }, false, builder, 0.9)).toEqual({});
   });
 });
 
@@ -154,9 +153,10 @@ describe("which fields are typed into", () => {
     expect(isTypedInto(field({ kind: "text", suggestions: ["Arimo"] }))).toBe(true);
   });
 
-  test("a choice and a file are chosen from a list", () => {
+  test("a choice, an asset and a pick of names are chosen from a list", () => {
     expect(isTypedInto(field({ kind: "choice", options: [] }))).toBe(false);
-    expect(isTypedInto(field({ kind: "file" }))).toBe(false);
+    expect(isTypedInto(field({ kind: "asset", assetKind: "stl" }))).toBe(false);
+    expect(isTypedInto(field({ kind: "ref", namespace: "actor" }))).toBe(false);
   });
 });
 

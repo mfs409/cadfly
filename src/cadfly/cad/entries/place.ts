@@ -8,12 +8,12 @@
 
 import { type Flat, ProbeShape, type Solid, type Vec3 } from "../../geometry/kernel";
 import { Alignment, type Axis, Side, align, alignmentNamed, placeAgainst, sideNamed } from "../../geometry/arrange";
+import { conformToSurface, standOnSurface } from "../../geometry/surface";
 import { FinishError, OpenSide, finishEdges, hollow, openSideNamed } from "../../geometry/finish";
 import { BlockArgs, type Overlay, ProgramError } from "../env";
-import { Category } from "blockspression/src/language/types";
 import { isFlat } from "../shape";
 import { expr, flag, choice, singlePiece, merged, mergedSolid, solidOnly, baseAndRest, WhenBaseHidden } from "../helpers";
-import { SHAPES } from "blockspression/src/language/commands/types";
+import { Category, SHAPES } from "../commandTable";
 import type { CommandEntry } from "../meaning";
 
 /** The position of each axis name in an (x, y, z) triple */
@@ -288,6 +288,49 @@ export const placeEntries: readonly CommandEntry[] = [
       if ("done" in pair) return pair.done;
       const { base, rest } = pair;
       return merged(env, a, [solidOnly(a, base), ...placeAgainst(env.kernel, solidOnly(a, base), rest.map((x) => solidOnly(a, x)), AXIS_INDEX[a.text("axis")], sideNamed(a.text("side")) ?? Side.High)]);
+    },
+  },
+  /**
+   * The first shape is a surface, and it stays. Each of the others is stood on
+   * it: it is moved along an axis to where it meets the surface, and tipped so
+   * that it points away from the surface there. Which end of the axis the shapes
+   * come from is `from`: "high" for shapes that stand up from the surface, with
+   * the axis z. `sink` pushes each shape that far into the surface, so that a
+   * flat foot on a curve is joined to it. With `bend` each piece is bent to
+   * lie on the surface (cut into edges no longer than `edge` first), and not
+   * only tipped, which a wide piece needs. Each separate piece of the shapes
+   * (the spines that a repeat makes) is stood on its own, unless `together` is
+   * ticked. A shape that is not over the surface is an error. Works on
+   * solids only. The result is all the shapes, joined.
+   */
+  {
+    id: "standOn",
+    hint: "puts the others on the first one's surface, pointing away from it",
+    plain: true,
+    word: "stand on",
+    category: Category.Place,
+    params: [choice("axis", "along", ["x", "y", "z"], "z"), choice("side", "from", ["high", "low"], "high"), expr("sink", "sink in", "0"), flag("together", "keep pieces together"), flag("bend", "bend to fit"), expr("edge", "edge length", "1")],
+    inner: SHAPES,
+    buildsInner: true,
+    baseFirst: true,
+    make: (env, a, kids) => {
+      const pair = baseAndRest(env, a, kids, "stood on it", WhenBaseHidden.Merged);
+      if ("done" in pair) return pair.done;
+      const base = solidOnly(a, pair.base);
+      // a repeat or a union of several parts is one solid: unless asked to keep it so, each separate piece of it is stood on the surface alone
+      const rest = pair.rest.map((x) => solidOnly(a, x)).flatMap((x) => (a.flag("together") ? [x] : env.kernel.pieces(x)));
+      const axis = AXIS_INDEX[a.text("axis")];
+      const side = sideNamed(a.text("side")) ?? Side.High;
+      let stood: (Solid | undefined)[];
+      try {
+        stood = a.flag("bend") ? conformToSurface(env.kernel, base, rest, axis, side, a.nonNegative("sink"), a.positive("edge")) : standOnSurface(env.kernel, base, rest, axis, side, a.nonNegative("sink"));
+      } catch (e) {
+        if (e instanceof ProgramError) throw e;
+        throw new ProgramError(a.block.id, e instanceof Error ? e.message : String(e));
+      }
+      const missed = stood.findIndex((s) => s === undefined);
+      if (missed >= 0) throw new ProgramError(a.block.id, `piece ${missed + 1} of what is after the surface is not all over it along ${a.text("axis")}, so it cannot be stood on it`);
+      return merged(env, a, [base, ...stood.filter((s) => s !== undefined)]);
     },
   },
 ];

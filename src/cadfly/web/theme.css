@@ -2,6 +2,7 @@
 html { font-size: clamp(16px, 1.25vw, 24px); }
 /* Every color of the app is here, named by role, and nothing else in the app names a color: the canvas, the 3D view and the page all read these. */
 :root {
+  --walkthrough-layer: 2; /* the guide is above the page and below the message box (3), so that a message stays readable */
   --page: #10172b;
   --panel: #141b2d;
   --card: #1b2540;

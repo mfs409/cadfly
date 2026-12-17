@@ -2,7 +2,7 @@ import { expect, test, describe } from "vitest";
 import type { Kernel, MeshData } from "../src/cadfly/geometry/kernel";
 import { keepOnlyMeshesNamed, meshOfFile, meshSize, readBase64Stl, readStl, toBase64, writeStl } from "../src/cadfly/geometry/stl";
 import { sharedKernel } from "./helpers/kernel";
-import { box } from "./helpers/blocks";
+import { box } from "./helpers/slotBlocks";
 
 /** Reading and writing STL files, and the remembered meshes of a project's files. */
 

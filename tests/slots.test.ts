@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import { setScriptFold } from "blockspression/src/language/edit";
 import type { Program, Script } from "blockspression/src/language/types";
 import { type ProgramLayout, type Rect, layoutProgram, nearestSlot, newScriptMarker, scriptSlots } from "blockspression/src/ui/layout";
-import { box } from "./helpers/blocks";
-import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { box } from "./helpers/slotBlocks";
+import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 
 /**
  * The places a moving script may be put down: the gaps between the scripts in
@@ -15,7 +15,7 @@ const scripts = (count: number, folded: number[] = []): Program => {
   const program: Program = Array.from({ length: count }, (_, i): Script => ({ id: `s${i + 1}`, name: i === 0 ? "build" : `n${i + 1}`, blocks: [box(`b${i + 1}`)] }));
   return folded.reduce((p, i) => setScriptFold(p, `s${i + 1}`, true), program);
 };
-const lay = (p: Program, width = 8): ProgramLayout => layoutProgram(BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
+const lay = (p: Program, width = 8): ProgramLayout => layoutProgram(CAD_BLOCKS, p, { x: 1, y: 2, width, measure: (t) => t.length * 0.1 });
 const indexes = (l: ProgramLayout, moving: string) => scriptSlots(l, moving).map((s) => s.index);
 const centerOf = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 

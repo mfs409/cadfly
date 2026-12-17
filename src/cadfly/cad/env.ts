@@ -1,8 +1,9 @@
 import type { Kernel, Solid, Vec3 } from "../geometry/kernel";
-import type { BlockSet } from "blockspression/src/language/commands";
+import type { CommandDef, CommandTable, Param } from "./commandTable";
 import { ExprError, RESERVED, ValueKind, evaluateExpr } from "blockspression/src/language/expr";
 import { VARIABLE_NAME } from "blockspression/src/language/names";
-import type { Block, Param, Problem, Script } from "blockspression/src/language/types";
+import type { Block, Problem, Script } from "blockspression/src/language/types";
+import { baseKind } from "./flow";
 import type { StlFiles } from "./files";
 import type { Shape } from "./shape";
 
@@ -184,7 +185,18 @@ export class Env {
    * @param blockSet The block kinds, for the blocks that look others up.
    * @param kernel The geometry kernel that the blocks build their shapes with.
    */
-  constructor(readonly blockSet: BlockSet, readonly kernel: Kernel) { }
+  constructor(readonly blockSet: CommandTable, readonly kernel: Kernel) { }
+
+  /**
+   * The command that builds blocks of a kind: a `set`, `repeat` or `if` that
+   * is for a list of points is built as the one command, as every other kind
+   * is its own.
+   *
+   * @param kind The kind of a block.
+   */
+  commandFor(kind: string): CommandDef | undefined {
+    return this.blockSet.command(baseKind(kind));
+  }
 
   /**
    * Run `fn` in a new scope: it starts with every variable in scope now, and

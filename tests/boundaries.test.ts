@@ -41,7 +41,7 @@ function importsOf(file: string): string[] {
  * schema, the model backends and the domain it is given. What it says about
  * CADFly's blocks comes in through that domain, from CADFly's side.
  */
-const ASSISTANT_MECHANISM = ["assistant", "backend", "blocktext", "domain", "gemini", "ops", "prompt", "retry", "schema"].map((name) => `assistant/${name}.ts`);
+const ASSISTANT_MECHANISM = ["assistant", "backend", "blocktext", "domain", "gemini", "ops", "prompt", "retry", "schema", "vocabulary"].map((name) => `assistant/${name}.ts`);
 const inAssistant = (file: string) => ASSISTANT_MECHANISM.includes(file);
 
 /** Every import that leaves the layer of the file that has it, as "from -> to". */
@@ -51,10 +51,10 @@ function leaks(layer: (file: string) => boolean, allowed: (file: string) => bool
 
 /**
  * The files outside `app/` and `cad/` that name CADFly's block set directly:
- * the examples, which are written for it, and the menu that adds one. The editor,
+ * the menu that adds an example. The editor,
  * the layout, the edit functions and the assistant are given a set instead.
  */
-const KNOWN_BLOCKS_USERS = ["examples/read.ts", "ui/menus.ts"];
+const KNOWN_BLOCKS_USERS = ["ui/menus.ts"];
 
 describe("the layers of CADFly", () => {
   test("the assistant's mechanism imports only itself (and the block language package)", () => {
@@ -62,7 +62,7 @@ describe("the layers of CADFly", () => {
   });
 
   test("only the page's own files, and those listed, name CADFly's block set", () => {
-    const users = [...FILES].filter((f) => !f.startsWith("app/") && !f.startsWith("cad/") && /\bBLOCKS\b/.test(readFileSync(join(SOURCE, f), "utf8"))).sort();
+    const users = [...FILES].filter((f) => !f.startsWith("app/") && !f.startsWith("cad/") && /\b(?:CAD_)?BLOCKS\b/.test(readFileSync(join(SOURCE, f), "utf8"))).sort();
     expect(users).toEqual(KNOWN_BLOCKS_USERS);
   });
 });
