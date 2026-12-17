@@ -196,6 +196,7 @@ a.btn { display: inline-flex; color: var(--on-color); align-items: center; text-
 .tab { min-height: 44px; padding: 0 1rem; border-radius: 8px; border: 2px solid var(--edge); background: var(--quiet); color: var(--on-color); cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--accent); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .7rem; }
+.grid .card .preview { align-self: center; max-width: 100%; height: auto; margin-bottom: .3rem; }
 .grid .card { margin: 0; display: flex; flex-direction: column; }
 .grid .actions { margin-top: auto; display: flex; gap: .4rem; flex-wrap: wrap; padding-top: .4rem; }
 .section { margin: 1rem 0 .4rem; color: var(--muted); text-transform: uppercase; font-size: .85rem; letter-spacing: .05em; }

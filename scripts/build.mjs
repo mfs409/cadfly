@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { build } from "vite";
 import { app, bundles, fileList, lib, preparePublic, root, target, viteConfig } from "./bundle.mjs";
+import { makePreviews } from "./previews.mjs";
 import { versionOf } from "./version.mjs";
 
 /** The folder that is built. */
@@ -23,6 +24,8 @@ const filesUnder = (folder) =>
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
 
+// the pictures for the Examples dialog are made again for each build
+await makePreviews();
 preparePublic();
 const built = await Promise.all([lib(true), bundles(true)].map((options) => esbuild.build({ ...options, minify: true })));
 const files = fileList(built);

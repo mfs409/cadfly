@@ -1,11 +1,13 @@
 /**
  * Serves the page for working on it (`npm start`): Vite serves the page and
  * reloads the parts that change, and esbuild rebuilds the app and the engine
- * when their code changes (reload the page to get those).
+ * when their code changes (reload the page to get those). The examples' pictures
+ * are made when it starts, and are not made again while it runs.
  */
 import * as esbuild from "esbuild";
 import { createServer } from "vite";
 import { bundles, lib, preparePublic, viteConfig } from "./bundle.mjs";
+import { makePreviews } from "./previews.mjs";
 
 /**
  * Send an address that has no page (anything under `/cadfly/`) to the page,
@@ -23,6 +25,8 @@ const staleAddress = {
     }),
 };
 
+// the pictures for the Examples dialog are made again when the server starts
+await makePreviews();
 preparePublic();
 for (const options of [lib(false), bundles(false)]) await (await esbuild.context({ ...options, sourcemap: true })).watch();
 const config = await viteConfig();

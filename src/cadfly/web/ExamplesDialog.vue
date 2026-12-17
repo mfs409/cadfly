@@ -67,6 +67,11 @@ function searchDown(e: KeyboardEvent) {
   next.focus();
 }
 
+/** Take away a picture that did not load: the pictures are optional. */
+function hide(e: Event) {
+  if (e.target instanceof HTMLElement) e.target.hidden = true;
+}
+
 /**
  * Open an example in place of the project, and close the dialog if that
  * happened (not when the person chose to keep the project).
@@ -94,6 +99,7 @@ function add(id: string) {
       <h3 v-if="s.title" class="section">{{ s.title }}</h3>
       <div class="grid">
         <article v-for="e in s.items" :key="e.id" class="card">
+          <img class="preview" :src="`previews/${e.id}.png`" alt="" width="192" height="144" loading="lazy" @error="hide" />
           <h4>{{ e.name }}</h4>
           <p>{{ e.description }}</p>
           <div class="actions">

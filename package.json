@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
+    "previews": "node scripts/previews.mjs",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "check:tests": "tsc -p tsconfig.tests.json",
