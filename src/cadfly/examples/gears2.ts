@@ -111,7 +111,7 @@ export const herringboneGearPair: ExampleSpec = {
   description: "Two V-toothed gears: each half leans one way and the other half leans back, so there is no sideways thrust. Change turn to spin it.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the first gear is turned, in degrees: the second follows
         set name=turn value=0
@@ -132,6 +132,11 @@ export const herringboneGearPair: ExampleSpec = {
         # the second gear starts half a tooth round, so that a tooth of the
         # first faces a gap of the second, and turns the other way, slower
         set name=turn2 value="180 - 180 / teeth2 - turn * teeth1 / teeth2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=herringbone_gear values="teeth1, module, thick, bore, backlash, twist1, 0, 0, 0, turn"
         use name=herringbone_gear values="teeth2, module, thick, bore, backlash, -twist2, distance, 0, 0, turn2"
       `,
@@ -175,7 +180,7 @@ export const internalGearPair: ExampleSpec = {
   description: "A pinion turning inside a ring gear whose teeth point inward, with the ring as one solid. Change turn to spin the pinion.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the pinion is turned, in degrees: the ring follows
         set name=turn value=0
@@ -193,6 +198,11 @@ export const internalGearPair: ExampleSpec = {
         # the ring turns the same way as the pinion, slower by pinion_teeth /
         # ring_teeth: the pinion starts with a tooth in a gap of the ring
         set name=ring_turn value="turn * pinion_teeth / ring_teeth"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=gear values="pinion_teeth, module, thick, bore, backlash, distance, 0, 0, turn"
         use name=ring_gear values="ring_teeth, module, thick, wall, backlash, ring_turn"
       `,
@@ -234,7 +244,7 @@ export const compoundGearTrain: ExampleSpec = {
   description: "A reduction: a gear drives a gear and pinion that share a shaft, and the pinion drives the last gear. The ratio is a variable. Change turn.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the first gear is turned, in degrees: the rest follow
         set name=turn value=0
@@ -259,6 +269,11 @@ export const compoundGearTrain: ExampleSpec = {
         # d turns the other way from c (so the same way as a), and also starts
         # with a gap facing the tooth of c
         set name=turn_d value="180 - 180 / teeth_d - turn_b * teeth_c / teeth_d"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=gear values="teeth_a, module, thick, bore, backlash, 0, 0, 0, turn"
         # the pair on the shaft: c stands on top of b, and they are one body
         union name="compound pair"
@@ -288,7 +303,7 @@ export const crownGearPair: ExampleSpec = {
   description: "An approximate crown (face) gear with a spur pinion across it: straight radial teeth stand up from the disc. Change turn to spin it.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the pinion is turned, in degrees: the crown follows
         set name=turn value=0
@@ -311,6 +326,11 @@ export const crownGearPair: ExampleSpec = {
         # the crown turns by pinion_teeth / crown_teeth of the pinion's turn, the
         # same way (a pinion that turns ahead drags the crown after it)
         set name=crown_turn value="turn * pinion_teeth / crown_teeth"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=crown_gear values="crown_teeth, module, face + 6, base, bore, backlash, crown_turn"
         # the pinion lies along x, with its axis at the height that puts its
         # pitch circle on the pitch plane, centered over the crown's pitch radius.
@@ -382,7 +402,7 @@ export const pulleyAndBelt: ExampleSpec = {
   description: "Two flanged pulleys of different size and a solid belt around them, its length from a formula. Change turn to spin one.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the first pulley is turned, in degrees: the second follows
         set name=turn value=0
@@ -411,6 +431,11 @@ export const pulleyAndBelt: ExampleSpec = {
         set name=belt_length value="2 * centers + pi * (middle1 + middle2) + (middle1 - middle2) * (middle1 - middle2) / centers"
         # a belt that does not slip carries the same length past both wheels
         set name=turn2 value="turn * middle1 / middle2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=pulley values="radius1, groove, flange, lip, bore, 0, 0, turn"
         use name=pulley values="radius2, groove, flange, lip, bore, centers, 0, turn2"
         use name=belt values="radius1 + gap, radius2 + gap, centers, belt_thick, flange + gap, groove - 2 * gap"
@@ -520,7 +545,7 @@ export const sprocketAndChain: ExampleSpec = {
   description: "Two sprockets and an approximate chain loop (one rigid body of rollers and plates) that follows them. Change turn to spin the sprockets.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the sprockets are turned, in degrees (both the same way)
         set name=turn value=0
@@ -540,8 +565,8 @@ export const sprocketAndChain: ExampleSpec = {
         set name=span value=5
         # the radius of the circle through the pins, where the rollers sit: its
         # chord, from a pin to the next, is a pitch
-        set name=radius value="pitch / (2 * sin(180 / teeth))"
-        set name=step value="360 / teeth"
+        set name=ring_radius value="pitch / (2 * sin(180 / teeth))"
+        set name=tooth_step value="360 / teeth"
         set name=centers value="span * pitch"
         # the side plates stand off the sprocket and each reach a little past the
         # rollers, so that they are one body with them
@@ -551,12 +576,17 @@ export const sprocketAndChain: ExampleSpec = {
         # teeth round each sprocket
         set name=total value="2 * span + teeth"
         # the chain moves round by one link for each tooth the sprocket turns
-        set name=shift value="turn / step"
+        set name=shift value="turn / tooth_step"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=sprocket values="teeth, pitch, roller, gap, tip, thick, bore, 0, turn"
         use name=sprocket values="teeth, pitch, roller, gap, tip, thick, bore, centers, turn"
         union name=chain
           repeat times=total counter=j
-            use name=chain_link values="j + shift, total, span, teeth / 2, centers, pitch, radius, step, roller, plate_radius, plate, gap, thick"
+            use name=chain_link values="j + shift, total, span, teeth / 2, centers, pitch, ring_radius, tooth_step, roller, plate_radius, plate, gap, thick"
       `,
     },
     {
@@ -634,7 +664,7 @@ export const scissorGear: ExampleSpec = {
   description: "An anti-backlash gear: two thin gear halves on one hub, offset by a small angle, with a mate as thick as both. Change turn or offset.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the scissor gear is turned, in degrees: the mate follows
         set name=turn value=0
@@ -660,6 +690,11 @@ export const scissorGear: ExampleSpec = {
         # the mate turns the other way, slower in proportion to its teeth, and
         # starts half a tooth round, as the pair of a spur gear does
         set name=mate_turn value="180 - 180 / mate_teeth - turn * teeth / mate_teeth"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # the hub: a shaft with a flange under the halves
         union name=hub
           cylinder r=hub_radius h="2 * half + 3 * gap + 2"
@@ -693,7 +728,7 @@ export const cycloidalDrive: ExampleSpec = {
   description: "An eccentric cam circles a lobed disc inside a ring of pins, and output pins in the disc slow it by one lobe a turn. Change turn.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the input shaft (the cam) is turned, in degrees
         set name=turn value=0
@@ -718,6 +753,11 @@ export const cycloidalDrive: ExampleSpec = {
         # the disc's middle goes round the cam's circle, and the disc itself turns
         # back one lobe for each turn of the cam: that rolls the pins along its edge
         set name=disc_turn value="-turn / ratio"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # the ring of pins, which stays still
         use name=pin_ring values="pins, ring_circle, pin_radius, thick"
         # the disc: its middle is where the cam's is
@@ -800,7 +840,7 @@ export const differentialGear: ExampleSpec = {
   description: "An approximate bevel differential: two side gears, two pinions on a cross pin and a carrier. Change turn (carrier) and spin (the axles).",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the carrier is turned about the axle line, in degrees: both
         # side gears go round with it
@@ -830,6 +870,11 @@ export const differentialGear: ExampleSpec = {
         set name=phase_right value=0
         set name=phase_left value=0
         set name=phase_pinion value="180 / teeth"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # the right side gear, on the axle that points along +x
         transform x=outer ry=-90
           use name=side_gear values="teeth, module, face, backlash, cone, axle_radius, -(turn + spin) + phase_right"

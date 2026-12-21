@@ -17,6 +17,7 @@ import { hiddenEntriesUsed, offers } from "blockspression/src/language/modes";
 import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
 import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { UI_MODES } from "../src/cadfly/cad/modes";
+import { variableBlock } from "./helpers/variables";
 
 /**
  * The built-in examples: each builds without a problem, each mode offers the
@@ -88,9 +89,9 @@ const program = (name: string): Program => structuredClone(exampleById(name)!.pr
 /** The blocks of the script that builds */
 const buildBlocks = (p: Program): Block[] => p.find((s) => s.name === BUILD)!.blocks;
 
-/** Set the variable made by the `set` block of `build` with this name */
+/** Set the variable made by the `set` block, in a global script or in `build`, with this name */
 function setVariable(p: Program, name: string, value: string) {
-  const found = buildBlocks(p).find((b) => b.kind === "set" && b.args.name === name);
+  const found = variableBlock(p, name);
   if (!found) throw new Error(`no variable ${name}`);
   found.args.value = value;
 }

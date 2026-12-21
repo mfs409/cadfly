@@ -8,8 +8,9 @@ import { cSocketBallJoint } from "../src/cadfly/examples/ballJoints";
 import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { changeVariables, variableBlock } from "./helpers/variables";
 
 /**
  * The C-shaped ball socket: two separate bodies, the ball centered in the cavity
@@ -31,13 +32,7 @@ const MIDDLE = 3 + 18;
  */
 function program(changes: Record<string, string> = {}): Program {
   const p = structuredClone(readExample(cSocketBallJoint).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  let n = 0;
-  for (const [name, value] of Object.entries(changes)) {
-    const at = build.blocks.findIndex((b) => b.kind === "set" && b.args.name === name);
-    if (at < 0) throw new Error(`no variable ${name}`);
-    build.blocks.splice(at + 1, 0, { id: `changed${++n}`, kind: "set", args: { name, value } });
-  }
+  changeVariables(p, changes);
   return p;
 }
 
@@ -164,7 +159,7 @@ describe("the example", () => {
     expect(pieces(socket)).toBe(1);
     expect(overlapVolume(k, stud, socket)).toBeLessThanOrEqual(OVERLAP_VOLUME);
     // the arms are at rest by default
-    expect(program().find((s) => s.name === BUILD)!.blocks.find((b) => b.kind === "set" && b.args.name === "flex")!.args.value).toBe("0");
+    expect(variableBlock(program(), "flex")!.args.value).toBe("0");
   });
 
   test("the ball is centered in the cavity, with the gap the example asks for", () => {

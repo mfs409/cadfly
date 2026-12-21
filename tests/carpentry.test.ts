@@ -9,8 +9,9 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { setVariables, variableNames } from "./helpers/variables";
 
 /**
  * The woodworking joint examples: each builds, its parts are the size that
@@ -28,12 +29,7 @@ const BY_ID = new Map<string, ExampleSpec>(Object.values(joints).map((spec) => [
 /** A copy of the example's program, with some of the variables of `build` given other values */
 function program(id: string, changes: Record<string, string> = {}): Program {
   const p = structuredClone(readExample(BY_ID.get(id)!).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  for (const [name, value] of Object.entries(changes)) {
-    const found = build.blocks.find((b) => b.kind === "set" && b.args.name === name);
-    if (!found) throw new Error(`no variable ${name}`);
-    found.args.value = value;
-  }
+  setVariables(p, changes);
   return p;
 }
 
@@ -125,8 +121,7 @@ describe("the woodworking examples", () => {
       expect(e.description.length).toBeLessThanOrEqual(140);
       expect(e.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
       // each has the variables that its description promises
-      const build = e.program.find((s) => s.name === BUILD)!;
-      const variables = build.blocks.filter((b) => b.kind === "set").map((b) => b.args.name as string);
+      const variables = variableNames(e.program);
       expect(variables).toContain("clearance");
       expect(variables).toContain("apart");
       for (const v of variables) expect(v).toMatch(/^[a-z]+(_[a-z]+)*$/);

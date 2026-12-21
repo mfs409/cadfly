@@ -21,7 +21,9 @@ export const livingHinge: ExampleSpec = {
   id: "living-hinge",
   name: "Living hinge",
   description: "Two panels joined by a thin strip, printed as one piece: the strip is thin enough to bend again and again.",
-  build: `
+  scripts: [
+    {
+      text: `
     # The panels: how wide each is (across the hinge), how long (along the
     # hinge) and how thick.
     set name=panel_w value=30
@@ -35,6 +37,11 @@ export const livingHinge: ExampleSpec = {
     set name=strip value=2
     # How far the strip reaches into each panel, so that it is one body with them.
     set name=lap value=0.5
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # Print this lying flat, as it is drawn. The strip is then the first few
     # layers, and the plastic runs along the strip, so it bends along its
     # layers and does not split between them. A strip that stood on its edge
@@ -45,7 +52,9 @@ export const livingHinge: ExampleSpec = {
       box name="left panel" w=panel_w d=panel_d h=panel_t x="-(panel_w + strip) / 2"
       box name="right panel" w=panel_w d=panel_d h=panel_t x="(panel_w + strip) / 2"
       box name="hinge strip" w="strip + 2 * lap" d=panel_d h=thick
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -61,7 +70,6 @@ export const chainLinks: ExampleSpec = {
   description: "A chain of five separate links printed in place: each passes through the hole of the next with room to move.",
   scripts: [
     {
-      name: BUILD,
       text: `
         # The size of a link: how wide its bar is, how thick it is, and the size of
         # its hole. The hole is wider than a link is thick by gap on each side, so
@@ -80,6 +88,11 @@ export const chainLinks: ExampleSpec = {
         set name=farthest value="hole_l - gap"
         set name=stretch value=0
         set name=pitch value="nearest + 0.4 * (farthest - nearest) + stretch"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print the chain as it is drawn: the flat links hang in the upright links
         # and need supports under them, which come off once the chain is free.
         use name=chain_links values="bar, wire, hole_w, hole_l, pitch"
@@ -135,7 +148,6 @@ export const universalJoint: ExampleSpec = {
   description: "A Cardan joint printed in place: two yokes and a cross, each separate, with room at every pin. Change bend and tilt to move it.",
   scripts: [
     {
-      name: BUILD,
       text: `
         # The pins of the cross are pin in radius, the holes are pin + gap, and the
         # ball in the middle has radius ball. Each arm of a yoke is wall thick, and
@@ -151,6 +163,11 @@ export const universalJoint: ExampleSpec = {
         # reaches the other yoke.
         set name=bend value=0
         set name=tilt value=0
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print it as it is drawn, lying on its side, with supports under the
         # shafts and arms; the ball is held off the arms by gap all round, so
         # it is free once the supports are out.
@@ -232,7 +249,6 @@ export const fourBarLinkage: ExampleSpec = {
   description: "A crank, coupler and rocker on a ground link, printed in place with captive pins. Set crank (degrees) to pose it.",
   scripts: [
     {
-      name: BUILD,
       text: `
         # The lengths between pins: the ground (from the crank's pin to the
         # rocker's), the crank, the coupler and the rocker. For the crank to turn
@@ -251,6 +267,11 @@ export const fourBarLinkage: ExampleSpec = {
         # The angle of the crank in degrees (0 points along the ground, toward the
         # rocker's pin).
         set name=crank value=0
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print it as it is drawn, flat. The links float gap above each other, so
         # use a layer height of 0.3 or less at the gaps.
         use name=four_bar_parts values="span, crank_len, coupler_len, rocker_len, pin, gap, end, thick, crank"
@@ -349,7 +370,7 @@ export const genevaDrive: ExampleSpec = {
   description: "A driver wheel with a pin turns a four-slot Geneva wheel a quarter turn at a time. Set turn (degrees) to pose both wheels.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # How far apart the two axles are. The pin of the driver is as far from its
         # axle as the axle distance times the sine of 45 degrees (half of a quarter
@@ -359,7 +380,7 @@ export const genevaDrive: ExampleSpec = {
         set name=pin value=3
         set name=gap value=0.4
         set name=thick value=4
-        set name=reach value="axles * sin(45)"
+        set name=arm_reach value="axles * sin(45)"
         # The driver's angle in degrees: 0 has its pin pointing at the other axle.
         set name=turn value=0
         # How far each side of the pin the round rim of the driver is cut away, so
@@ -373,7 +394,7 @@ export const genevaDrive: ExampleSpec = {
         # -reach * sin(a) / (axles - reach * cos(a)).
         set name=wrapped value="turn - 360 * round(turn / 360)"
         set name=a value="max(-45, min(45, wrapped))"
-        set name=slope value="-reach * sin(a) / (axles - reach * cos(a))"
+        set name=slope value="-arm_reach * sin(a) / (axles - arm_reach * cos(a))"
         # There is no arctangent block, so the angle comes from a series. Halving
         # the angle first (half = tan of half the angle, a number under 0.42) makes the
         # series short and exact to better than 0.001 degrees: the angle is
@@ -381,6 +402,11 @@ export const genevaDrive: ExampleSpec = {
         set name=half value="slope / (1 + sqrt(1 + slope * slope))"
         set name=h2 value="half * half"
         set name=wheel_turn value="(360 / pi) * half * (1 - h2 / 3 + h2 * h2 / 5 - h2 * h2 * h2 / 7 + h2 * h2 * h2 * h2 / 9)"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print it as it is drawn. The slotted wheel floats gap over its boss, and
         # the driver's arm floats gap under it; both wheels are held on by the
         # heads of their axles.

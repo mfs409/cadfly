@@ -33,6 +33,12 @@ describe("the blocks", () => {
     expect(script.blocks.map((b) => b.args.hole)).toEqual([true, false, true]);
   });
 
+  test("of a script that is written closed are closed, and the others are not marked", () => {
+    const [globals, build] = programFromText([{ collapsed: true, text: "set name=w value=2" }, { name: BUILD, text: "box w=w" }]);
+    expect(globals.collapsed).toBe(true);
+    expect("collapsed" in build).toBe(false);
+  });
+
   test("keep hidden and disabled", () => {
     const [script] = programFromText([{ text: "transform z=1 disabled\n  box hidden" }]);
     expect(script.blocks[0]).toMatchObject({ disabled: true });

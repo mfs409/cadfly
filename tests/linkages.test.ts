@@ -4,10 +4,11 @@ import { overlapVolume } from "../src/cadfly/geometry/clearance";
 import { sharedKernel } from "./helpers/kernel";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { readExample } from "../src/cadfly/examples/read";
 import { chainLinks, fourBarLinkage, genevaDrive, livingHinge, universalJoint } from "../src/cadfly/examples/linkages";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
+import { setVariables, variableBlock } from "./helpers/variables";
 
 /**
  * The linkage examples: the living hinge is one body, and each print-in-place
@@ -43,12 +44,7 @@ function bodies(solid: Solid): number {
 /** A copy of an example's program, with some of the variables of `build` given other values (as text) */
 function withVariables(spec: ExampleSpec, values: Record<string, string | number>): Program {
   const program = structuredClone(readExample(spec).program);
-  const build = program.find((s) => s.name === BUILD)!;
-  for (const [name, value] of Object.entries(values)) {
-    const found = build.blocks.find((b) => b.kind === "set" && b.args.name === name);
-    if (!found) throw new Error(`no variable ${name}`);
-    found.args.value = String(value);
-  }
+  setVariables(program, values);
   return program;
 }
 
@@ -326,7 +322,7 @@ describe("geneva drive", () => {
 
   test("a slotted wheel that is 8 degrees out of step with the pin is found", () => {
     const program = withVariables(genevaDrive, { turn: 20 });
-    const found = program.find((sc) => sc.name === BUILD)!.blocks.find((b) => b.kind === "set" && b.args.name === "wheel_turn")!;
+    const found = variableBlock(program, "wheel_turn")!;
     found.args.value = `(${found.args.value}) + 8`;
     const r = runProgram(k, program, {}, false, true);
     expect(r.problem).toBeUndefined();

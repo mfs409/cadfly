@@ -9,8 +9,9 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { setVariables } from "./helpers/variables";
 
 /**
  * The gear examples: each builds, its teeth and sizes are what the formulas
@@ -26,12 +27,7 @@ const BY_ID = new Map<string, ExampleSpec>(Object.values(gearExamples).map((spec
 /** A copy of the example's program, with some of the variables of `build` given other values */
 function program(id: string, changes: Record<string, string> = {}): Program {
   const p = structuredClone(readExample(BY_ID.get(id)!).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  for (const [name, value] of Object.entries(changes)) {
-    const found = build.blocks.find((b) => b.kind === "set" && b.args.name === name);
-    if (!found) throw new Error(`no variable ${name}`);
-    found.args.value = value;
-  }
+  setVariables(p, changes);
   return p;
 }
 

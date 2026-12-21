@@ -105,7 +105,6 @@ export const spurGearPair: ExampleSpec = {
   description: "Two involute spur gears with different tooth counts, a little backlash apart. Change turn to spin the first gear and watch the teeth mesh.",
   scripts: [
     {
-      name: BUILD,
       text: `
         # how far the first gear is turned, in degrees: the second follows
         set name=turn value=0
@@ -124,6 +123,11 @@ export const spurGearPair: ExampleSpec = {
         # starts half a tooth round, so that a tooth of the first gear faces a
         # gap of the second
         set name=turn2 value="180 - 180 / teeth2 - turn * teeth1 / teeth2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=gear values="teeth1, module, thick, bore, backlash, 0, 0, 0, 0, turn"
         use name=gear values="teeth2, module, thick, bore, backlash, 0, distance, 0, 0, turn2"
       `,
@@ -145,7 +149,7 @@ export const rackAndPinion: ExampleSpec = {
   description: "A pinion and a straight rack with matching teeth. Change turn to spin the pinion and the rack slides along.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the pinion is turned, in degrees
         set name=turn value=0
@@ -163,6 +167,11 @@ export const rackAndPinion: ExampleSpec = {
         # a turn of the pinion rolls its pitch circle along the rack, so the
         # rack slides by the length of that arc
         set name=slide value="turn * pi / 180 * radius"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=gear values="teeth, module, thick, bore, backlash, 0, 0, 0, 0, turn"
         use name=rack values="rack_teeth, module, thick, base, backlash, slide, -radius, 0"
       `,
@@ -216,7 +225,7 @@ export const helicalGearPair: ExampleSpec = {
   description: "Two helical gears of opposite hand: the extrude block's twist leans the teeth. Change turn to spin the first gear.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the first gear is turned, in degrees: the second follows
         set name=turn value=0
@@ -235,6 +244,11 @@ export const helicalGearPair: ExampleSpec = {
         # teeth: both gears' teeth lean at the same angle on the pitch circles
         set name=twist2 value="-twist1 * teeth1 / teeth2"
         set name=turn2 value="180 - 180 / teeth2 - turn * teeth1 / teeth2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=gear values="teeth1, module, thick, bore, backlash, twist1, 0, 0, 0, turn"
         use name=gear values="teeth2, module, thick, bore, backlash, twist2, distance, 0, 0, turn2"
       `,
@@ -258,7 +272,7 @@ export const bevelGearPair: ExampleSpec = {
   description: "An approximate straight bevel pair at 90 degrees: tapered teeth that point at the corner where the axes meet. Change turn to spin it.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the first gear is turned, in degrees: the second follows
         set name=turn value=0
@@ -278,6 +292,11 @@ export const bevelGearPair: ExampleSpec = {
         set name=outer2 value="module * teeth1 / 2"
         # the second gear turns about its own axis, and starts half a tooth round
         set name=turn2 value="180 / teeth2 - turn * teeth1 / teeth2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # the first gear stands with its outer end up and its teeth narrowing
         # downwards, to the corner at the origin
         transform z=outer1 rx=180
@@ -328,7 +347,7 @@ export const planetaryGear: ExampleSpec = {
   description: "A sun gear, three planets and a fixed ring gear. Change turn to spin the sun: the planets spin and travel round it.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the sun is turned, in degrees
         set name=turn value=0
@@ -352,6 +371,11 @@ export const planetaryGear: ExampleSpec = {
         # by sun_teeth / planet_teeth. It starts half a tooth round, so that a
         # gap of the planet faces a tooth of the sun
         set name=spin value="180 - 180 / planet_teeth - (turn - carrier) * sun_teeth / planet_teeth + carrier"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=gear values="sun_teeth, module, thick, bore, backlash, 0, 0, 0, 0, turn"
         use name=gear values="planet_teeth, module, thick, bore, backlash, 0, orbit * cos(carrier), orbit * sin(carrier), 0, spin"
         use name=gear values="planet_teeth, module, thick, bore, backlash, 0, orbit * cos(carrier + 120), orbit * sin(carrier + 120), 0, spin"
@@ -397,7 +421,7 @@ export const wormGear: ExampleSpec = {
   description: "An approximate worm and wheel: the thread is exact, the wheel is a leaning gear. Change turn to spin the worm.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # how far the worm is turned, in degrees
         set name=turn value=0
@@ -427,6 +451,11 @@ export const wormGear: ExampleSpec = {
         # trying: a different worm needs a different number)
         set name=wheel_start value=10.3
         set name=wheel_turn value="wheel_start - turn * starts / teeth"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=gear values="teeth, module, thick, bore, backlash, lean, 0, 0, 0, wheel_turn"
         use name=worm values="starts, module, worm_radius, worm_length, bore, backlash, distance, -worm_length / 2, thick / 2, turn"
       `,

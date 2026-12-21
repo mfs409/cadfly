@@ -1,3 +1,4 @@
+import { BUILD } from "blockspression/src/language/types";
 import type { ExampleSpec } from "./types";
 
 /**
@@ -22,7 +23,9 @@ export const dShaftHub: ExampleSpec = {
   id: "d-shaft-hub",
   name: "D-shaft hub",
   description: "A hub with a D-shaped bore for a 5 mm D shaft (4.5 mm flat distance), with the shaft drawn inside it and a clearance all round.",
-  build: `
+  scripts: [
+    {
+      text: `
     # The shaft: its diameter, and how far its flat is from the opposite side of
     # the shaft (a 5 mm D shaft with a 4.5 mm flat distance has a flat 0.5 mm deep).
     set name=shaft_d value=5
@@ -37,6 +40,11 @@ export const dShaftHub: ExampleSpec = {
     set name=turn value=0
     # The flat is at this x, with the round side of the shaft on the other side.
     set name=flat_x value="flat_distance - shaft_d / 2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name=hub
         cylinder r=hub_r h=hub_h
@@ -49,7 +57,9 @@ export const dShaftHub: ExampleSpec = {
       intersect name=shaft
         cylinder r="shaft_d / 2" h=shaft_len z=-5
         box w=20 d=20 h=shaft_len x="flat_x - 10" z=-5
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -62,7 +72,10 @@ export const hexShaftCoupler: ExampleSpec = {
   id: "hex-shaft-coupler",
   name: "Hex shaft coupler",
   description: "A coupler with a hex bore from each end (6 mm across flats) joining two hex shafts, with a clearance and a web between them.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # The distance across the flats of both shafts, and the clearance added to
     # it for each bore.
     set name=flats value=6
@@ -82,6 +95,11 @@ export const hexShaftCoupler: ExampleSpec = {
     # sqrt(3) times the radius of that circle.
     set name=shaft_r value="flats / sqrt(3)"
     set name=bore_r value="(flats + 2 * clearance) / sqrt(3)"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name=coupler
         cylinder r=outer_r h=total
@@ -103,7 +121,9 @@ export const hexShaftCoupler: ExampleSpec = {
         polygon
           repeat times=6 counter=i
             point u="shaft_r * cos(60 * i)" v="shaft_r * sin(60 * i)"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -117,7 +137,10 @@ export const keyedHub: ExampleSpec = {
   id: "keyed-hub",
   name: "Keyed hub",
   description: "A hub with a keyway, a round 8 mm shaft with a key seat, and a separate 2 mm key between them, each with a clearance.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=shaft_r value=4
     # The key is key_w wide and key_h tall, and key_len long.
     set name=key_w value=2
@@ -137,6 +160,11 @@ export const keyedHub: ExampleSpec = {
     set name=floor_x value="shaft_r - seat_depth"
     set name=key_x value="floor_x + clearance"
     set name=slot_top value="key_x + key_h + clearance"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name=shaft
         cylinder r=shaft_r h=shaft_len z=-4
@@ -149,7 +177,9 @@ export const keyedHub: ExampleSpec = {
         box w=slot_top d="key_w + 2 * clearance" h="hub_h + 2" x="slot_top / 2" z=-1
     transform rz=turn
       box name=key w=key_h d=key_w h=key_len x="key_x + key_h / 2" z="(hub_h - key_len) / 2"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -163,7 +193,10 @@ export const setScrewHub: ExampleSpec = {
   id: "set-screw-hub",
   name: "Set-screw hub",
   description: "A hub on a round 5 mm shaft with a radial M3 set-screw hole and a hex nut trap that the nut drops into from the top.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=shaft_d value=5
     set name=clearance value=0.1
     set name=hub_r value=9
@@ -180,6 +213,11 @@ export const setScrewHub: ExampleSpec = {
     set name=nut_x value="bore_r + 1.5"
     set name=pocket_r value="(nut_flats + 2 * clearance) / sqrt(3)"
     set name=pocket_t value="nut_t + 2 * clearance"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name=hub
         cylinder r=hub_r h=hub_h
@@ -197,7 +235,9 @@ export const setScrewHub: ExampleSpec = {
         box w=pocket_t d="nut_flats + 2 * clearance" h="hub_h / 2 + 1" x="nut_x + pocket_t / 2" z="hub_h / 2"
     transform rz=turn
       cylinder name=shaft r="shaft_d / 2" h=shaft_len z=-4
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -212,7 +252,10 @@ export const splineCoupling: ExampleSpec = {
   id: "spline-coupling",
   name: "Spline coupling",
   description: "A splined shaft in a hub with matching internal splines, 0.2 mm clearance. Change teeth to change the spline; turn spins both.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # How many teeth, the radius to the root of the teeth and to their tips.
     set name=teeth value=6
     set name=root_r value=4
@@ -234,6 +277,11 @@ export const splineCoupling: ExampleSpec = {
     set name=groove_tip_r value="tip_r + clearance"
     set name=groove_root_half value="root_half + clearance / root_r * 180 / pi"
     set name=groove_tip_half value="tip_half + clearance / tip_r * 180 / pi"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       extrude name=shaft offset=-5 height=shaft_len
         polygon
@@ -252,7 +300,9 @@ export const splineCoupling: ExampleSpec = {
               point u="groove_tip_r * cos(i * pitch - groove_tip_half)" v="groove_tip_r * sin(i * pitch - groove_tip_half)"
               point u="groove_tip_r * cos(i * pitch + groove_tip_half)" v="groove_tip_r * sin(i * pitch + groove_tip_half)"
               point u="groove_root_r * cos(i * pitch + groove_root_half)" v="groove_root_r * sin(i * pitch + groove_root_half)"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -269,7 +319,10 @@ export const oldhamCoupling: ExampleSpec = {
   id: "oldham-coupling",
   name: "Oldham coupling",
   description: "Two hubs with crossed tongues and a floating disc with crossed slots, 0.4 mm clearance. Offset shifts the shafts sideways; turn spins it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=clearance value=0.4
     # How far the upper shaft is off the lower one, in mm: keep it under 4. The
     # coupling still turns smoothly, and the disc swings from side to side.
@@ -293,6 +346,11 @@ export const oldhamCoupling: ExampleSpec = {
     # The disc's center is where the line of the lower tongue meets the line of the upper one.
     set name=disc_x value="offset * cos(turn) * cos(turn)"
     set name=disc_y value="offset * cos(turn) * sin(turn)"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name="lower hub"
         union
@@ -316,7 +374,9 @@ export const oldhamCoupling: ExampleSpec = {
           # The tongue hangs down from the plate along y.
           box w=tongue_w d=tongue_len h="tongue_h + 0.5" z="top_plate_z - tongue_h"
         cylinder r=bore_r h="boss_h + plate_t + 2" z="top_plate_z - 1"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -332,7 +392,10 @@ export const jawCoupling: ExampleSpec = {
   id: "jaw-coupling",
   name: "Jaw coupling",
   description: "Two jaw hubs with interleaved fingers and a separate flexible spider with a lobe in every gap, for teaching how a jaw coupling works.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=jaws value=3
     set name=clearance value=0.4
     set name=bore_r value=2.6
@@ -356,6 +419,11 @@ export const jawCoupling: ExampleSpec = {
     set name=spider_z value="plate_t + clearance"
     set name=top_plate_z value="spider_z + spider_t + clearance"
     set name=reach value="spider_t + clearance"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name="lower hub"
         union
@@ -397,7 +465,9 @@ export const jawCoupling: ExampleSpec = {
               point u="outer_r * cos(k * pitch / 2 + finger_half + lobe_margin)" v="outer_r * sin(k * pitch / 2 + finger_half + lobe_margin)"
               point u="outer_r * cos((k + 1) * pitch / 2 - finger_half - lobe_margin)" v="outer_r * sin((k + 1) * pitch / 2 - finger_half - lobe_margin)"
               point u="(inner_r - 2) * cos((k + 1) * pitch / 2 - finger_half - lobe_margin)" v="(inner_r - 2) * sin((k + 1) * pitch / 2 - finger_half - lobe_margin)"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -412,7 +482,10 @@ export const flexibleHelicalCoupler: ExampleSpec = {
   id: "flexible-helical-coupler",
   name: "Flexible helical coupler",
   description: "A cylinder with a bore each end and a stack of turned slits between them that let it bend (an approximation of a helical cut).",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # The shafts are 5 mm, and each bore is a clearance bigger.
     set name=shaft_d value=5
     set name=clearance value=0.1
@@ -434,6 +507,11 @@ export const flexibleHelicalCoupler: ExampleSpec = {
     set name=slit_start value="bore_depth + 2"
     set name=total value="2 * slit_start + slits * slit_pitch"
     set name=cut_from value="web - outer_r"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name=coupler
         cylinder r=outer_r h=total
@@ -446,5 +524,7 @@ export const flexibleHelicalCoupler: ExampleSpec = {
       cylinder name="lower shaft" r="shaft_d / 2" h=shaft_len z="bore_depth - 1 - shaft_len"
     transform rz=turn
       cylinder name="upper shaft" r="shaft_d / 2" h=shaft_len z="total - bore_depth + 1"
-  `,
+      `,
+    },
+  ],
 };

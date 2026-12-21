@@ -9,8 +9,9 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { changeVariables, variableBlock } from "./helpers/variables";
 
 /**
  * The second set of gear examples (herringbone, internal, compound, crown,
@@ -33,13 +34,7 @@ const BY_ID = new Map<string, ExampleSpec>(Object.values(gearExamples).map((spec
  */
 function program(id: string, changes: Record<string, string> = {}): Program {
   const p = structuredClone(readExample(BY_ID.get(id)!).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  let n = 0;
-  for (const [name, value] of Object.entries(changes)) {
-    const at = build.blocks.findIndex((b) => b.kind === "set" && b.args.name === name);
-    if (at < 0) throw new Error(`no variable ${name}`);
-    build.blocks.splice(at + 1, 0, { id: `changed${++n}`, kind: "set", args: { name, value } });
-  }
+  changeVariables(p, changes);
   return p;
 }
 
@@ -328,8 +323,7 @@ describe("compound gear train", () => {
   });
 
   test("the ratio is in a variable, and follows the tooth counts", () => {
-    const buildScript = program("compound-gear-train").find((s) => s.name === BUILD)!;
-    expect(buildScript.blocks.some((b) => b.kind === "set" && b.args.name === "ratio")).toBe(true);
+    expect(variableBlock(program("compound-gear-train"), "ratio")).toBeDefined();
     // a different second stage: the last gear has 36 teeth, so the ratio is 2 * 3 and the gear is bigger
     const bigger = partsOf("compound-gear-train", { teeth_d: "36", distance2: "module * (teeth_c + teeth_d) / 2" });
     const d = radii(bigger[2], 36 + 48, 0);
@@ -506,7 +500,7 @@ describe("sprocket and chain", () => {
   test("wrong versions are caught: rollers bigger than the gaps, or a chain that runs the wrong way", () => {
     expect(wrongOverlap("sprocket-and-chain", { gap: "-0.5" })).toBeDefined();
     // a chain that runs the other way from the sprockets
-    expect(wrongOverlap("sprocket-and-chain", { shift: "-turn / step", turn: "7" })).toBeDefined();
+    expect(wrongOverlap("sprocket-and-chain", { shift: "-turn / tooth_step", turn: "7" })).toBeDefined();
   });
 });
 

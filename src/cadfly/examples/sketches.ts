@@ -1,3 +1,4 @@
+import { BUILD } from "blockspression/src/language/types";
 import type { ExampleSpec } from "./types";
 
 /**
@@ -145,7 +146,9 @@ export const gear: ExampleSpec = {
   id: "gear",
   name: "Gear",
   description: "A repeat makes the points of the outline: four for each tooth, from the tooth's angle. Change teeth, outer and depth.",
-  build: `
+  scripts: [
+    {
+      text: `
     set name=teeth value=14
     set name=outer value=20
     set name=depth value=4
@@ -154,6 +157,11 @@ export const gear: ExampleSpec = {
     # each tooth takes this many degrees, and its root is this far out
     set name=pitch value="360 / teeth"
     set name=root value="outer - depth"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     extrude name=gear height=thick
       polygon
         repeat times=teeth counter=i
@@ -165,7 +173,9 @@ export const gear: ExampleSpec = {
           point u="root * cos(turn + 0.25 * pitch)" v="root * sin(turn + 0.25 * pitch)"
       # the hole for the shaft
       circle r=bore hole
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -178,7 +188,9 @@ export const raindrop: ExampleSpec = {
   id: "raindrop",
   name: "Raindrop",
   description: "A repeat makes the points around the bottom of the drop's outline, which is revolved. Change sharp to change the tip.",
-  build: `
+  scripts: [
+    {
+      text: `
     set name=radius value=12
     # how far round from the axis the straight side touches the circle: a bigger
     # number is a longer, sharper tip
@@ -189,13 +201,20 @@ export const raindrop: ExampleSpec = {
     # the circle is drawn from the bottom (-90 degrees) to the touching point
     set name=last value="90 - sharp"
     set name=steps value=36
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     revolve name=raindrop
       polygon
         repeat times="steps + 1" counter=i
           set name=angle value="-90 + i * (last + 90) / steps"
           point u="radius * cos(angle)" v="radius + radius * sin(angle)"
         point u=0 v=tip
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -387,7 +406,9 @@ export const roundHeart: ExampleSpec = {
   id: "round-heart",
   name: "Round heart",
   description: "A repeat draws the heart's outline, and a stack of lofts that shrink toward the lobes puffs it out like a pillow.",
-  build: `
+  scripts: [
+    {
+      text: `
     set name=width value=40
     set name=thickness value=22
     set name=slices value=8
@@ -397,6 +418,11 @@ export const roundHeart: ExampleSpec = {
     # the heart curve is 32 wide and 28.9 high, so this is the size of one unit
     set name=unit value="width / 32"
     set name=center value="taper_center * 28.9 * unit"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # each loft goes from one angle to the next across the arc of a circle: its
     # height is thickness / 2 * sin(angle) and its outline's size is cos(angle),
     # from -84 degrees on the back to 84 on the front, where the outline is a
@@ -420,5 +446,7 @@ export const roundHeart: ExampleSpec = {
               polygon
                 repeat times=72 counter=n
                   point u="unit * 16 * sin(n * 5) * sin(n * 5) * sin(n * 5)" v="unit * (13 * cos(n * 5) - 5 * cos(n * 10) - 2 * cos(n * 15) - cos(n * 20) + 2.552)"
-  `,
+      `,
+    },
+  ],
 };

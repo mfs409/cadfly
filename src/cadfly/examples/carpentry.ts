@@ -1,3 +1,4 @@
+import { BUILD } from "blockspression/src/language/types";
 import type { ExampleSpec } from "./types";
 
 /**
@@ -20,7 +21,10 @@ export const mortiseAndTenon: ExampleSpec = {
   id: "mortise-and-tenon",
   name: "Mortise and tenon",
   description: "A rail ends in a tenon that fits a mortise in a post, with clearance to spare. Set apart to 0 to push it home.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the rail is pulled out of the post (0 = assembled)
@@ -39,6 +43,11 @@ export const mortiseAndTenon: ExampleSpec = {
     # the face of the post that the rail meets, and the height of the rail's middle
     set name=face value="post_size / 2"
     set name=mid_z value="rail_z + rail_h / 2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name=post
       box w=post_size d=post_size h=post_h
       box name=mortise w="mortise_depth + 1" d="tenon_w + 2 * clearance" h="tenon_h + 2 * clearance" x="face - mortise_depth / 2 + 0.5" z="mid_z - tenon_h / 2 - clearance"
@@ -46,7 +55,9 @@ export const mortiseAndTenon: ExampleSpec = {
       box name="rail body" w=rail_len d=rail_d h=rail_h x="face + apart + rail_len / 2" z=rail_z
       # the tenon starts 1 inside the rail so that the two are one piece
       box name=tenon w="tenon_len + 1" d=tenon_w h=tenon_h x="face + apart - tenon_len / 2 + 0.5" z="mid_z - tenon_h / 2"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -60,7 +71,9 @@ export const halfLapJoint: ExampleSpec = {
   id: "half-lap-joint",
   name: "Half lap joint",
   description: "Two bars cross, each cut away over half its thickness, so they lie flush. Set apart to 0 to lower one onto the other.",
-  build: `
+  scripts: [
+    {
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the second bar is lifted off the first (0 = assembled)
@@ -68,6 +81,11 @@ export const halfLapJoint: ExampleSpec = {
     set name=bar_w value=20
     set name=bar_h value=10
     set name=bar_len value=60
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name="lower bar"
       box w=bar_len d=bar_w h=bar_h
       # the notch is open at the top and half the bar deep
@@ -77,7 +95,9 @@ export const halfLapJoint: ExampleSpec = {
       # the notch is open at the bottom, and clearance deeper than half so that
       # the bar rests on the lower one with room to spare
       box name=notch w="bar_w + 2" d="bar_w + 2 * clearance" h="bar_h / 2 + clearance + 1" z="apart - 1"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -90,7 +110,9 @@ export const bridleJoint: ExampleSpec = {
   id: "bridle-joint",
   name: "Bridle joint",
   description: "A rail ends in a tongue that fits a slot open across the top of a post. Set apart to 0 to slide the rail on.",
-  build: `
+  scripts: [
+    {
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the rail is pulled away from the post (0 = assembled)
@@ -100,6 +122,11 @@ export const bridleJoint: ExampleSpec = {
     set name=rail_h value=16
     set name=rail_len value=50
     set name=tongue value=8
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name=post
       box w=post_size d=post_size h=post_h
       # the slot runs through the post from front to back and is open at the top
@@ -108,7 +135,9 @@ export const bridleJoint: ExampleSpec = {
       box name=body w=post_size d=rail_len h=rail_h y="post_size / 2 + apart + rail_len / 2" z="post_h - rail_h"
       # the tongue goes all the way through the post, and 1 into the rail
       box name=tongue w=tongue d="post_size + 1" h=rail_h y="apart + 0.5" z="post_h - rail_h"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -122,7 +151,10 @@ export const miterJoint: ExampleSpec = {
   id: "miter-joint",
   name: "Miter joint",
   description: "Two bars meet at a right angle, each cut at 45 degrees, held by a thin key in a slot across the joint. Set apart to 0 to close it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the second bar is pulled away (0 = assembled)
@@ -137,6 +169,11 @@ export const miterJoint: ExampleSpec = {
     # corner, so that they are clearance apart
     set name=back value="clearance / sqrt(2)"
     set name=key_z value="(bar_h - key_h) / 2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name="first bar"
       extrude name="first bar outline" plane=XY height=bar_h
         polygon
@@ -158,7 +195,9 @@ export const miterJoint: ExampleSpec = {
         box name="key slot" w="key_len + 2 * clearance" d="key_t + 2 * clearance" h="key_h + 2 * clearance"
     transform x="bar_w / 2" y="bar_w / 2" z=key_z rz=-45
       box name=key w=key_len d=key_t h=key_h
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -171,7 +210,9 @@ export const tongueAndGroove: ExampleSpec = {
   id: "tongue-and-groove",
   name: "Tongue and groove",
   description: "Two boards joined edge to edge: a tongue along one edge fits a groove along the other. Set apart to 0 to join them.",
-  build: `
+  scripts: [
+    {
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the second board is slid away from the first (0 = assembled)
@@ -182,6 +223,11 @@ export const tongueAndGroove: ExampleSpec = {
     set name=tongue_t value=5
     set name=tongue_len value=6
     set name=edge value="board_w / 2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name="grooved board"
       box w=board_w d=board_len h=board_t
       # the groove runs the whole length of the edge, and is a little deeper
@@ -191,7 +237,9 @@ export const tongueAndGroove: ExampleSpec = {
       box name=board w=board_w d=board_len h=board_t x="edge + board_w / 2 + apart"
       # the tongue starts 1 inside the board so that the two are one piece
       box name=tongue w="tongue_len + 1" d=board_len h=tongue_t x="edge + apart - tongue_len / 2 + 0.5" z="(board_t - tongue_t) / 2"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -205,7 +253,10 @@ export const boxJointCorner: ExampleSpec = {
   id: "box-joint-corner",
   name: "Box joint corner",
   description: "The corner of an open box: two walls with interlocking fingers, and a bottom panel in a groove along each wall. Set apart to 0 to close it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the second wall is slid away along its length (0 = assembled)
@@ -218,6 +269,11 @@ export const boxJointCorner: ExampleSpec = {
     set name=base_t value=3
     set name=base_z value=4
     set name=tall value="layers * finger"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # the first wall owns the fingers at even heights and the second the odd
     subtract name="first wall"
       box w=run d=sheet h=tall x="run / 2" y="sheet / 2"
@@ -236,7 +292,9 @@ export const boxJointCorner: ExampleSpec = {
     subtract name="bottom panel"
       box w="run - sheet + groove_depth - clearance" d="run - sheet + groove_depth - clearance" h=base_t x="(sheet - groove_depth + clearance + run) / 2" y="(sheet - groove_depth + clearance + run) / 2" z=base_z
       box name="corner" w="sheet + clearance + 1" d="sheet + clearance + 1" h="base_t + 2" x="(sheet + clearance - 1) / 2" y="(sheet + clearance - 1) / 2" z="base_z - 1"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -249,7 +307,9 @@ export const biscuitJoint: ExampleSpec = {
   id: "biscuit-joint",
   name: "Biscuit joint",
   description: "Two boards edge to edge, held by a lens-shaped biscuit that sits half in a pocket in each. Set apart to 0 to join them.",
-  build: `
+  scripts: [
+    {
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the second board is slid away from the first (0 = assembled)
@@ -261,6 +321,11 @@ export const biscuitJoint: ExampleSpec = {
     set name=biscuit_w value=14
     set name=biscuit_t value=4
     set name=seam value="board_w / 2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # a lens is a sphere stretched to size: this is the unit sphere centered on the origin
     subtract name="first board"
       box w=board_w d=board_len h=board_t
@@ -272,7 +337,9 @@ export const biscuitJoint: ExampleSpec = {
         sphere name=pocket r=1 z=-1
     transform x=seam z="board_t / 2" sx="biscuit_len / 2" sy="biscuit_w / 2" sz="biscuit_t / 2"
       sphere name=biscuit r=1 z=-1
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -287,7 +354,10 @@ export const pocketHoleJoint: ExampleSpec = {
   id: "pocket-hole-joint",
   name: "Pocket hole joint",
   description: "A rail on a plate, held by a screw that goes in at a slant through a pocket hole in its back. Set apart to 0 to stand it on the plate.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # 0.2 mm of clearance suits a press or glue fit
     set name=clearance value=0.2
     # how far the rail and its screw are lifted off the plate (0 = assembled)
@@ -306,6 +376,11 @@ export const pocketHoleJoint: ExampleSpec = {
     set name=pilot_depth value=10
     set name=counterbore_floor value=22
     set name=foot value="plate_t + apart"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name=plate
       box w=plate_size d=plate_size h=plate_t
       # the pilot hole for the screw's tip is turned the same way as the screw
@@ -322,5 +397,7 @@ export const pocketHoleJoint: ExampleSpec = {
       union name=screw
         cylinder name=shaft r=shaft_r h="pilot_depth + counterbore_floor + clearance + 1" z="-pilot_depth"
         cylinder name=head r=head_r h=head_h z="counterbore_floor + clearance"
-  `,
+      `,
+    },
+  ],
 };

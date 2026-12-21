@@ -9,7 +9,7 @@ import { runProgram } from "../src/cadfly/cad/run";
 import { applyOps, type Op } from "../src/cadfly/assistant/ops";
 import { CAD_TEXT } from "../src/cadfly/cad/textLayout";
 import { readProject } from "../src/cadfly/cad/oldFiles";
-import type { Block, Program } from "blockspression/src/language/types";
+import { BUILD, type Block, type Program } from "blockspression/src/language/types";
 import { acceptingPoints, layoutProgram } from "blockspression/src/ui/layout";
 import { randomEdit, seeded } from "./helpers/randomEdits";
 import { CAD_BLOCKS } from "../src/cadfly/cad/definitions";
@@ -219,6 +219,6 @@ describe("where a repeat may be dropped depends on what it holds", () => {
     expect(offered.some((p) => "parentId" in p && p.parentId === outline.id)).toBe(false);
     expect(offered.some((p) => "scriptId" in p)).toBe(true);
     expect(() => validateProgram(CAD_BLOCKS, dropBlocks(CAD_BLOCKS, program, { parentId: outline.id, slotId: "points", index: 0 }, [repeat]))).toThrow(/repeat block cannot go in the points of a polygon block/);
-    expectOpenable(dropBlocks(CAD_BLOCKS, program, { scriptId: program[0].id, index: 0 }, [repeat]), false);
+    expectOpenable(dropBlocks(CAD_BLOCKS, program, { scriptId: program.find((s) => s.name === BUILD)!.id, index: 0 }, [repeat]), false);
   });
 });

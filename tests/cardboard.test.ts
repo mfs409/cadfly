@@ -11,6 +11,7 @@ import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { changeVariables } from "./helpers/variables";
 
 /**
  * The two cardboard clips: each example prints a row of four clips whose slots
@@ -46,13 +47,7 @@ const CLIPS = [
 /** The example, built as it is laid out for printing, with variables of `build` given other values if asked */
 function printed(spec: ExampleSpec, changes: Record<string, string> = {}): RunResult {
   const p = structuredClone(readExample(spec).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  let n = 0;
-  for (const [name, value] of Object.entries(changes)) {
-    const at = build.blocks.findIndex((b) => b.kind === "set" && b.args.name === name);
-    if (at < 0) throw new Error(`no variable ${name}`);
-    build.blocks.splice(at + 1, 0, { id: `changed${++n}`, kind: "set", args: { name, value } });
-  }
+  changeVariables(p, changes);
   const r = runProgram(k, p, {}, false, true);
   expect(r.problem).toBeUndefined();
   return r;

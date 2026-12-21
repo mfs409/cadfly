@@ -25,6 +25,8 @@ export interface ScriptText {
   name?: string;
   /** The names of its inputs, like "x, y" (none by default) */
   inputs?: string;
+  /** Whether the script is shown closed, so that only its header takes room (not closed by default) */
+  collapsed?: boolean;
   /** Its blocks as block text: one block per line, blocks inside another indented under it, `#` for notes */
   text: string;
 }

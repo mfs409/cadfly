@@ -8,7 +8,8 @@ import { snapInPinHinge } from "../src/cadfly/examples/hinges";
 import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
+import { changeVariables } from "./helpers/variables";
 
 /**
  * The snap-together joint examples can lay out a row to choose the clearance
@@ -54,13 +55,7 @@ const CASES: Case[] = [
  */
 function program(spec: ExampleSpec, changes: Record<string, string> = {}): Program {
   const p = structuredClone(readExample(spec).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  let n = 0;
-  for (const [name, value] of Object.entries(changes)) {
-    const at = build.blocks.findIndex((b) => b.kind === "set" && b.args.name === name);
-    if (at < 0) throw new Error(`no variable ${name}`);
-    build.blocks.splice(at + 1, 0, { id: `changed${++n}`, kind: "set", args: { name, value } });
-  }
+  changeVariables(p, changes);
   return p;
 }
 

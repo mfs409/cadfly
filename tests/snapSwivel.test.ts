@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { type RunResult, runProgram } from "../src/cadfly/cad/run";
 import { OVERLAP_VOLUME, TurnAxis, overlapVolume, sweepOverlap, turnAbout } from "../src/cadfly/geometry/clearance";
 import type { Solid } from "../src/cadfly/geometry/kernel";
 import { readExample } from "../src/cadfly/examples/read";
 import { snapSwivel } from "../src/cadfly/examples/joints";
 import { sharedKernel } from "./helpers/kernel";
+import { changeVariables } from "./helpers/variables";
 
 /**
  * The snap swivel: a block made with an inlay, holding a cup whose hole leads
@@ -24,13 +25,7 @@ const SIZE = { bodyH: 12, neck: 3, gap: 0.4, roof: 2, floor: 2, chamber: 7.5, fo
 /** The example, with some variables of `build` set to other values (each a new `set` right after the first one). */
 function program(changes: Record<string, string> = {}): Program {
   const p = structuredClone(readExample(snapSwivel).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  let n = 0;
-  for (const [name, value] of Object.entries(changes)) {
-    const at = build.blocks.findIndex((b) => b.kind === "set" && b.args.name === name);
-    if (at < 0) throw new Error(`no variable ${name}`);
-    build.blocks.splice(at + 1, 0, { id: `changed${++n}`, kind: "set", args: { name, value } });
-  }
+  changeVariables(p, changes);
   return p;
 }
 

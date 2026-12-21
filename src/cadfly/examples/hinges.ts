@@ -24,7 +24,10 @@ export const pianoHinge: ExampleSpec = {
   id: "piano-hinge",
   name: "Piano hinge",
   description: "A long hinge printed in place: many knuckles of two leaves alternate along one pin. Change open to swing it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # How many knuckles (an odd number, so that the fixed leaf has both ends),
     # how long each is along the hinge, and how wide they are.
     set name=knuckles value=9
@@ -44,6 +47,11 @@ export const pianoHinge: ExampleSpec = {
     set name=pitch value="knuckle_len + gap"
     set name=length value="knuckles * knuckle_len + (knuckles - 1) * gap"
     set name=reach value="knuckle_r + gap"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # The pin's line is x, at the height of the knuckles' middle. The fixed
     # leaf is on the negative y side, with the pin and every even knuckle.
     transform z=knuckle_r
@@ -68,7 +76,9 @@ export const pianoHinge: ExampleSpec = {
             extrude name=hole plane=YZ offset="(2 * i + 1) * pitch - 1" height="knuckle_len + 2"
               circle r="pin_r + gap"
         box name=plate w=length d="leaf - reach" h=thick x="length / 2" y="(reach + leaf) / 2" z="-knuckle_r"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -84,7 +94,10 @@ export const hingedBox: ExampleSpec = {
   id: "hinged-box",
   name: "Hinged box",
   description: "A box and lid printed in place with knuckles along the back edge: the lid clears the box at every open angle.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # The box's outside size, and how thick its walls and the lid are.
     set name=box_w value=50
     set name=box_d value=36
@@ -105,6 +118,11 @@ export const hingedBox: ExampleSpec = {
     set name=reach value="knuckle_r + gap"
     set name=knuckle_len value="(box_w - (knuckles - 1) * gap) / knuckles"
     set name=pitch value="knuckle_len + gap"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # The hinge's line is x, at the height of the box's top. The box is below
     # it, behind the line by reach, and the lid is gap above, and turns about
     # the line.
@@ -130,7 +148,9 @@ export const hingedBox: ExampleSpec = {
               box name=bridge w=knuckle_len d="reach + 1" h=lid_t x="(2 * i + 1) * pitch + knuckle_len / 2" y="(reach + 1) / 2" z=gap
             extrude name=hole plane=YZ offset="(2 * i + 1) * pitch - 1" height="knuckle_len + 2"
               circle r="pin_r + gap"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -145,7 +165,10 @@ export const hingeWithStop: ExampleSpec = {
   id: "hinge-with-stop",
   name: "Hinge with a stop",
   description: "A hinge printed in place whose leaves meet flat against wedge stops at max_open degrees: free below it, blocked past it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # How far the hinge may open before it stops, in degrees.
     set name=max_open value=90
     # How many knuckles (odd), their length and radius, the pin, and the
@@ -171,6 +194,11 @@ export const hingeWithStop: ExampleSpec = {
     set name=stop_from value="reach + 0.6"
     set name=lean value="(180 - max_open) / 2"
     set name=face_z value="thick - knuckle_r"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # The pin's line is x, at the height of the knuckles' middle.
     transform z=knuckle_r
       union name="fixed leaf"
@@ -204,7 +232,9 @@ export const hingeWithStop: ExampleSpec = {
             point u="stop_from + stop_w" v="face_z - 0.5"
             point u="stop_from + stop_w" v="(stop_from + stop_w) * tan(lean)"
             point u=stop_from v="stop_from * tan(lean)"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -226,7 +256,7 @@ export const snapInPinHinge: ExampleSpec = {
   description: "Two leaves and a barbed snap-in pin: apart pulls it out, and clearances prints four hole fits in a row to try.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
     # How far the pin is pulled out (mm), and how far the leaf is open (degrees).
     set name=apart value=0
@@ -266,6 +296,11 @@ export const snapInPinHinge: ExampleSpec = {
     set name=row value="min(clearances, 1)"
     # how far apart the hinges in a row are
     set name=row_pitch value="length + 12"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # The pin's line is x, at the height of the knuckles' middle. One leaf has
     # the even knuckles, on the negative y side, and the other the odd ones.
     repeat times="1 + 3 * row" counter=copy
@@ -315,7 +350,7 @@ export const snapInPinHinge: ExampleSpec = {
           transform x="length + 0.2" ry=90
             cylinder name=barb r="pin_r + barb_extra" top="pin_r - 0.5" h=barb_len
         box name=slit w="barb_len + 4" d=slit_w h="2 * pin_r + 2 * barb_extra + 2" x="length + 0.2 + barb_len - (barb_len + 4) / 2" z="-pin_r - barb_extra - 1"
-  `,
+      `,
     },
     tagScript,
   ],
@@ -333,7 +368,10 @@ export const foldingFlatHinge: ExampleSpec = {
   id: "folding-flat-hinge",
   name: "Flat-printing folding hinge",
   description: "Two panels printed flat joined by a thin row of knuckles on a pin: they fold from flat through 180 degrees without touching.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # How far the panels are folded, in degrees (0 is flat, 180 is face to face).
     set name=open value=90
     # The panels: thickness and how far each reaches from the hinge's line.
@@ -354,6 +392,11 @@ export const foldingFlatHinge: ExampleSpec = {
     # side of the line. Below the line the panels run from the bed (-axis) up to
     # a gap short of it.
     set name=axis value="panel_t + gap"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform z=axis
       union name="fixed panel"
         repeat times="(knuckles + 1) / 2" counter=i
@@ -374,7 +417,9 @@ export const foldingFlatHinge: ExampleSpec = {
             extrude name=hole plane=YZ offset="(2 * i + 1) * pitch - 1" height="knuckle_len + 2"
               circle r="pin_r + gap"
         box name=panel w=length d="panel_w - reach" h=panel_t x="length / 2" y="(reach + panel_w) / 2" z="-axis"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -395,7 +440,10 @@ export const figureElbow: ExampleSpec = {
   id: "figure-elbow",
   name: "Action figure elbow or knee",
   description: "A print-in-place elbow or knee for action figures: round limbs, a fork and tongue on a pin, bending one way to max_bend.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # How far the joint is bent, in degrees (0 is straight), and the most it
     # can bend before the limbs meet.
     set name=open value=60
@@ -416,6 +464,11 @@ export const figureElbow: ExampleSpec = {
     # its limb on the inside of the bend, and the size to cut with.
     set name=half value="max_bend / 2"
     set name=big value="limb_r + 1"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # The pin's line is x, at the height where the lower limb ends. The upper
     # limb is above it, and starts gap / 2 above the line; the lower limb is
     # below it, and starts gap / 2 below.
@@ -466,5 +519,7 @@ export const figureElbow: ExampleSpec = {
           circle r="end_r + gap"
         extrude name=hole plane=YZ offset="-big" height="2 * big"
           circle r="pin_r + gap"
-  `,
+      `,
+    },
+  ],
 };

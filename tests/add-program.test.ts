@@ -231,11 +231,14 @@ describe("the examples", () => {
     }
   });
 
-  test("a joint's variables stay inside its script, so they never touch the project's", () => {
+  test("a joint's variables that clash with the project's are renamed, so they never change the project's", () => {
     const project = program({ text: "set name=size value=50" }, build("box w=size d=size h=5"));
     const example = exampleById("dowel-joint")!;
     const { program: next } = addProgram(project, structuredClone(example.program), { title: example.name });
-    expect(globalNames(next)).toEqual(["size"]);
+    // the project's own `size` is still the first, and the joint's `size` came in under another name
+    expect(globalNames(next)[0]).toBe("size");
+    expect(globalNames(next)).toContain("size2");
+    expect(new Set(globalNames(next)).size).toBe(globalNames(next).length);
     const r = runProgram(k, next);
     expect(r.problem).toBeUndefined();
     expect(size(r)[0]).toBe(50);

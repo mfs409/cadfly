@@ -12,6 +12,7 @@ import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
 import { BUILD, type Block, type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { setVariables } from "./helpers/variables";
 
 /**
  * The motion examples: each builds, its moving parts are separate bodies with
@@ -36,12 +37,7 @@ function programOf(id: string, variables: Record<string, number> = {}): Program 
   const spec = SPECS.find((s) => s.id === id);
   if (!spec) throw new Error(`no example ${id}`);
   const program = structuredClone(readExample(spec).program);
-  const build = program.find((s) => s.name === BUILD)!;
-  for (const [name, value] of Object.entries(variables)) {
-    const found = build.blocks.find((b) => b.kind === "set" && b.args.name === name);
-    if (!found) throw new Error(`no variable ${name}`);
-    found.args.value = String(value);
-  }
+  setVariables(program, variables);
   return program;
 }
 

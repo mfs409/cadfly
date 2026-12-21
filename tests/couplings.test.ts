@@ -9,8 +9,9 @@ import { sharedKernel } from "./helpers/kernel";
 import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { setVariables, variableNames } from "./helpers/variables";
 
 /**
  * The coupling examples: each builds as the separate bodies it is meant to be,
@@ -30,12 +31,7 @@ function programOf(id: string, values: Record<string, string | number> = {}): Pr
   const spec = SPECS.find((s) => s.id === id);
   if (!spec) throw new Error(`no example ${id}`);
   const program = structuredClone(readExample(spec).program);
-  const build = program.find((s) => s.name === BUILD)!;
-  for (const [name, value] of Object.entries(values)) {
-    const found = build.blocks.find((b) => b.kind === "set" && b.args.name === name);
-    if (!found) throw new Error(`no variable ${name}`);
-    found.args.value = String(value);
-  }
+  setVariables(program, values);
   return program;
 }
 
@@ -166,7 +162,7 @@ describe("every coupling example", () => {
 
   test("has snake_case variables, a clearance, and a turn", () => {
     for (const spec of SPECS) {
-      const variables = structuredClone(readExample(spec).program).find((s) => s.name === BUILD)!.blocks.filter((b) => b.kind === "set").map((b) => String(b.args.name));
+      const variables = variableNames(readExample(spec).program);
       for (const name of variables) expect(name, spec.id).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);
       expect(variables, spec.id).toContain("clearance");
       expect(variables, spec.id).toContain("turn");

@@ -3,6 +3,7 @@ import { sharedKernel } from "./helpers/kernel";
 import { runProgram } from "../src/cadfly/cad/run";
 import { readExample } from "../src/cadfly/examples/read";
 import { triggerAndSear } from "../src/cadfly/examples/mechanisms";
+import { setVariables } from "./helpers/variables";
 
 /**
  * The trigger and sear example: a trigger on a pin whose nose holds a plunger
@@ -15,8 +16,11 @@ import { triggerAndSear } from "../src/cadfly/examples/mechanisms";
 const k = await sharedKernel();
 
 /** Run the example with `pull` and `spring` set, checking for overlaps. */
-const posed = (pull: number, spring = 0) =>
-  runProgram(k, readExample({ id: triggerAndSear.id, name: triggerAndSear.name, description: triggerAndSear.description, build: triggerAndSear.build!.replace("set name=pull value=0", `set name=pull value=${pull}`).replace("set name=spring value=1", `set name=spring value=${spring}`) }).program, {}, false, true);
+const posed = (pull: number, spring = 0) => {
+  const program = structuredClone(readExample(triggerAndSear).program);
+  setVariables(program, { pull, spring });
+  return runProgram(k, program, {}, false, true);
+};
 
 /** The highest point of a body, by its name. */
 const topOf = (pull: number, name: string) => {

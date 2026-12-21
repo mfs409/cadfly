@@ -53,6 +53,7 @@ export function programFromText(scripts: ScriptText[]): Program {
     id: `s${i + 1}`,
     ...(s.name !== undefined ? { name: s.name } : {}),
     ...(s.inputs !== undefined ? { inputs: s.inputs } : {}),
+    ...(s.collapsed ? { collapsed: true } : {}),
     blocks: blocksOf(parseBlocks(CAD_TEXT.kinds, s.text), nextId).map((b) => CAD_TEXT.layout.fromText(b)),
   }));
 }

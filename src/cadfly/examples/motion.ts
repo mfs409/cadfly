@@ -26,7 +26,7 @@ export const crankSlider: ExampleSpec = {
   description: "A crank, connecting rod and slider in a guide, printed in place. Set crank (degrees) and the slider goes where the rod puts it.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # The crank's length and the rod's length, both from pin to pin. The rod
         # must be longer than the crank, or the crank could not turn all the way
@@ -69,6 +69,11 @@ export const crankSlider: ExampleSpec = {
         set name=sx value="bx + sqrt(rod_len * rod_len - by * by)"
         set name=x_end value="crank_len + rod_len + slider_l / 2 + 6"
         set name=rail_start value="crank_len + end + 2"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print it as it is drawn, flat. The crank and slider are a gap above the
         # floor, the rod a gap above them, and the pin heads a gap above the rod.
         union name=frame
@@ -136,7 +141,7 @@ export const scotchYoke: ExampleSpec = {
   description: "A crank pin rides in the slot of a yoke, which slides to and fro by the crank's length times cos(crank). Set crank (degrees).",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # The crank's length is how far the pin is from the axle. The axle, the
         # pin and the guide pins have radius axle, pin and guide, every hole or
@@ -177,6 +182,11 @@ export const scotchYoke: ExampleSpec = {
         set name=left value="-(pin + gap + wall)"
         set name=right value="guide_x + crank_len + guide + gap + wall"
         set name=half_h value="crank_len + pin + gap + wall"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print it as it is drawn, flat. The crank's pin is as long as the yoke is
         # thick, and the yoke floats a gap above the crank.
         union name=frame
@@ -229,7 +239,7 @@ export const pantograph: ExampleSpec = {
   description: "Four bars in two crossing cells, joined by seven pins, printed in place. Set open (degrees) and the whole frame stretches.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # Each bar is 2 * half long from pin to pin, with a pin in the middle.
         # The bars of a cell cross at their middles. The angle of a bar to the
@@ -249,6 +259,11 @@ export const pantograph: ExampleSpec = {
         # layer and have heads a gap above it.
         set name=low_b value="thick + gap"
         set name=cap value="low_b + thick + gap"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print it as it is drawn, flat, with the bars of the upper layer floating
         # a gap above the lower ones.
         union name="bar 1"
@@ -313,7 +328,7 @@ export const scissorLift: ExampleSpec = {
   description: "A platform on two stacked X-shaped pairs of bars, joined by pins and printed in place. Set lift (degrees) to raise or lower it.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # Each bar is 2 * half long from pin to pin. The angle of the bars to the
         # horizontal is lift, so the platform is 4 * half * sin(lift) above the
@@ -352,6 +367,11 @@ export const scissorLift: ExampleSpec = {
         # how far up the whole is lifted when it is turned upright, so that the
         # bottom of the floor is on the ground
         set name=lift_z value="end + gap + floor_t"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         transform rx=90 z=lift_z
           union name=base
             box name=floor w="w_max + 24" d=floor_t h=depth x="w_max / 2" y="floor_top - floor_t / 2"
@@ -437,7 +457,7 @@ export const leadScrew: ExampleSpec = {
   description: "A threaded rod turns in two bearings, and a nut held between rails travels along it. Set turn (degrees): the nut moves lead per turn.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         # The thread: a core of radius core with crests depth higher, and a lead
         # of lead (the distance the nut moves for one turn). A thread of two
@@ -478,6 +498,11 @@ export const leadScrew: ExampleSpec = {
         # there, and the nut's hole must have its lobes in the same place, so
         # it is moved until they are, by the lead for each full turn.
         set name=hole_start value="thread_start + lead + lead * turn / 360"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # Print it as it is drawn. The rod lies on its side a gap above the plate, so
         # the thread needs supports under it that come out through the gap.
         subtract name=base
@@ -531,7 +556,10 @@ export const gimbal: ExampleSpec = {
   id: "gimbal",
   name: "Gimbal",
   description: "Three nested rings on pins, printed in place with 0.4 mm gaps. Set ring1 and ring2 (degrees) to tilt the middle and inner rings.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # How thick every ring is (up), how wide the wall of a ring is, and how far
     # apart the rings are. The space between rings is more than gap, because a
     # ring that is tipped over is a little wider than it is flat.
@@ -555,6 +583,11 @@ export const gimbal: ExampleSpec = {
     # ring2 tips the inner ring about its y pins.
     set name=ring1 value=0
     set name=ring2 value=0
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # Print it as it is drawn, flat. The rings are drawn centered on the middle
     # of the ring thickness, and then lifted by half of it.
     transform z="thick / 2"
@@ -594,7 +627,9 @@ export const gimbal: ExampleSpec = {
             cylinder name="pin +y" r=pin h="pin_len + 0.5" z="inner_out - 0.5"
           transform rx=90
             cylinder name="pin -y" r=pin h="pin_len + 0.5" z="inner_out - 0.5"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -611,7 +646,10 @@ export const drawerSlide: ExampleSpec = {
   id: "drawer-slide",
   name: "Drawer slide",
   description: "A drawer in a housing, held by dovetail tongues in grooves with a stop at the front, printed in place. Set pull (mm) to open it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # The inside of the housing: wi wide, hi tall and depth deep. The walls are
     # wall thick at the sides, floor_t at the bottom, top_t at the top and
     # back_t at the back. The drawer has a front (lip_t thick) and walls
@@ -652,6 +690,11 @@ export const drawerSlide: ExampleSpec = {
     set name=tongue_h1 value="ga + slope * (tongue_x1 - wi / 2) - side_gap"
     set name=tongue_from value="stop_len + gap + travel"
     set name=tongue_to value="depth - 2 * gap"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # Print it as it is drawn. The front of the housing is at y = 0 and the drawer
     # comes out toward negative y. The drawer's tongues need supports under
     # them where they leave the drawer.
@@ -692,7 +735,9 @@ export const drawerSlide: ExampleSpec = {
             point u="-tongue_x1" v="mid_z - tongue_h1"
             point u="-tongue_x1" v="mid_z + tongue_h1"
             point u="-tongue_x0" v="mid_z + tongue_h0"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -707,7 +752,10 @@ export const slidingLidBox: ExampleSpec = {
   id: "sliding-lid-box",
   name: "Sliding lid box",
   description: "A box with a lid that slides out along grooves in the side walls, printed in place with 0.4 mm gaps. Set slide (mm) to open it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # The box is width wide (across), length long (the way the lid slides)
     # and height tall. Its walls are wall thick, and its floor floor_t.
     set name=width value=60
@@ -729,6 +777,11 @@ export const slidingLidBox: ExampleSpec = {
     set name=groove_h value="lid_t + 2 * gap"
     set name=groove_z value="height - lip - groove_h"
     set name=half_in value="width / 2 - wall"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # Print it as it is drawn. The front of the box is at y = 0. The lid lies a
     # gap above the bottom of its grooves, and the front wall's top.
     subtract name=box
@@ -743,7 +796,9 @@ export const slidingLidBox: ExampleSpec = {
       union name=lid
         box name=plate w="2 * (half_in + groove_in - gap)" d="length - wall - gap + tab" h=lid_t y="(length - wall - gap - tab) / 2" z="groove_z + gap"
         cylinder name=knob r=3 h=1.5 y="3 - tab" z="groove_z + gap + lid_t"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -764,7 +819,10 @@ export const oneWayClutch: ExampleSpec = {
   id: "one-way-clutch",
   name: "One-way clutch",
   description: "A freewheel: a toothed hub turns one way in a housing, and three pawls stop it going back. Turn above 0 is free; below 0 it jams.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=teeth value=12
     set name=pawls value=3
     set name=outer value=20
@@ -824,6 +882,11 @@ export const oneWayClutch: ExampleSpec = {
     set name=wall_in value=40
     set name=wall_out value=44
     set name=top value="level + thick"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     union name=housing
       cylinder name=floor r=wall_out h=base
       extrude name=wall height=top
@@ -860,7 +923,9 @@ export const oneWayClutch: ExampleSpec = {
                 point u="0 - armw / 2" v=vy
                 point u="0 - armw / 2" v="vy - 1.2"
               circle r="pin + gap" hole
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -880,7 +945,10 @@ export const flexureBox: ExampleSpec = {
   id: "flexure-box",
   name: "Flexure box",
   description: "A box and lid printed as one piece, joined by a thin strip along the back. Set open (degrees) to swing the lid about the hinge line.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # The box is width wide, depth deep (front to back) and height tall, with
     # walls and a floor thick.
     set name=width value=50
@@ -907,6 +975,11 @@ export const flexureBox: ExampleSpec = {
     set name=hinge_z value="height + gap + lid_t / 2"
     # The strip reaches lap into the lid, so that the lid and the rest are one body.
     set name=lap value=0.5
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # Print it with open at 180, flat, so that the strip lies flat.
     union name="box and lid"
       subtract name=shell
@@ -922,5 +995,7 @@ export const flexureBox: ExampleSpec = {
       # the lid, turned about the hinge line
       transform y=hinge_y z=hinge_z rx="-open"
         box name=lid w=width d="hinge_y + tab - lid_back" h=lid_t y="-(hinge_y + tab + lid_back) / 2" z="-lid_t / 2"
-  `,
+      `,
+    },
+  ],
 };

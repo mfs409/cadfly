@@ -1,3 +1,4 @@
+import { BUILD } from "blockspression/src/language/types";
 import type { ExampleSpec } from "./types";
 
 /**
@@ -22,34 +23,44 @@ export const clearanceTestCoupon: ExampleSpec = {
   id: "clearance-test-coupon",
   name: "Clearance test coupon",
   description: "Five pins captured in holes with gaps of 0.1 to 0.5 mm, printed in place. The tightest gap that still turns is your printer's clearance.",
-  build: `
-    # the radius of each pin's shaft, and how much bigger the first hole is
-    set name=pin_radius value=2
-    set name=first_gap value=0.1
-    set name=gap_step value=0.1
-    set name=pairs value=5
-    set name=plate_thick value=3
-    set name=spacing value=14
-    # the gap between a pin's foot or head and the plate
-    set name=layer_gap value=0.4
-    set name=foot_thick value=0.8
-    set name=head_thick value=1
-    # -- heights: the plate floats a layer gap above the feet --
-    set name=plate_z value="foot_thick + layer_gap"
-    set name=head_z value="plate_z + plate_thick + layer_gap"
-    set name=left value="0 - (pairs - 1) / 2 * spacing"
-    # the plate: the first hole at the left is the tightest, the last the loosest
-    subtract name=plate
-      box w="pairs * spacing" d=spacing h=plate_thick z=plate_z
-      repeat times=pairs counter=i
-        cylinder r="pin_radius + first_gap + i * gap_step" h="plate_thick + 2" x="left + i * spacing" z="plate_z - 1"
-    # the pins: a shaft with a wide foot and a wide head, all one body each
-    union name=pins
-      repeat times=pairs counter=i
-        cylinder r="pin_radius + 2" h=foot_thick x="left + i * spacing"
-        cylinder r=pin_radius h="head_z + head_thick" x="left + i * spacing"
-        cylinder r="pin_radius + 2" h=head_thick x="left + i * spacing" z=head_z
-  `,
+  scripts: [
+    {
+      collapsed: true,
+      text: `
+      # the radius of each pin's shaft, and how much bigger the first hole is
+      set name=pin_radius value=2
+      set name=first_gap value=0.1
+      set name=gap_step value=0.1
+      set name=pairs value=5
+      set name=plate_thick value=3
+      set name=spacing value=14
+      # the gap between a pin's foot or head and the plate
+      set name=layer_gap value=0.4
+      set name=foot_thick value=0.8
+      set name=head_thick value=1
+      # -- heights: the plate floats a layer gap above the feet --
+      set name=plate_z value="foot_thick + layer_gap"
+      set name=head_z value="plate_z + plate_thick + layer_gap"
+      set name=left value="0 - (pairs - 1) / 2 * spacing"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
+      # the plate: the first hole at the left is the tightest, the last the loosest
+      subtract name=plate
+        box w="pairs * spacing" d=spacing h=plate_thick z=plate_z
+        repeat times=pairs counter=i
+          cylinder r="pin_radius + first_gap + i * gap_step" h="plate_thick + 2" x="left + i * spacing" z="plate_z - 1"
+      # the pins: a shaft with a wide foot and a wide head, all one body each
+      union name=pins
+        repeat times=pairs counter=i
+          cylinder r="pin_radius + 2" h=foot_thick x="left + i * spacing"
+          cylinder r=pin_radius h="head_z + head_thick" x="left + i * spacing"
+          cylinder r="pin_radius + 2" h=head_thick x="left + i * spacing" z=head_z
+      `,
+    },
+  ],
 };
 
 /**
@@ -103,7 +114,9 @@ export const countersunkHole: ExampleSpec = {
   id: "countersunk-hole",
   name: "Countersunk hole",
   description: "A plate with a countersunk hole sized from the screw's head, and the flat-head screw sitting flush in it. Lift raises the screw.",
-  build: `
+  scripts: [
+    {
+      text: `
     # an M3 flat-head screw: a shank 3 wide and a head 6 across
     set name=shank_radius value=1.5
     set name=head_radius value=3
@@ -116,6 +129,11 @@ export const countersunkHole: ExampleSpec = {
     # a 90 degree head grows one mm wider for each mm it rises
     set name=head_depth value="head_radius - shank_radius"
     set name=cone_bottom value="plate_thick - head_depth"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name=plate
       box w=plate_size d=plate_size h=plate_thick
       cylinder name="shank hole" r="shank_radius + slack" h="plate_thick + 2" z=-1
@@ -124,7 +142,9 @@ export const countersunkHole: ExampleSpec = {
     union name=screw
       cylinder r=shank_radius h="screw_length + head_depth" z="cone_bottom - screw_length + lift"
       cylinder r=shank_radius top=head_radius h=head_depth z="cone_bottom + lift"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -175,7 +195,9 @@ export const standoff: ExampleSpec = {
   id: "standoff",
   name: "Standoff",
   description: "A hexagonal standoff with a through hole, and a stacked pair that locate on each other with a spigot and a recess. Lift separates the pair.",
-  build: `
+  scripts: [
+    {
+      text: `
     set name=flats value=8
     set name=height value=10
     set name=hole_radius value=1.7
@@ -187,6 +209,11 @@ export const standoff: ExampleSpec = {
     set name=lift value=0
     set name=corner value="flats / 2 / cos(30)"
     set name=pair_x value=12
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # a lone standoff
     subtract name=standoff
       extrude height=height
@@ -211,7 +238,9 @@ export const standoff: ExampleSpec = {
             point u="corner * cos(i * 60) + pair_x" v="corner * sin(i * 60)"
       cylinder r="spigot_radius + gap" h="spigot_height + gap + 1" x=pair_x z="height + lift - 1"
       cylinder r=hole_radius h="height + 2" x=pair_x z="height + lift - 1"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -227,7 +256,10 @@ export const jarAndLid: ExampleSpec = {
   id: "jar-and-lid",
   name: "Jar and lid",
   description: "A jar with a threaded neck and a lid that screws on, made by twisting a two-lobed shape. Turn unscrews the lid; lift raises it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # the thread is a circle of radius core with two ridges that rise depth above it
     set name=core value=14
     set name=depth value=1.4
@@ -253,6 +285,11 @@ export const jarAndLid: ExampleSpec = {
     set name=hole_height value="lid_height - roof + 1"
     # how far the lobes of the lid's hole have turned from the jar's at that height
     set name=phase value="360 * (hole_start - thread_start) / lead"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name=jar
       union
         cylinder r=body_radius h=body_height
@@ -272,7 +309,9 @@ export const jarAndLid: ExampleSpec = {
               set name=angle value="i * 360 / steps"
               set name=radius value="core + gap + depth * (1 + cos(2 * (angle - phase))) / 2"
               point u="radius * cos(angle)" v="radius * sin(angle)"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -288,7 +327,10 @@ export const cantileverSnapFit: ExampleSpec = {
   id: "cantilever-snap-fit",
   name: "Cantilever snap fit",
   description: "A beam with a hook holds a lid in place. Raise the lid with drop and it hits the hook; bend the beam with flex and it passes.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=beam_length value=12
     set name=beam_thickness value=1.6
     set name=beam_width value=8
@@ -308,6 +350,11 @@ export const cantileverSnapFit: ExampleSpec = {
     set name=rail_height value="lid_z - gap - base_thick"
     # a rigid beam bent about its root: the angle that moves the tip by flex
     set name=bend value="flex / beam_length * 180 / pi"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     union name=base
       box w=32 d=22 h=base_thick
       repeat times=2 counter=k
@@ -328,7 +375,9 @@ export const cantileverSnapFit: ExampleSpec = {
     subtract name=lid
       box w=28 d=20 h=lid_thick z="lid_z + drop"
       box name=window w="beam_thickness + overhang + 2 * gap" d="beam_width + 2 * gap" h="lid_thick + 2" x="(beam_thickness - overhang) / 2" z="lid_z + drop - 1"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -343,7 +392,10 @@ export const ballDetent: ExampleSpec = {
   id: "ball-detent",
   name: "Ball detent",
   description: "A disc that clicks round to six positions: a ball on a bending arm drops into a dimple under it. Turn spins the disc.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=notches value=6
     set name=gap value=0.4
     set name=ball_radius value=1.5
@@ -380,6 +432,11 @@ export const ballDetent: ExampleSpec = {
     set name=along value="min(distance, cone_edge)"
     set name=ball_height value="min(ball_rest, disc_z + dimple_depth - along - 1.41421 * near)"
     set name=tilt value="(ball_rest - ball_height) / arm_length * 180 / pi"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     union name=base
       cylinder r="track + arm_length + 6" h=floor_thick
       # the axle, with a head that keeps the disc on
@@ -400,7 +457,9 @@ export const ballDetent: ExampleSpec = {
         repeat times=notches counter=i
           # a cone with its point up, wide at the underside
           cylinder name=dimple r="dimple_depth + 1" top=0 h="dimple_depth + 1" x="track * cos(i * pitch)" y="track * sin(i * pitch)" z="disc_z - 1"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -415,7 +474,9 @@ export const coilSpring: ExampleSpec = {
   id: "coil-spring",
   name: "Coil spring",
   description: "A printable compression spring: a circle swept along a helix, with a flat ring at each end. Squeeze compresses it.",
-  build: `
+  scripts: [
+    {
+      text: `
     set name=turns value=6
     set name=wire_radius value=1.2
     set name=coil_radius value=6
@@ -429,6 +490,11 @@ export const coilSpring: ExampleSpec = {
     set name=squeeze value=0
     set name=live_pitch value="pitch - squeeze / turns"
     set name=top value="2 * wire_radius + turns * live_pitch"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     union name=spring
       sweep name=coil
         circle r=wire_radius
@@ -442,7 +508,9 @@ export const coilSpring: ExampleSpec = {
       extrude name="top ring" height=cap offset="top - cap"
         circle r="coil_radius + wire_radius"
         circle r="coil_radius - wire_radius" hole
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -457,7 +525,10 @@ export const leafSpring: ExampleSpec = {
   id: "leaf-spring",
   name: "Leaf spring",
   description: "A thin zigzag strip joins a fixed block to a free platform in one piece, with a stop beside it. Pull moves the platform.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # the strip is made of bars this thick and long, side by side this far apart, center to center
     set name=bars value=5
     set name=bar_thick value=1.2
@@ -474,6 +545,11 @@ export const leafSpring: ExampleSpec = {
     # where each bar's center is: the fixed block's face is at x=0, as if it were bar -1
     set name=end_y value="bar_length / 2 - bar_thick / 2"
     set name=platform_x value="(bars + 1) * live_pitch - bar_thick"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     union name=spring
       box w=6 d=block_width h=height x=-3
       repeat times=bars counter=i
@@ -488,5 +564,7 @@ export const leafSpring: ExampleSpec = {
       box w="live_pitch + 0.5" d=bar_thick h=height x="bars * live_pitch - bar_thick + live_pitch / 2 + 0.25" y="last_side * end_y"
       box w=platform_length d=block_width h=height x="platform_x + platform_length / 2"
     box name=stop w=3 d=block_width h=height x="(bars + 1) * pitch - bar_thick + platform_length + travel + gap + 1.5"
-  `,
+      `,
+    },
+  ],
 };

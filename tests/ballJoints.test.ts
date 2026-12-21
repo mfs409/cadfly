@@ -9,8 +9,9 @@ import type { ExampleSpec } from "../src/cadfly/examples/types";
 import { validateProgram } from "blockspression/src/language/format";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
 import { BLOCKS } from "../src/cadfly/cad/blocks";
+import { changeVariables, variableBlock } from "./helpers/variables";
 
 /**
  * The two snap-together ball joints (the ball stud mount and the limited ball
@@ -37,13 +38,7 @@ const BY_ID = new Map<string, ExampleSpec>(Object.values(joints).filter((spec) =
  */
 function program(id: string, changes: Record<string, string> = {}): Program {
   const p = structuredClone(readExample(BY_ID.get(id)!).program);
-  const build = p.find((s) => s.name === BUILD)!;
-  let n = 0;
-  for (const [name, value] of Object.entries(changes)) {
-    const at = build.blocks.findIndex((b) => b.kind === "set" && b.args.name === name);
-    if (at < 0) throw new Error(`no variable ${name}`);
-    build.blocks.splice(at + 1, 0, { id: `changed${++n}`, kind: "set", args: { name, value } });
-  }
+  changeVariables(p, changes);
   return p;
 }
 
@@ -207,7 +202,7 @@ describe("both joints", () => {
       expect(pieces(part(r, "socket_part"))).toBe(1);
       expect(overlapVolume(k, part(r, "stud_part"), part(r, "socket_part"))).toBeLessThanOrEqual(OVERLAP_VOLUME);
       // the flaps are at rest by default
-      expect(program(id).find((sc) => sc.name === BUILD)!.blocks.find((b) => b.kind === "set" && b.args.name === "flex")!.args.value).toBe("0");
+      expect(variableBlock(program(id), "flex")!.args.value).toBe("0");
     }
   });
 

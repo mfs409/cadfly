@@ -7,7 +7,8 @@ import type { Kernel, Solid, Vec3 } from "../src/cadfly/geometry/kernel";
 import { sharedKernel } from "./helpers/kernel";
 import { type RunResult } from "../src/cadfly/cad/run";
 import { runProgram } from "../src/cadfly/cad/run";
-import { BUILD, type Program } from "blockspression/src/language/types";
+import { type Program } from "blockspression/src/language/types";
+import { setVariables } from "./helpers/variables";
 
 /**
  * The hinge examples: each builds, its moving parts are separate bodies with
@@ -30,12 +31,7 @@ function programOf(id: string, variables: Record<string, number> = {}): Program 
   const spec = SPECS.find((s) => s.id === id);
   if (!spec) throw new Error(`no example ${id}`);
   const program = structuredClone(readExample(spec).program);
-  const build = program.find((s) => s.name === BUILD)!;
-  for (const [name, value] of Object.entries(variables)) {
-    const found = build.blocks.find((b) => b.kind === "set" && b.args.name === name);
-    if (!found) throw new Error(`no variable ${name}`);
-    found.args.value = String(value);
-  }
+  setVariables(program, variables);
   return program;
 }
 

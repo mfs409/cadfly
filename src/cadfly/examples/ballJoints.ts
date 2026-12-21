@@ -34,7 +34,7 @@ export const ballStudMount: ExampleSpec = {
   description: "A ball on a post and a six-flap socket plate that clicks over it: flex bends, tilt turns, apart lifts, clearances prints four gaps.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         set name=ball_r value=7
         set name=neck_r value=2.5
@@ -72,6 +72,11 @@ export const ballStudMount: ExampleSpec = {
         set name=row value="min(clearances, 1)"
         # how far apart the sockets in a row are
         set name=pitch value="plate_w + 6"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         transform x="0 - row * pitch"
           use name=stud_part values="ball_r, neck_r, plate_t, post, plate_w"
         repeat times="1 + 3 * row" counter=copy
@@ -214,7 +219,7 @@ export const limitedBallJoint: ExampleSpec = {
   description: "A snap-together ball and six-flap socket that stops the post at max_tilt: flex, tilt, apart; clearances prints four gaps to try.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         set name=ball_r value=8
         set name=neck_r value=3
@@ -263,6 +268,11 @@ export const limitedBallJoint: ExampleSpec = {
         set name=row value="min(clearances, 1)"
         # how far apart the sockets in a row are
         set name=pitch value="2 * (cavity + wall) + 8"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # the stud is drawn with the ball's middle at the origin, leaned, and then
         # moved up to where it stands (or, in a row, set down with its foot on the bed)
         transform ry="tilt * (1 - row)" x="0 - row * pitch" z="center * (1 - row) + row * (post + foot_t)"
@@ -403,7 +413,7 @@ export const cSocketBallJoint: ExampleSpec = {
   description: "A ball that snaps sideways into an open C socket and leans 120 degrees out the slot: flex, tilt; clearances prints four gaps.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         set name=ball_r value=7
         set name=neck_r value=2.5
@@ -437,11 +447,11 @@ export const cSocketBallJoint: ExampleSpec = {
         # the ball's middle is this high when the post stands up
         set name=center value="foot_t + post"
         set name=cavity value="ball_r + gap"
-        set name=outer value="cavity + wall"
+        set name=socket_outer value="cavity + wall"
         # the slot's top: the highest the post's edge gets, where it leaves the
         # socket, when it has leant max_tilt (with half a millimeter to spare)
-        set name=slot_top value="0 - outer * cos(max_tilt) + neck_r * sin(max_tilt) + 0.5"
-        set name=plate_w value="2 * outer + 6"
+        set name=slot_top value="0 - socket_outer * cos(max_tilt) + neck_r * sin(max_tilt) + 0.5"
+        set name=plate_w value="2 * socket_outer + 6"
         # a row to choose the clearance from: with clearances at 1 (and the pose
         # above ignored) there is one stud and a row of four sockets, laid flat to
         # print, whose gap is gap_step less than gap, gap, and then gap_step and
@@ -453,6 +463,11 @@ export const cSocketBallJoint: ExampleSpec = {
         set name=row value="min(clearances, 1)"
         # how far apart the sockets in a row are
         set name=pitch value="plate_w + 6"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         transform ry="tilt * (1 - row)" x="0 - row * pitch" z="center * (1 - row) + row * (post + foot_t)"
           use name=stud_part values="ball_r, neck_r, foot_t, post"
         repeat times="1 + 3 * row" counter=copy

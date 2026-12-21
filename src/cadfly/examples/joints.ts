@@ -24,7 +24,6 @@ export const dowelJoint: ExampleSpec = {
   description: "A hidden joint: a dowel sits in a hole in each block. Set explode to 0 and it disappears inside.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=size value=30
         set name=tall value=15
@@ -34,6 +33,11 @@ export const dowelJoint: ExampleSpec = {
         set name=explode value=10
         # each hole is a little deeper than half the dowel
         set name=depth value="length / 2 + 0.5"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         subtract name="lower block"
           box w=size d=size h=tall
           use name=dowel_hole values="dowel, slack, depth, tall - depth"
@@ -77,7 +81,6 @@ export const magnetPocket: ExampleSpec = {
   description: "A hidden joint: a magnet in a pocket in each plate, the pockets facing. Set explode to 0 and the plates close over them.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=magnet value=6
         set name=thick value=2
@@ -86,6 +89,11 @@ export const magnetPocket: ExampleSpec = {
         set name=size value=25
         set name=explode value=6
         set name=depth value="thick + slack"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         subtract name="lower plate"
           box w=size d=size h=plate
           use name=magnet_pocket values="magnet, slack, depth, plate - depth"
@@ -129,13 +137,17 @@ export const slotAndTab: ExampleSpec = {
   description: "A board that stands in a slot in another, the tab smaller than the slot by gap. Set lift to 0 to stand it on the base.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=tab_w value=12
         set name=tab_t value=4
         set name=gap value=0.3
         set name=base value=6
         set name=lift value=4
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         subtract name="base board"
           box w=40 d=30 h=base
           use name=slot_for_tab values="tab_w, tab_t, gap, base"
@@ -181,7 +193,6 @@ export const fingerJoint: ExampleSpec = {
   description: "The corner of a box of flat panels, as for a laser cutter: a repeat with an if cuts every other notch. Set apart to 0 to close it.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=sheet value=3
         set name=finger value=6
@@ -191,6 +202,11 @@ export const fingerJoint: ExampleSpec = {
         set name=tall value=30
         set name=apart value=10
         set name=width value="fingers * finger"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         # the floor panel has a notch in its back edge at every odd place...
         subtract name="floor panel"
           box w=width d=depth h=sheet
@@ -241,13 +257,17 @@ export const crossLap: ExampleSpec = {
   description: "Two panels that slot together at right angles, each with a slot half its height. Set lift to 0 to slot them together.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=sheet value=3
         set name=slack value=0.15
         set name=long value=50
         set name=tall value=20
         set name=lift value=25
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         subtract name="panel one"
           box w=long d=sheet h=tall
           use name=lap_slot_top values="sheet, slack, tall, 0"
@@ -292,7 +312,6 @@ export const dovetailSlide: ExampleSpec = {
   description: "A block that slides along a rail wider at the top than the bottom, so it cannot lift off: change slide to move it along.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=plate_t value=4
         set name=rail_bottom value=10
@@ -300,6 +319,11 @@ export const dovetailSlide: ExampleSpec = {
         set name=rail_h value=8
         set name=gap value=0.4
         set name=slide value=5
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         union name="base and rail"
           box name=base w=40 d=50 h=plate_t
           use name=dovetail_rail values="rail_bottom, rail_top, rail_h, plate_t, -25, 50"
@@ -423,7 +447,7 @@ export const snapSwivel: ExampleSpec = {
   description: "A slit pin snaps through a hole into a wider chamber and turns all the way round; the block is made with an inlay. Try lift, spin, section.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         set name=body_h value=12
         set name=neck_r value=3
@@ -452,6 +476,11 @@ export const snapSwivel: ExampleSpec = {
         # the pin at rest: the lugs gap above the chamber's floor, and the head gap above the block
         set name=foot_z value="body_h - cup_h + floor_t + gap"
         set name=head_z value="body_h + gap"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=snap_swivel_host values="body_h, hole_r, chamber_r, chamber_h, roof, floor_t, wall, section"
         transform rz=spin z=lift
           use name=snap_swivel_pin values="neck_r, foot_r, foot_t, lug_w, slit, foot_z, head_z"
@@ -528,7 +557,6 @@ export const lockingTab: ExampleSpec = {
   description: "A snap lock: an arm from the wall goes through a slot in the floor, and its barb catches the underside. Set lift to 0 to lock it.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=sheet value=3
         set name=slack value=0.25
@@ -538,6 +566,11 @@ export const lockingTab: ExampleSpec = {
         set name=arm_t value=1.5
         set name=arm value="sheet + 3 + slack"
         set name=lift value=8
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         subtract name="floor panel"
           box w=40 d=30 h=sheet
           use name=locking_slot values="arm_w, arm_t, slack, sheet"
@@ -592,7 +625,6 @@ export const tSlot: ExampleSpec = {
   description: "The locking joint of laser-cut boxes: a bolt through a tab goes into a nut in a pocket. Set lift to 0 to put it together.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=sheet value=8
         set name=tab_w value=14
@@ -601,6 +633,11 @@ export const tSlot: ExampleSpec = {
         set name=nut_t value=2.4
         set name=slack value=0.15
         set name=lift value=12
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         subtract name="floor panel"
           box w=50 d=40 h=sheet
           use name=tslot_cuts values="sheet, tab_w, bolt_r, nut_w, nut_t, slack"
@@ -689,7 +726,6 @@ export const hinge: ExampleSpec = {
   description: "A hinge printed in place: the pin sits in a hole bigger than it by gap, and every gap between the leaves is gap.",
   scripts: [
     {
-      name: BUILD,
       text: `
         set name=knuckle_r value=4
         set name=pin_r value=1.5
@@ -697,6 +733,11 @@ export const hinge: ExampleSpec = {
         set name=gap value=0.5
         set name=thick value=3
         set name=leaf value=20
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=pin_leaf values="knuckle_r, pin_r, knuckle_len, gap, thick, leaf"
         use name=hole_leaf values="knuckle_r, pin_r, knuckle_len, gap, thick, leaf"
       `,
@@ -874,7 +915,7 @@ export const ballAndSocket: ExampleSpec = {
   description: "A ball and four sockets with gaps 0.1 to 0.4 mm (marked with pits): print it, try each, and keep the gap that fits.",
   scripts: [
     {
-      name: BUILD,
+      collapsed: true,
       text: `
         set name=r value=6
         set name=neck_r value=2
@@ -891,6 +932,11 @@ export const ballAndSocket: ExampleSpec = {
         set name=gap_step value=0.1
         # how far apart the sockets are: wide enough for the biggest
         set name=pitch value="2 * (r + gap_min + 3 * gap_step + wall) + 8"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         use name=ball_part values="r, neck_r, neck"
         # the sockets sit in a row beside the ball, each with its pits counting 1, 2, 3, 4
         repeat times=4 counter=i

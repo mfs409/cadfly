@@ -30,7 +30,6 @@ export const cardboardCornerClip: ExampleSpec = {
   description: "A corner post with two slots for cardboard, in four widths: print it, try your cardboard in each, and keep the one that fits.",
   scripts: [
     {
-      name: BUILD,
       text: `
         # how thick your cardboard is (3 mm is single wall corrugated), and the
         # room in the slots, from the first clip's to how much more each next one has
@@ -44,6 +43,11 @@ export const cardboardCornerClip: ExampleSpec = {
         set name=length value=15
         # how far apart the clips are: wide enough for the widest
         set name=pitch value="2 * wall + card_t + gap_min + 3 * gap_step + depth + 6"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         repeat times=4 counter=i
           transform x="pitch * i"
             use name=corner_clip values="card_t, gap_min + gap_step * i, depth, wall, length, i + 1"
@@ -90,7 +94,6 @@ export const cardboardTClip: ExampleSpec = {
   description: "A T block with three slots for cardboard, four slot widths in a row: print it, try your cardboard in each, keep the one that fits.",
   scripts: [
     {
-      name: BUILD,
       text: `
         # how thick your cardboard is (3 mm is single wall corrugated), and the
         # room in the slots, from the first clip's to how much more each next one has
@@ -104,6 +107,11 @@ export const cardboardTClip: ExampleSpec = {
         set name=length value=15
         # how far apart the clips are: wide enough for one, and some room
         set name=pitch value="2 * depth + 2 * wall + 6"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
         repeat times=4 counter=i
           transform x="pitch * i"
             use name=t_clip values="card_t, gap_min + gap_step * i, depth, wall, length, i + 1"

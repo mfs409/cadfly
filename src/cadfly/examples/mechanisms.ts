@@ -1,3 +1,4 @@
+import { BUILD } from "blockspression/src/language/types";
 import type { ExampleSpec } from "./types";
 
 /**
@@ -21,7 +22,10 @@ export const ratchetAndPawl: ExampleSpec = {
   id: "ratchet-and-pawl",
   name: "Ratchet and pawl",
   description: "A ratchet wheel that turns one way only, held by a pawl. Turn above 0 is free; below 0 the pawl blocks it (Test, Highlight overlaps).",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=teeth value=12
     set name=outer value=20
     set name=depth value=4
@@ -81,6 +85,11 @@ export const ratchetAndPawl: ExampleSpec = {
     set name=right value="pinx + armw / 2 + 8"
     set name=front value="0 - outer - 5"
     set name=back value="piny + 8"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # -- the parts --
     union name=frame
       box w="right - left" d="back - front" h=base x="(left + right) / 2" y="(front + back) / 2"
@@ -109,7 +118,9 @@ export const ratchetAndPawl: ExampleSpec = {
           point u="0 - armw / 2" v=vy
           point u="0 - armw / 2" v="vy - 1.2"
         circle r="pin + gap" hole
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -128,7 +139,10 @@ export const triggerAndSear: ExampleSpec = {
   id: "trigger-and-sear",
   name: "Trigger and sear",
   description: "A blaster trigger on a pin, its nose holding a rod in a notch until pull passes about 12 degrees. Set spring to 0, then step pull.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     # how far the trigger is pulled, in degrees: 0 is at rest, the nose lets go of the rod at about 12
     set name=pull value=0
     # 1 draws the return spring (the arm and its seat), 0 leaves it out: the arm cannot bend here, so from a small pull it overlaps its seat, which is where it flexes
@@ -148,6 +162,11 @@ export const triggerAndSear: ExampleSpec = {
     set name=notch_w value=5
     set name=inside value="wide + 2 * gap"
     set name=across value="inside + 2 * cheek"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     # the housing: a block with the middle cut out, open at the bottom for the trigger, a hole for the pin through its sides, and a hole for the rod through each end, and a seat for the spring
     union name=housing
       subtract name=block
@@ -196,7 +215,9 @@ export const triggerAndSear: ExampleSpec = {
             point u=16 v=-13.2
             point u=3 v=-4.5
         circle r="pin + gap" hole
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -212,7 +233,10 @@ export const camAndFollower: ExampleSpec = {
   id: "cam-and-follower",
   name: "Cam and follower",
   description: "An egg-shaped cam on an axle pushes a follower up and down. A repeat makes the points of the cam's edge; turn poses both.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=smallest value=14
     set name=rise value=8
     set name=thick value=6
@@ -240,6 +264,11 @@ export const camAndFollower: ExampleSpec = {
     set name=footHeight value="rod / 2 * tan(60)"
     set name=side value="2 * biggest + 16"
     set name=roomZ value="wall + gap * 2 + thick + 1.5 + 6"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rx=90 z=ground
       union name=frame
         box w=side d=slab h=roomZ z="0 - wall" y="0 - biggest - gap - slab / 2"
@@ -273,7 +302,9 @@ export const camAndFollower: ExampleSpec = {
         box w=rod d="reach - footHeight + 1" h=thick z=gap y="foot + footHeight - 1 + (reach - footHeight + 1) / 2"
         # the knob on top keeps the follower from falling out of the guide
         box w="rod + 8" d=3 h=thick z=gap y="foot + reach + 1.5"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -289,7 +320,10 @@ export const boltAndNut: ExampleSpec = {
   id: "bolt-and-nut",
   name: "Bolt and nut",
   description: "A bolt and nut with a gap in the thread, made by extruding a two-lobed shape with a twist. Turn screws the nut along the bolt.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=core value=4.5
     set name=depth value=1.6
     # the distance along the bolt from one crest to the next
@@ -309,6 +343,11 @@ export const boltAndNut: ExampleSpec = {
     set name=nutStart value="headHeight + 2"
     # how far the lobes have turned at the bottom of the nut's hole, which begins 1 below it
     set name=phase value="360 * (nutStart - 1 - start) / lead"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     union name=bolt
       extrude height=headHeight
         polygon
@@ -336,7 +375,9 @@ export const boltAndNut: ExampleSpec = {
               set name=angle value="i * 360 / steps"
               set name=radius value="core + gap + depth * (1 + cos(2 * (angle - phase))) / 2"
               point u="radius * cos(angle)" v="radius * sin(angle)"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -351,7 +392,10 @@ export const ballBearing: ExampleSpec = {
   id: "ball-bearing",
   name: "Ball bearing",
   description: "Inner ring, outer ring and a ring of balls, all separate with a gap so that it prints in place. Change balls; turn spins it.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=balls value=8
     set name=ball value=2.6
     set name=gap value=0.4
@@ -367,6 +411,11 @@ export const ballBearing: ExampleSpec = {
     set name=track value="(inner + outer) / 2"
     # each groove is a ball's radius and a gap wide, centered on the balls
     set name=groove value="ball + gap"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     transform rz=turn
       subtract name="inner ring"
         extrude height=thick
@@ -387,7 +436,9 @@ export const ballBearing: ExampleSpec = {
         # the balls go round at half the speed of the inner ring
         set name=angle value="i * 360 / balls + turn / 2"
         sphere r=ball x="track * cos(angle)" y="track * sin(angle)" z="thick / 2 - ball"
-  `,
+      `,
+    },
+  ],
 };
 
 /**
@@ -403,7 +454,10 @@ export const bayonetLock: ExampleSpec = {
   id: "bayonet-lock",
   name: "Bayonet lock",
   description: "A lid with L-shaped slots and a base with pegs that lock with a quarter turn: lower it with lift, then turn it to 90.",
-  build: `
+  scripts: [
+    {
+      collapsed: true,
+      text: `
     set name=post value=10
     set name=gap value=0.4
     set name=wall value=4
@@ -433,6 +487,11 @@ export const bayonetLock: ExampleSpec = {
     # the angle the slot is wider than the peg's path, so that the peg is a gap from its end
     set name=margin value="slotHalf / lidInside * 180 / pi * 1.1"
     set name=arc value=36
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     union name=base
       cylinder r="post + 6" h=flange
       # the post stops a gap below the roof of the lid
@@ -455,5 +514,7 @@ export const bayonetLock: ExampleSpec = {
               repeat times="arc + 1" counter=i
                 set name=angle value="180 * k + margin - i * (twist + 2 * margin) / arc"
                 point u="slotOuter * cos(angle)" v="slotOuter * sin(angle)"
-  `,
+      `,
+    },
+  ],
 };

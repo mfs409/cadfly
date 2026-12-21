@@ -63,7 +63,8 @@ describe("the picture of a program", () => {
     expect(svg.trimEnd().endsWith("</svg>")).toBe(true);
     const words = new Set<string>();
     const note = (blocks: Block[]) => blocks.forEach((x) => (words.add(x.kind === "use" ? "use" : x.kind), note(childBlocks(x))));
-    note(topBlocks(program));
+    // a script that is shown closed draws only its header, so its blocks are not in the picture
+    note(topBlocks(program.filter((s) => !s.collapsed)));
     for (const kind of words) if (kind !== "else" && kind !== "vertex" && kind !== "face") expect(svg, kind).toContain(`>${CAD_BLOCKS.type(kind)?.word ?? kind}</text>`);
   });
 

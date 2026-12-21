@@ -63,6 +63,7 @@ Commit it after a run.
 - The built-in examples are the shared fixtures.
   When a test needs a realistic program, it takes one from `EXAMPLES` by its id (`exampleById("bracket")`).
   The examples are frozen, so copy one (`structuredClone`) before changing it.
+- An example keeps its variables in `build` or in a global script, so a test that gives a variable another value goes through `tests/helpers/variables.ts` (`setVariables`, `changeVariables`, `variableBlock`, `variableNames`), which looks in every script, and never in `build` alone.
 - Do not assert on elapsed time.
   Count the work instead.
 - If a test needs a cast that hides a type (`as never`, `as unknown as T`, `unknown[]`, `any`), put a `// cast: why` comment on that line or the line before.
