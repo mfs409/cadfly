@@ -138,7 +138,7 @@ function largestScale(solid: Solid, container: Solid, low: number, high: number)
 
 describe("the fastener examples", () => {
   test("each is written as a valid example with the id it is listed under", () => {
-    expect(SPECS.map((s) => s.id).sort()).toEqual(["ball-detent", "cantilever-snap-fit", "clearance-test-coupon", "coil-spring", "countersunk-hole", "heat-set-insert-boss", "jar-and-lid", "leaf-spring", "nut-trap", "standoff"]);
+    expect(SPECS.map((s) => s.id).sort()).toEqual(["ball-detent", "bolt-head-pocket", "cantilever-snap-fit", "clearance-test-coupon", "coil-spring", "countersunk-hole", "heat-set-insert-hole", "jar-and-lid", "leaf-spring", "nut-pocket", "snap-in-roller", "standoff"]);
     for (const spec of SPECS) {
       expect(spec.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
       expect(spec.name.length).toBeGreaterThan(0);
@@ -219,56 +219,196 @@ describe("clearance test coupon", () => {
   });
 });
 
-describe("nut trap", () => {
-  /** The nut slides in from the side: the plate has the pocket at its middle and the slot out to +x */
-  const plate = (v: Record<string, number> = {}) => part(built("nut-trap", v), "plate");
+/** The usual screw sizes: number, across the flats of a nut and a hex head, thickness of a nut, height of a head, radius of an insert's hole, length of an insert */
+const SCREW_SIZES: [number, number, number, number, number, number][] = [
+  [2, 4, 1.6, 1.4, 1.6, 4],
+  [2.5, 5, 2, 1.7, 1.8, 4],
+  [3, 5.5, 2.4, 2, 2, 5.7],
+  [4, 7, 3.2, 2.8, 2.8, 8.1],
+  [5, 8, 4, 3.5, 3.2, 9.5],
+];
 
-  test("the plate is one body, 30 by 20 by 8", () => {
-    const p = plate();
-    expect(bodies(p.mesh())).toBe(1);
-    expect(box6(p)).toEqual([-15, -10, 0, 15, 10, 8].map((v) => expect.closeTo(v, 3)));
+/** How much of a solid is inside a box: its volume, which is 0 where it has been cut away */
+const solidIn = (p: Solid, x: [number, number], y: [number, number], z: [number, number]) => k.intersect(p, slab([x[0], y[0], z[0]], [x[1], y[1], z[1]])).volume();
+
+/** A solid turned about the vertical line through x, y, as a hexagon pocket would stop it from doing */
+const turnedAbout = (s: Solid, x: number, degrees: number) => k.place(k.place(s, { position: [-x, 0, 0] }), { rotation: [0, 0, degrees], position: [x, 0, 0] });
+
+describe("nut pocket", () => {
+  /** The example's parts, with its variables set */
+  const parts = (v: Record<string, number> = {}) => built("nut-pocket", v);
+  const plate = (v: Record<string, number> = {}) => part(parts(v), "plate");
+
+  test("the plate is one body, 40 by 24 by 14, with a nut outside the slot that is not touching it", () => {
+    const r = parts();
+    expect(r.shapes.map((s) => s.name)).toEqual(["plate", "nut"]);
+    expect(clashes(r)).toEqual([]);
+    expect(bodies(part(r, "plate").mesh())).toBe(1);
+    expect(box6(part(r, "plate"))).toEqual([-20, -12, 0, 20, 12, 14].map((v) => expect.closeTo(v, 3)));
   });
 
-  test("an M3 nut (5.5 across the flats) fits in the pocket, with a little room to spare", () => {
-    const p = plate();
-    // nut centered on the screw hole, at pocket height
-    expect(overlapVolume(k, nut(5.5, 2.4, 0, 0, 3.05), p)).toBeLessThan(OVERLAP_VOLUME);
-    // the pocket is as wide across the flats as the biggest hexagon that fits
-    const across = 5.5 * largestScale(nut(5.5, 2.4, 0, 0, 3.05), p, 1, 1.4);
-    expect(across).toBeGreaterThan(5.5);
-    expect(across).toBeLessThan(6.2);
+  for (const [size, flats, nut] of SCREW_SIZES) {
+    test(`M${size}: the pocket is ${flats + 0.4} across the flats and ${nut + 0.2} high, the slot runs out of the plate, and the screw's hole goes through`, () => {
+      const p = plate({ screw_size: size });
+      const half = flats / 2 + 0.2;
+      // the pocket is at x = -8 and stands 4 up; its flats face y, and it is empty up to them and solid just beyond
+      expect(solidIn(p, [-8.3, -7.7], [half - 0.1, half - 0.02], [4.05, 4 + nut + 0.1])).toBeLessThan(0.001);
+      expect(solidIn(p, [-8.3, -7.7], [half + 0.02, half + 0.1], [4.05, 4 + nut + 0.1])).toBeGreaterThan(0.001);
+      // it is empty up to its height, and solid above and below
+      expect(solidIn(p, [-8.3, -7.7], [half - 0.3, half - 0.02], [4.05, 4 + nut + 0.15])).toBeLessThan(0.001);
+      expect(solidIn(p, [-8.3, -7.7], [half - 0.3, half - 0.02], [4 + nut + 0.25, 4 + nut + 0.4])).toBeGreaterThan(0.001);
+      expect(solidIn(p, [-8.3, -7.7], [half - 0.3, half - 0.02], [3.6, 3.95])).toBeGreaterThan(0.001);
+      // the slot is as wide as the pocket, and runs out through the edge of the plate
+      expect(solidIn(p, [10, 12], [-half + 0.1, half - 0.1], [4.05, 4 + nut + 0.1])).toBeLessThan(0.001);
+      expect(solidIn(p, [19, 19.9], [-half + 0.1, half - 0.1], [4.05, 4 + nut + 0.1])).toBeLessThan(0.001);
+      // the hole for the screw is size + 0.4 across and goes right through
+      const r = size / 2 + 0.2;
+      expect(solidIn(p, [-8 + r - 0.1, -8 + r - 0.02], [-0.05, 0.05], [0.5, 2])).toBeLessThan(0.0001);
+      expect(solidIn(p, [-8 + r + 0.02, -8 + r + 0.1], [-0.05, 0.05], [0.5, 2])).toBeGreaterThan(0.0001);
+      expect(solidIn(p, [-8.1, -7.9], [-0.1, 0.1], [10, 13.9])).toBeLessThan(0.001);
+    });
+
+    test(`M${size}: the nut is ${flats} across the flats and ${nut} thick, sits in the pocket, and slides out along the slot without touching`, () => {
+      const r = parts({ screw_size: size, slide: 0 });
+      const nutSolid = part(r, "nut");
+      const b = nutSolid.bounds();
+      expect(b.max[1]).toBeCloseTo(flats / 2, 2);
+      expect(b.max[2] - b.min[2]).toBeCloseTo(nut, 2);
+      expect(b.min[2]).toBeCloseTo(4.1, 2);
+      expect(clashes(r)).toEqual([]);
+      for (const slide of [5, 10, 20, 30, 40]) expect(clashes(parts({ screw_size: size, slide })), `slide ${slide}`).toEqual([]);
+      // and it is clear of the plate by the time it is out of the edge
+      expect(part(parts({ screw_size: size, slide: 40 }), "nut").bounds().min[0]).toBeGreaterThan(20);
+    });
+  }
+
+  test("seated, the nut cannot be turned, as its corners meet the sides of the pocket", () => {
+    const r = parts({ slide: 0 });
+    expect(overlapVolume(k, turnedAbout(part(r, "nut"), -8, 30), part(r, "plate"))).toBeGreaterThan(OVERLAP_VOLUME);
   });
 
-  test("the nut is not loose: moved 1 mm sideways across the flats, it overlaps the walls", () => {
-    expect(overlapVolume(k, nut(5.5, 2.4, 0, 1, 3.05), plate())).toBeGreaterThan(OVERLAP_VOLUME);
-    expect(overlapVolume(k, nut(5.5, 2.4, 0, -1, 3.05), plate())).toBeGreaterThan(OVERLAP_VOLUME);
+  test("a size that is not in the table still makes a pocket, a little bigger than the screw", () => {
+    const p = plate({ screw_size: 6 });
+    expect(solidIn(p, [-8.3, -7.7], [-0.2, 0.2], [0.5, 2])).toBeLessThan(0.001);
+    expect(solidIn(p, [-8.3, -7.7], [4.5, 5.2], [4.1, 4.5])).toBeLessThan(0.001);
   });
 
-  test("the nut slides in along the slot from the edge, all the way to the screw hole", () => {
-    const p = plate();
-    for (const x of range(0, 18, 1)) expect(overlapVolume(k, nut(5.5, 2.4, x, 0, 3.05), p), `nut at ${x}`).toBeLessThan(OVERLAP_VOLUME);
-    // but not out of the top or the bottom of the plate
-    expect(overlapVolume(k, nut(5.5, 2.4, 0, 0, 5), p)).toBeGreaterThan(OVERLAP_VOLUME);
-    expect(overlapVolume(k, nut(5.5, 2.4, 0, 0, 1), p)).toBeGreaterThan(OVERLAP_VOLUME);
+  test("a bigger slack makes the pocket bigger by that much on each side", () => {
+    const p = plate({ slack: 0.5 });
+    expect(solidIn(p, [-8.3, -7.7], [2.9, 3.2], [4.05, 6.4])).toBeLessThan(0.001);
+    expect(solidIn(p, [-8.3, -7.7], [3.27, 3.4], [4.05, 6.4])).toBeGreaterThan(0.001);
+  });
+});
+
+describe("bolt head pocket", () => {
+  const parts = (v: Record<string, number> = {}) => built("bolt-head-pocket", v);
+  const plate = (v: Record<string, number> = {}) => part(parts(v), "plate");
+
+  test("the plate is one body, 30 by 24 by 14, with a bolt hovering over it", () => {
+    const r = parts();
+    expect(r.shapes.map((s) => s.name)).toEqual(["plate", "bolt"]);
+    expect(clashes(r)).toEqual([]);
+    expect(bodies(part(r, "plate").mesh())).toBe(1);
+    expect(box6(part(r, "plate"))).toEqual([-15, -12, 0, 15, 12, 14].map((v) => expect.closeTo(v, 3)));
   });
 
-  test("the pocket is as deep as the nut is thick, plus a little", () => {
-    const p = plate();
-    const pocketTop = (z: number) => overlapVolume(k, nut(5.5, 0.05, 0, 0, z), p);
-    // a thin disc of nut fits from the pocket's floor at 3 up to a little over 2.4 above it
-    expect(pocketTop(3.01)).toBeLessThan(OVERLAP_VOLUME);
-    expect(pocketTop(5.3)).toBeLessThan(OVERLAP_VOLUME);
-    expect(pocketTop(5.9)).toBeGreaterThan(OVERLAP_VOLUME);
+  for (const [size, flats, , head] of SCREW_SIZES) {
+    test(`M${size}: the pocket is ${flats + 0.4} across the flats and open at the top, ${head + 0.2} deep, and the shank's hole goes through`, () => {
+      const p = plate({ screw_size: size });
+      const half = flats / 2 + 0.2;
+      const floor = 14 - head - 0.2;
+      expect(solidIn(p, [-0.3, 0.3], [half - 0.1, half - 0.02], [floor + 0.05, 13.95])).toBeLessThan(0.001);
+      expect(solidIn(p, [-0.3, 0.3], [half + 0.02, half + 0.1], [floor + 0.05, 13.95])).toBeGreaterThan(0.001);
+      expect(solidIn(p, [-0.3, 0.3], [half - 0.3, half - 0.02], [floor - 0.2, floor - 0.05])).toBeGreaterThan(0.001);
+      // the hole is size + 0.4 across, and goes through the bottom of the plate
+      const r = size / 2 + 0.2;
+      expect(solidIn(p, [r - 0.1, r - 0.02], [-0.05, 0.05], [0.5, 2])).toBeLessThan(0.0001);
+      expect(solidIn(p, [r + 0.02, r + 0.1], [-0.05, 0.05], [0.5, 2])).toBeGreaterThan(0.0001);
+      expect(solidIn(p, [-0.1, 0.1], [-0.1, 0.1], [0, 1])).toBeLessThan(0.001);
+    });
+
+    test(`M${size}: the bolt's head is ${flats} across the flats and ${head} tall, and it lifts out of the pocket without touching`, () => {
+      const r = parts({ screw_size: size, lift: 0 });
+      const bolt = part(r, "bolt");
+      expect(bolt.bounds().max[1]).toBeCloseTo(flats / 2, 2);
+      // the head's top is half the slack below the top face, and the shank is 18 under the head
+      expect(bolt.bounds().max[2]).toBeCloseTo(13.9, 2);
+      expect(bolt.bounds().min[2]).toBeCloseTo(14 - head - 0.1 - 18, 2);
+      expect(clashes(r)).toEqual([]);
+      for (const lift of [2, 5, 10, 20, 30]) expect(clashes(parts({ screw_size: size, lift })), `lift ${lift}`).toEqual([]);
+    });
+  }
+
+  test("seated, the bolt cannot be turned, as the corners of its head meet the sides of the pocket", () => {
+    const r = parts({ lift: 0 });
+    expect(overlapVolume(k, turnedAbout(part(r, "bolt"), 0, 30), part(r, "plate"))).toBeGreaterThan(OVERLAP_VOLUME);
   });
 
-  test("an M3 screw goes through the hole, and a thicker one does not", () => {
-    const p = plate();
-    expect(overlapVolume(k, roundProbe(1.5, 12, 0, 0, -2), p)).toBeLessThan(OVERLAP_VOLUME);
-    expect(overlapVolume(k, roundProbe(1.8, 12, 0, 0, -2), p)).toBeGreaterThan(OVERLAP_VOLUME);
+  test("a size that is not in the table still makes a pocket and a bolt, a little bigger than the screw", () => {
+    const r = parts({ screw_size: 6 });
+    expect(clashes(r)).toEqual([]);
+    expect(solidIn(part(r, "plate"), [-0.3, 0.3], [-0.2, 0.2], [0.5, 2])).toBeLessThan(0.001);
+  });
+});
+
+describe("heat-set insert hole", () => {
+  const parts = (v: Record<string, number> = {}) => built("heat-set-insert-hole", v);
+  const plate = (v: Record<string, number> = {}) => part(parts(v), "plate");
+
+  test("the plate is one body, 30 by 24 by 14, with an insert above it that is not touching", () => {
+    const r = parts();
+    expect(r.shapes.map((s) => s.name)).toEqual(["plate", "insert"]);
+    expect(clashes(r)).toEqual([]);
+    expect(bodies(part(r, "plate").mesh())).toBe(1);
+    expect(box6(part(r, "plate"))).toEqual([-15, -12, 0, 15, 12, 14].map((v) => expect.closeTo(v, 3)));
   });
 
-  test("a pocket made for a smaller nut is caught: the real nut no longer fits", () => {
-    expect(overlapVolume(k, nut(5.5, 2.4, 0, 0, 3.05), plate({ nut_flats: 4.8, slack: 0 }))).toBeGreaterThan(OVERLAP_VOLUME);
+  for (const [size, , , , radius, length] of SCREW_SIZES) {
+    test(`M${size}: the hole is ${radius * 2} across and ${length + 1} deep from the top, wider at the mouth and with a narrow pocket at its foot`, () => {
+      const p = plate({ screw_size: size });
+      // the floor of the hole is length + 1 below the top face, which is 14 up
+      const floor = 14 - length - 1;
+      const mid = [0 - 0.1, 0.1] as [number, number];
+      // the wall of the hole, away from the mouth: empty inside the radius and solid beyond
+      expect(solidIn(p, [radius - 0.1, radius - 0.02], [-0.05, 0.05], [floor + 2, floor + 3])).toBeLessThan(0.0001);
+      expect(solidIn(p, [radius + 0.02, radius + 0.1], [-0.05, 0.05], [floor + 2, floor + 3])).toBeGreaterThan(0.0001);
+      // the pocket below the floor is narrower than the hole and 1.5 deep
+      expect(solidIn(p, mid, [-0.1, 0.1], [floor + 0.05, floor + 0.5])).toBeLessThan(0.001);
+      expect(solidIn(p, [radius * 0.7 + 0.1, radius * 0.7 + 0.3], [-0.05, 0.05], [floor - 1.4, floor - 0.1])).toBeGreaterThan(0.0001);
+      expect(solidIn(p, mid, [-0.1, 0.1], [floor - 1.4, floor - 0.1])).toBeLessThan(0.001);
+      expect(solidIn(p, mid, [-0.1, 0.1], [floor - 1.9, floor - 1.6])).toBeGreaterThan(0.001);
+      // at the mouth the funnel is wider than the hole
+      expect(solidIn(p, [radius + 0.1, radius + 0.2], [-0.05, 0.05], [13.9, 13.99])).toBeLessThan(0.0001);
+    });
+
+    test(`M${size}: the insert is a tube ${radius * 2 - 0.1} across and ${length} long, with a hole for the screw, and it goes into the hole without touching`, () => {
+      const r = parts({ screw_size: size });
+      const insert = part(r, "insert");
+      expect(insert.bounds().max[0]).toBeCloseTo(radius - 0.05, 2);
+      expect(insert.bounds().max[2] - insert.bounds().min[2]).toBeCloseTo(length, 2);
+      // the bore is the screw's size
+      const bore = size / 2;
+      expect(solidIn(insert, [bore - 0.1, bore - 0.02], [-0.05, 0.05], [insert.bounds().min[2] + 1, insert.bounds().min[2] + 2])).toBeLessThan(0.0001);
+      expect(solidIn(insert, [bore + 0.02, bore + 0.1], [-0.05, 0.05], [insert.bounds().min[2] + 1, insert.bounds().min[2] + 2])).toBeGreaterThan(0.0001);
+      for (const lift of [0, 0.5, 2, 5, 10, 20]) expect(clashes(parts({ screw_size: size, lift })), `lift ${lift}`).toEqual([]);
+      // seated, the insert's bottom is half a mm above the floor of its hole, and its top is half a mm below the top face
+      const seated = part(parts({ screw_size: size, lift: 0 }), "insert").bounds();
+      expect(seated.min[2]).toBeCloseTo(14 - length - 0.5, 2);
+      expect(seated.max[2]).toBeCloseTo(13.5, 2);
+    });
+  }
+
+  test("adjust makes the hole wider or narrower by that much", () => {
+    expect(solidIn(plate({ adjust: 0.3 }), [2.1, 2.2], [-0.05, 0.05], [9, 10])).toBeLessThan(0.0001);
+    expect(solidIn(plate({ adjust: 0.3 }), [2.35, 2.5], [-0.05, 0.05], [9, 10])).toBeGreaterThan(0.0001);
+    expect(solidIn(plate({ adjust: -0.3 }), [1.55, 1.68], [-0.05, 0.05], [9, 10])).toBeLessThan(0.0001);
+    expect(solidIn(plate({ adjust: -0.3 }), [1.72, 1.9], [-0.05, 0.05], [9, 10])).toBeGreaterThan(0.0001);
+  });
+
+  test("a size that is not in the table still makes a hole and an insert", () => {
+    const r = parts({ screw_size: 6 });
+    expect(clashes(r)).toEqual([]);
+    expect(solidIn(part(r, "plate"), [-0.1, 0.1], [-0.1, 0.1], [9, 13])).toBeLessThan(0.001);
   });
 });
 
@@ -327,64 +467,6 @@ describe("countersunk hole", () => {
 
   test("a negative slack, which makes a hole that is too small for the screw, is caught", () => {
     expect(clashes(built("countersunk-hole", { slack: -0.2 }))).toEqual(["screw overlaps plate"]);
-  });
-});
-
-describe("heat-set insert boss", () => {
-  const boss = (v: Record<string, number> = {}) => part(built("heat-set-insert-boss", v), "boss");
-
-  test("it is one body, on a 30 by 30 base, with the boss reaching 12", () => {
-    const b = boss();
-    expect(bodies(b.mesh())).toBe(1);
-    expect(box6(b)).toEqual([-15, -15, 0, 15, 15, 12].map((v) => expect.closeTo(v, 2)));
-  });
-
-  test("the hole is narrower than an insert (4.6 across), so the insert grips it", () => {
-    const b = boss();
-    // the hole is 4.0 across below the guide cone
-    expect(halfWidth(voidIn(b, [-3, -3, 7], [3, 3, 7.5]), 0) * 2).toBeCloseTo(4, 1);
-    // an insert pushed in overlaps the walls, and one that is just under the hole's size does not
-    expect(overlapVolume(k, roundProbe(2.3, 5.7, 0, 0, 6.3), b)).toBeGreaterThan(1);
-    expect(overlapVolume(k, roundProbe(1.95, 5.7, 0, 0, 6.3), b)).toBeLessThan(OVERLAP_VOLUME);
-  });
-
-  test("the hole is deep enough for the insert and has relief below it, which is narrower", () => {
-    const b = boss();
-    // the full-width hole reaches down to 5.8, about 6.2 below the top
-    expect(overlapVolume(k, roundProbe(1.95, 0.3, 0, 0, 5.85), b)).toBeLessThan(OVERLAP_VOLUME);
-    expect(overlapVolume(k, roundProbe(1.95, 0.3, 0, 0, 5.4), b)).toBeGreaterThan(OVERLAP_VOLUME);
-    // the relief pocket is 2.8 across, about 1.5 deep
-    expect(halfWidth(voidIn(b, [-3, -3, 4.5], [3, 3, 4.6]), 0) * 2).toBeCloseTo(2.8, 1);
-    expect(overlapVolume(k, roundProbe(1.35, 1.4, 0, 0, 4.35), b)).toBeLessThan(OVERLAP_VOLUME);
-    expect(overlapVolume(k, roundProbe(1.5, 1.4, 0, 0, 4.35), b)).toBeGreaterThan(OVERLAP_VOLUME);
-  });
-
-  test("a guide cone widens the mouth to about 5.2 across", () => {
-    const mouth = halfWidth(voidIn(boss(), [-3.4, -3.4, 11.98], [3.4, 3.4, 11.99]), 0) * 2;
-    expect(mouth).toBeGreaterThan(5.1);
-    expect(mouth).toBeLessThan(5.25);
-  });
-
-  test("the foot of the boss is filleted: it flares wider just above the base, and has more material", () => {
-    const flared = boss();
-    // 0.3 above the base, a fillet of 1.5 puts the boss's wall about 0.6 out
-    const wall = k.intersect(flared, slab([-9, -9, 3.29], [9, 9, 3.31]));
-    expect(wall.bounds().max[0]).toBeGreaterThan(5.4);
-    expect(wall.bounds().max[0]).toBeLessThan(5.8);
-    const sharp = boss({ foot_fillet: 0.1 });
-    // the extra material of a fillet of radius r is about (1 - pi / 4) * r * r around the boss: 16 mm3 for 1.5
-    expect(flared.volume() - sharp.volume()).toBeGreaterThan(12);
-    expect(flared.volume() - sharp.volume()).toBeLessThan(22);
-  });
-
-  test("the boss's wall is thick enough: a boss that is too thin for its hole is caught", () => {
-    const wall = (b: Solid) => halfWidth(k.intersect(b, slab([-9, -9, 8], [9, 9, 8.1])), 0) - halfWidth(voidIn(b, [-3, -3, 8], [3, 3, 8.1]), 0);
-    expect(wall(boss())).toBeGreaterThan(2.5);
-    expect(wall(boss({ boss_radius: 2.6 }))).toBeLessThan(1);
-  });
-
-  test("a hole made too wide for the insert is caught: the insert no longer grips", () => {
-    expect(overlapVolume(k, roundProbe(2.3, 5.7, 0, 0, 6.3), boss({ hole_radius: 2.4 }))).toBeLessThan(OVERLAP_VOLUME);
   });
 });
 
@@ -764,5 +846,101 @@ describe("leaf spring", () => {
   test("pushed together so far that the bars touch, the strip fuses and the line through it is cut in fewer pieces", () => {
     // a pitch of 1 is less than a bar's 1.2
     expect(alongPieces(spring({ pull: -12 }))).toBeLessThan(7);
+  });
+});
+
+describe("snap-in roller", () => {
+  /** The example's parts, with its variables set */
+  const parts = (v: Record<string, number> = {}) => built("snap-in-roller", v);
+
+  /** The shapes that overlap another, with the far end of the roller swung down by tilt and the far upright bent by flex */
+  const swung = (tilt: number, flex: number, more: Record<string, number> = {}) => clashes(parts({ tilt, flex, ...more }));
+
+  test("the roller and the frame are two separate bodies that do not touch", () => {
+    const r = parts();
+    expect(r.shapes.map((s) => s.name)).toEqual(["roller", "frame"]);
+    expect(clashes(r)).toEqual([]);
+    expect(bodies(r.combined!.mesh())).toBe(2);
+  });
+
+  test("the roller is 12 across and 30 long, with a bump of radius 2.5 in the middle of each end, standing on the ground", () => {
+    const roller = part(parts(), "roller");
+    expect(box6(roller)).toEqual([-6, -16.7, 0, 6, 16.7, 12].map((v) => expect.closeTo(v, 3)));
+    expect(k.intersect(roller, slab([-10, -1, 5.9], [10, 1, 6.1])).bounds().max[0]).toBeCloseTo(6, 2);
+    // past the body's end at 15 there is only the bump, and it is narrower than its full radius there
+    const bump = k.intersect(roller, slab([-10, 15.4, 5.9], [10, 15.6, 6.1])).bounds();
+    expect(bump.max[0]).toBeGreaterThan(1.8);
+    expect(bump.max[0]).toBeLessThan(2.3);
+  });
+
+  test("the frame is a bridge over the roller with a thin upright hanging at each end, and the roller sticks out under it", () => {
+    const r = parts();
+    const frame = part(r, "frame");
+    expect(box6(frame)).toEqual([-8, -19, 0.5, 8, 19, 16].map((v) => expect.closeTo(v, 3)));
+    // the roller reaches the ground, and the frame stops half a mm above it
+    expect(part(r, "roller").bounds().min[2]).toBeCloseTo(0, 3);
+    const solid = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => k.intersect(frame, slab([x0, y0, z0], [x1, y1, z1])).volume();
+    // away from the dimple an upright is the plate alone, from 16 to 17.5, and has nothing outside it
+    expect(solid(6.5, 7.5, 16.1, 17.4, 2, 12)).toBeGreaterThan(1);
+    expect(solid(6.5, 7.5, 17.6, 18.9, 2, 12)).toBeLessThan(0.001);
+    // round the dimple the pad takes it out to 19
+    expect(solid(2.5, 3.5, 17.6, 18.9, 5.5, 6.5)).toBeGreaterThan(1);
+    // between the uprights there is the bridge, from 13 to 16, and nothing below it
+    expect(solid(-8, 8, -15.9, 15.9, 13.1, 15.9)).toBeGreaterThan(100);
+    expect(solid(-8, 8, -15.9, 15.9, 0, 12.9)).toBeLessThan(0.001);
+  });
+
+  test("each dimple is a round pocket in the inside face, a little wider than its bump, and not through the plate", () => {
+    const frame = part(parts(), "frame");
+    const solid = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => k.intersect(frame, slab([x0, y0, z0], [x1, y1, z1])).volume();
+    // its middle is 1.8 before the face, and it is 2.9 in radius: 1.1 deep, and 2.27 across at the face
+    expect(solid(-2, 2, 16.01, 16.1, 5.9, 6.1)).toBeLessThan(0.001);
+    expect(solid(-0.1, 0.1, 16.5, 17.0, 5.9, 6.1)).toBeLessThan(0.001);
+    expect(solid(-0.1, 0.1, 17.2, 17.4, 5.9, 6.1)).toBeGreaterThan(0.001);
+    expect(solid(2.4, 2.6, 16.01, 16.1, 5.9, 6.1)).toBeGreaterThan(0.001);
+    // and the same at the other end
+    expect(solid(-0.1, 0.1, -17.0, -16.5, 5.9, 6.1)).toBeLessThan(0.001);
+    expect(solid(-0.1, 0.1, -17.4, -17.2, 5.9, 6.1)).toBeGreaterThan(0.001);
+  });
+
+  test("the bumps stick out 0.7 past the faces, and seated the roller has 0.3 of play any way, and 0.5 along its length is too much", () => {
+    const r = parts();
+    const roller = part(r, "roller");
+    const frame = part(r, "frame");
+    expect(roller.bounds().max[1] - 16).toBeCloseTo(0.7, 3);
+    for (const by of [[0, 0.3, 0], [0.3, 0, 0], [0, 0, 0.3], [0, -0.3, 0], [0, 0, -0.3]] as [number, number, number][]) {
+      expect(overlapVolume(k, moved(roller, by), frame), `by ${by}`).toBeLessThan(OVERLAP_VOLUME);
+    }
+    // along its axis the bump has 0.4 before the bottom of the dimple, and sideways it has more, as the mouth is wider
+    for (const by of [[0, 0.5, 0], [0, -0.5, 0], [0.9, 0, 0], [0, 0, 0.9], [0, 0, -0.9]] as [number, number, number][]) {
+      expect(overlapVolume(k, moved(roller, by), frame), `by ${by}`).toBeGreaterThan(OVERLAP_VOLUME);
+    }
+  });
+
+  test("swung in from below about its first bump, the roller is stopped by the face of the far upright until that bends away by 0.5", () => {
+    expect(swung(1, 0)).toEqual([]);
+    for (const tilt of [2, 3, 4, 5, 6, 7, 8, 9, 10]) expect(swung(tilt, 0), `tilt ${tilt}`).toEqual(["frame overlaps roller"]);
+    expect(swung(4, 0.3)).toEqual(["frame overlaps roller"]);
+    expect(swung(5, 0.4)).toEqual(["frame overlaps roller"]);
+  });
+
+  test("with the far upright bent away by 0.6, the roller swings all the way in", () => {
+    for (const tilt of range(0, 10, 1)) expect(swung(tilt, 0.6), `tilt ${tilt}`).toEqual([]);
+  });
+
+  test("swung more than about 11 degrees, the end of the roller meets the first upright however far the other bends", () => {
+    for (const tilt of [12, 15, 20, 30]) expect(swung(tilt, 1.5), `tilt ${tilt}`).toEqual(["frame overlaps roller"]);
+  });
+
+  test("bending the far upright moves only that upright, and its bottom away from the middle", () => {
+    const frame = part(parts({ flex: 0.8 }), "frame");
+    expect(frame.bounds().min[1]).toBeCloseTo(-19, 3);
+    expect(frame.bounds().max[1]).toBeGreaterThan(19.8);
+    expect(frame.bounds().max[1]).toBeLessThan(21);
+  });
+
+  test("a bigger bump takes more bending to get past, and a smaller one less", () => {
+    expect(swung(4, 0.6, { bump: 1.3 })).toEqual(["frame overlaps roller"]);
+    expect(swung(4, 0.4, { bump: 0.4 })).toEqual([]);
   });
 });

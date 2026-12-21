@@ -74,43 +74,385 @@ export const clearanceTestCoupon: ExampleSpec = {
 };
 
 /**
- * The "Nut trap" example: a plate with a hole for an M3 screw and a hexagonal
- * pocket for its nut, halfway through the plate. A slot runs from the pocket to
- * the edge, so the nut is slid in from the side after printing. The pocket is
- * the nut's width across the flats plus a little slack each side, and the
- * hexagon's corners are placed so that the slot is exactly as wide as the
- * pocket is across.
+ * The "Nut pocket" example: a plate with a hexagon pocket that holds a nut, a
+ * slot that runs from the pocket out through the edge of the plate so that the
+ * nut can be slid in from the side, and a hole through the plate for the
+ * screw. The pocket is cut by the `nut_pocket` script, which is sized from the
+ * screw's number (3 for an M3) with the sizes of the usual screws (M2 to M5)
+ * in a table, and a rough guess for any other. A nut is shown in the pocket,
+ * and `slide` moves it out along the slot.
  */
-export const nutTrap: ExampleSpec = {
-  id: "nut-trap",
-  name: "Nut trap",
-  description: "A plate with a screw hole and a hexagonal pocket for an M3 nut, with a slot to slide the nut in from the side.",
-  build: `
-    # an M3 nut is 5.5 across the flats and 2.4 thick; the screw's hole is a little over 3 wide
-    set name=nut_flats value=5.5
-    set name=nut_thick value=2.4
+export const nutPocket: ExampleSpec = {
+  id: "nut-pocket",
+  name: "Nut pocket",
+  description: "A pocket that holds a nut, with a slot to slide the nut in from the side. Change screw_size to refit it. Set slide to 0 to seat the nut.",
+  explain: [
+    { say: "A screw can hold two plastic parts together without a thread in the plastic. It goes through a hole in the plate and into a nut. This pocket holds the nut so it cannot spin while you turn the screw. You slide the nut in from the side." },
+    { say: "screw_size is the screw's number: 3 means an M3 screw. The script knows the real nut sizes of M2, M2.5, M3, M4 and M5. Other sizes get a rough guess, so check them against a real nut.", point: "field:screw_size.value" },
+    { say: "slack is a little extra room. Printers are never perfect, so a pocket exactly the size of the nut would be too tight.", point: "field:slack.value" },
+    { say: "The plate is a box with the pocket cut out of it. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:plate" },
+    { say: "nut_pocket draws everything to cut: the hexagon pocket, the slot, and the round hole for the screw. It looks up how wide and how thick a nut of this size is, then asks hex_pocket to draw it.", point: "block:use#1" },
+    { say: "The slot starts at the pocket and runs out past the edge of the plate. That is the door the nut slides in through. It is as wide as the pocket, so the nut can slide along it.", point: "field:slot.value" },
+    { say: "This is a real nut, drawn from the same table. slide moves it along the slot. At 34 it is outside the plate, ready to go in. Lower slide a little at a time, and watch it slide in. At 0 it is in the pocket.", point: "field:slide.value" },
+    { say: "The nut is a hexagon with a round hole. Its flat sides face the sides of the pocket, so the pocket stops it from turning.", point: "script:hex_nut" },
+  ],
+  scripts: [
+    {
+      collapsed: true,
+      text: `
+    # the screw's number: 3 is an M3, and the sizes from 2 to 5 are in the table of the script
+    set name=screw_size value=3
+    # a little extra room all round, as printed pockets come out tight
     set name=slack value=0.2
-    set name=screw_radius value=1.7
-    set name=plate_w value=30
-    set name=plate_d value=20
-    set name=plate_thick value=8
-    # the height where the pocket starts
-    set name=pocket_z value=3
-    # the pocket is across the flats at its widest point, and the corners are further out
-    set name=pocket_flats value="nut_flats + 2 * slack"
-    set name=pocket_corner value="pocket_flats / 2 / cos(30)"
-    set name=pocket_height value="nut_thick + slack"
+    set name=plate_w value=40
+    set name=plate_d value=24
+    set name=plate_thick value=14
+    # the middle of the pocket, and how high above the bottom of the plate it starts
+    set name=pocket_x value=-8
+    set name=pocket_z value=4
+    # the slot runs this far from the middle of the pocket, which is out past the edge of the plate
+    set name=slot value=40
+    # the hole for the screw goes this far past the pocket on each side
+    set name=reach value=14
+    # how far the nut is slid out of its pocket along the slot: 34 has it outside the plate, and 0 has it in its pocket
+    set name=slide value=34
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
     subtract name=plate
       box w=plate_w d=plate_d h=plate_thick
-      cylinder name="screw hole" r=screw_radius h="plate_thick + 2" z=-1
-      # the pocket: a hexagon with its corners on the x axis
-      extrude name=pocket offset=pocket_z height=pocket_height
+      transform x=pocket_x z=pocket_z
+        use name=nut_pocket values="screw_size, slack, slot, reach"
+    # the nut sits in the middle of the pocket's height, and slides out along the slot
+    transform x="pocket_x + slide" z="pocket_z + slack / 2"
+      use name=nut values=screw_size
+      `,
+    },
+    {
+      name: "nut_pocket",
+      inputs: "size, slack, slot, reach",
+      text: `
+    # the width of a nut across two flat sides, and how thick it is, for each usual size, and a guess for any other
+    if condition="size == 2"
+      use name=hex_pocket values="size, 4, 1.6, slack, slot, reach, 0"
+    if condition="size == 2.5"
+      use name=hex_pocket values="size, 5, 2, slack, slot, reach, 0"
+    if condition="size == 3"
+      use name=hex_pocket values="size, 5.5, 2.4, slack, slot, reach, 0"
+    if condition="size == 4"
+      use name=hex_pocket values="size, 7, 3.2, slack, slot, reach, 0"
+    if condition="size == 5"
+      use name=hex_pocket values="size, 8, 4, slack, slot, reach, 0"
+    if condition="not (size == 2 or size == 2.5 or size == 3 or size == 4 or size == 5)"
+      use name=hex_pocket values="size, 1.75 * size + 0.2, 0.8 * size, slack, slot, reach, 0"
+      `,
+    },
+    {
+      name: "hex_pocket",
+      inputs: "size, flats, thick, slack, slot, reach, sunk",
+      text: `
+    # a hexagon pocket with its corners on the x axis, as tall as the nut or head with room to spare
+    # it stands on z=0, or if sunk is 1 it hangs from z=0 and is open at the top
+    set name=pocket_flats value="flats + 2 * slack"
+    set name=pocket_corner value="pocket_flats / 2 / cos(30)"
+    set name=pocket_height value="thick + slack"
+    transform z="0 - sunk * pocket_height"
+      union name="hex pocket"
+        extrude height="pocket_height + sunk"
+          polygon
+            repeat times=6 counter=i
+              point u="pocket_corner * cos(i * 60)" v="pocket_corner * sin(i * 60)"
+        # the slot to slide the nut or head in from the side, along +x and as wide as the pocket is across, if there is one
+        if condition="slot > 0"
+          box w=slot d=pocket_flats h="pocket_height + sunk" x="slot / 2"
+        # the hole for the screw, past the pocket by reach each way
+        cylinder r="size / 2 + slack" h="pocket_height + sunk + 2 * reach" z="0 - reach"
+      `,
+    },
+    {
+      name: "nut",
+      inputs: "size",
+      text: `
+    # the same table, for drawing the nut itself
+    if condition="size == 2"
+      use name=hex_nut values="size, 4, 1.6"
+    if condition="size == 2.5"
+      use name=hex_nut values="size, 5, 2"
+    if condition="size == 3"
+      use name=hex_nut values="size, 5.5, 2.4"
+    if condition="size == 4"
+      use name=hex_nut values="size, 7, 3.2"
+    if condition="size == 5"
+      use name=hex_nut values="size, 8, 4"
+    if condition="not (size == 2 or size == 2.5 or size == 3 or size == 4 or size == 5)"
+      use name=hex_nut values="size, 1.75 * size + 0.2, 0.8 * size"
+      `,
+    },
+    {
+      name: "hex_nut",
+      inputs: "size, flats, thick",
+      text: `
+    # a hexagon with its corners on the x axis, and a round hole through the middle
+    subtract name=nut
+      extrude height=thick
         polygon
           repeat times=6 counter=i
-            point u="pocket_corner * cos(i * 60)" v="pocket_corner * sin(i * 60)"
-      # the slot: as wide as the pocket is across, from its middle to past the plate's edge
-      box name=slot w="plate_w / 2 + 1" d=pocket_flats h=pocket_height x="(plate_w / 2 + 1) / 2" z=pocket_z
-  `,
+            point u="flats / 2 / cos(30) * cos(i * 60)" v="flats / 2 / cos(30) * sin(i * 60)"
+      cylinder r="size / 2" h="thick + 2" z=-1
+      `,
+    },
+  ],
+};
+
+/**
+ * The "Bolt head pocket" example: a plate with a hexagon pocket in its top,
+ * where a bolt's head sits and cannot turn, and a hole through the plate for
+ * its shank. A nut on the far side can then be tightened without holding the
+ * bolt. The pocket is cut by the `bolt_head_pocket` script, sized from the
+ * bolt's number (3 for an M3) with the sizes of the usual bolts (M2 to M5) in
+ * a table. A bolt is shown in the pocket, and `lift` raises it out.
+ */
+export const boltHeadPocket: ExampleSpec = {
+  id: "bolt-head-pocket",
+  name: "Bolt head pocket",
+  description: "A hexagon pocket holds a bolt's head so it cannot turn. Change screw_size to refit it. Set lift to 0 to drop the bolt in.",
+  explain: [
+    { say: "A bolt has a head on one end. If the head sits in a hexagon pocket, it cannot spin. Then you can tighten a nut on the other side of the plate without holding the bolt. This is called a captive bolt head, because the plate holds it." },
+    { say: "screw_size is the bolt's number: 3 means an M3 bolt. The script knows the real head sizes of M2, M2.5, M3, M4 and M5. Other sizes get a rough guess, so check them against a real bolt.", point: "field:screw_size.value" },
+    { say: "slack is a little extra room. Printers are never perfect, so a pocket exactly the size of the head would be too tight.", point: "field:slack.value" },
+    { say: "The plate is a box with the pocket cut out of it. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:plate" },
+    { say: "bolt_head_pocket draws the hexagon pocket and the round hole for the shank. It hangs from the top face of the plate, so the head drops in from above.", point: "block:use#1" },
+    { say: "The pocket is hexagon-shaped, like the head, with room to spare all round. A hexagon head cannot turn inside a hexagon pocket. A round head could.", point: "script:hex_pocket" },
+    { say: "This is a real bolt, drawn from the same table. lift raises it straight up. At 10 it hovers above the pocket. Set lift to 0 and it drops in, with its head just below the top face.", point: "field:lift.value" },
+    { say: "bolt_length is how long the shank is. The shank goes through the hole and comes out of the bottom of the plate, where you can put a nut.", point: "field:bolt_length.value" },
+  ],
+  scripts: [
+    {
+      collapsed: true,
+      text: `
+    # the bolt's number: 3 is an M3, and the sizes from 2 to 5 are in the table of the script
+    set name=screw_size value=3
+    # a little extra room all round, as printed pockets come out tight
+    set name=slack value=0.2
+    set name=plate_w value=30
+    set name=plate_d value=24
+    set name=plate_thick value=14
+    # how long the shank of the bolt is, under its head, and how far the bolt is lifted out of its pocket (0 has it in its pocket)
+    set name=bolt_length value=18
+    set name=lift value=10
+    # the hole for the shank goes this far past the pocket
+    set name=reach value=14
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
+    subtract name=plate
+      box w=plate_w d=plate_d h=plate_thick
+      # the pocket hangs from the top face of the plate
+      transform z=plate_thick
+        use name=bolt_head_pocket values="screw_size, slack, 0, reach"
+    transform z="plate_thick + lift"
+      use name=bolt values="screw_size, slack, bolt_length"
+      `,
+    },
+    {
+      name: "bolt_head_pocket",
+      inputs: "size, slack, slot, reach",
+      text: `
+    # the width of a hex bolt head across two flat sides, and how tall it is, for each usual size, and a guess for any other
+    if condition="size == 2"
+      use name=hex_pocket values="size, 4, 1.4, slack, slot, reach, 1"
+    if condition="size == 2.5"
+      use name=hex_pocket values="size, 5, 1.7, slack, slot, reach, 1"
+    if condition="size == 3"
+      use name=hex_pocket values="size, 5.5, 2, slack, slot, reach, 1"
+    if condition="size == 4"
+      use name=hex_pocket values="size, 7, 2.8, slack, slot, reach, 1"
+    if condition="size == 5"
+      use name=hex_pocket values="size, 8, 3.5, slack, slot, reach, 1"
+    if condition="not (size == 2 or size == 2.5 or size == 3 or size == 4 or size == 5)"
+      use name=hex_pocket values="size, 1.75 * size + 0.2, 0.7 * size, slack, slot, reach, 1"
+      `,
+    },
+    {
+      name: "hex_pocket",
+      inputs: "size, flats, thick, slack, slot, reach, sunk",
+      text: `
+    # a hexagon pocket with its corners on the x axis, as tall as the nut or head with room to spare
+    # it stands on z=0, or if sunk is 1 it hangs from z=0 and is open at the top
+    set name=pocket_flats value="flats + 2 * slack"
+    set name=pocket_corner value="pocket_flats / 2 / cos(30)"
+    set name=pocket_height value="thick + slack"
+    transform z="0 - sunk * pocket_height"
+      union name="hex pocket"
+        extrude height="pocket_height + sunk"
+          polygon
+            repeat times=6 counter=i
+              point u="pocket_corner * cos(i * 60)" v="pocket_corner * sin(i * 60)"
+        # the slot to slide the nut or head in from the side, along +x and as wide as the pocket is across, if there is one
+        if condition="slot > 0"
+          box w=slot d=pocket_flats h="pocket_height + sunk" x="slot / 2"
+        # the hole for the screw, past the pocket by reach each way
+        cylinder r="size / 2 + slack" h="pocket_height + sunk + 2 * reach" z="0 - reach"
+      `,
+    },
+    {
+      name: "bolt",
+      inputs: "size, slack, length",
+      text: `
+    # the same table, for drawing the bolt itself
+    if condition="size == 2"
+      use name=hex_bolt values="size, 4, 1.4, slack, length"
+    if condition="size == 2.5"
+      use name=hex_bolt values="size, 5, 1.7, slack, length"
+    if condition="size == 3"
+      use name=hex_bolt values="size, 5.5, 2, slack, length"
+    if condition="size == 4"
+      use name=hex_bolt values="size, 7, 2.8, slack, length"
+    if condition="size == 5"
+      use name=hex_bolt values="size, 8, 3.5, slack, length"
+    if condition="not (size == 2 or size == 2.5 or size == 3 or size == 4 or size == 5)"
+      use name=hex_bolt values="size, 1.75 * size + 0.2, 0.7 * size, slack, length"
+      `,
+    },
+    {
+      name: "hex_bolt",
+      inputs: "size, flats, head, slack, length",
+      text: `
+    # the head is in the middle of the pocket's height, hanging from the top of the pocket, and the shank goes down from it
+    union name=bolt
+      extrude height=head offset="0 - head - slack / 2"
+        polygon
+          repeat times=6 counter=i
+            point u="flats / 2 / cos(30) * cos(i * 60)" v="flats / 2 / cos(30) * sin(i * 60)"
+      cylinder r="size / 2" h="length + 0.5" z="0 - head - slack / 2 - length"
+      `,
+    },
+  ],
+};
+
+/**
+ * The "Heat-set insert hole" example: a plate with a round hole in its top for
+ * a heat-set insert, which is a small brass nut that is pushed into the
+ * plastic with a hot soldering iron. The hole is a little narrower than the
+ * insert, so the melted plastic grips it. It has a cone at its mouth to start
+ * the insert straight, and is deeper than the insert, with a narrow pocket at
+ * the foot, for the plastic that the insert pushes ahead of it. The hole is cut
+ * by the `insert_hole` script, sized from the screw's number (3 for an M3) with
+ * the sizes of the usual inserts (M2 to M5) in a table. An insert is shown
+ * above the hole, and `lift` sets it down into it. There is no fillet, as it
+ * makes a shape slow to build.
+ */
+export const heatSetInsertHole: ExampleSpec = {
+  id: "heat-set-insert-hole",
+  name: "Heat-set insert hole",
+  description: "A hole for a brass heat-set insert, with the insert hovering over it. Change screw_size to refit it, and set lift to 0 to seat it.",
+  explain: [
+    { say: "Plastic threads wear out fast. A heat-set insert is a little brass nut with threads inside. You push it into a plain hole in the plastic with a hot soldering iron. The plastic melts around it, then sets and grips it. Then you can screw and unscrew a screw many times." },
+    { say: "screw_size is the screw's number: 3 means an M3 screw. The script knows the real insert sizes of M2, M2.5, M3, M4 and M5. Other sizes get a rough guess. Check the numbers for your own inserts.", point: "field:screw_size.value" },
+    { say: "adjust makes the hole a little wider or narrower, in millimetres, to suit your printer. If the insert is hard to push in, make the hole wider. If it comes loose, make it narrower.", point: "field:adjust.value" },
+    { say: "The plate is a box with the hole cut out of it. The hole hangs from the top face.", point: "group:plate" },
+    { say: "insert_hole looks up the insert's size, then asks insert_cutter to draw the hole. The hole is a bit narrower than the insert, so the melted plastic has something to grip.", point: "block:use#1" },
+    { say: "The hole is a little deeper than the insert. When the insert goes down, it pushes melted plastic ahead of it. The narrow pocket at the very bottom gives that plastic somewhere to go.", point: "script:insert_cutter" },
+    { say: "The mouth of the hole is wider, like a funnel. It helps you start the insert straight, so it does not go in crooked.", point: "script:insert_cutter" },
+    { say: "This is a real insert, drawn from the same table. lift sets how high it hovers over the hole. At 0 it sits in the hole. Try 10 to see it come out.", point: "field:lift.value" },
+    { say: "None of these shapes has a fillet, which is a rounded corner. A fillet makes a post stronger where it meets a plate, but it takes much longer to build, especially on a tablet. If you build a post around an insert and want it strong, add a fillet yourself." },
+  ],
+  scripts: [
+    {
+      collapsed: true,
+      text: `
+    # the screw's number: 3 is an M3, and the sizes from 2 to 5 are in the table of the script
+    set name=screw_size value=3
+    # how much wider (or narrower, if it is negative) than the table the hole is, in mm
+    set name=adjust value=0
+    set name=plate_w value=30
+    set name=plate_d value=24
+    set name=plate_thick value=14
+    # how high above its hole the insert hovers
+    set name=lift value=10
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
+    subtract name=plate
+      box w=plate_w d=plate_d h=plate_thick
+      # the hole hangs from the top face of the plate
+      transform z=plate_thick
+        use name=insert_hole values="screw_size, adjust, 0"
+    transform z="plate_thick + lift"
+      use name=insert values=screw_size
+      `,
+    },
+    {
+      name: "insert_hole",
+      inputs: "size, adjust, depth",
+      text: `
+    # the radius of the hole for an insert (it is narrower than the insert) and how long the insert is, for each usual size, and a guess for any other
+    if condition="size == 2"
+      use name=insert_cutter values="size, 1.6, 4, adjust, depth"
+    if condition="size == 2.5"
+      use name=insert_cutter values="size, 1.8, 4, adjust, depth"
+    if condition="size == 3"
+      use name=insert_cutter values="size, 2, 5.7, adjust, depth"
+    if condition="size == 4"
+      use name=insert_cutter values="size, 2.8, 8.1, adjust, depth"
+    if condition="size == 5"
+      use name=insert_cutter values="size, 3.2, 9.5, adjust, depth"
+    if condition="not (size == 2 or size == 2.5 or size == 3 or size == 4 or size == 5)"
+      use name=insert_cutter values="size, 0.65 * size + 0.05, 1.9 * size, adjust, depth"
+      `,
+    },
+    {
+      name: "insert_cutter",
+      inputs: "size, hole_r, insert_length, adjust, depth",
+      text: `
+    set name=r value="hole_r + adjust"
+    # the hole is a mm deeper than the insert, for the plastic that it pushes down, unless a deeper one is asked for
+    set name=hole_depth value="max(depth, insert_length + 1)"
+    # the funnel at the mouth is this wide beyond the hole, and the pocket at the foot is this deep
+    set name=lead_in value=0.6
+    set name=relief value=1.5
+    union name="insert hole"
+      cylinder r=r h="hole_depth + 1" z="0 - hole_depth"
+      cylinder r=r top="r + lead_in + 1" h="lead_in + 1" z="0 - lead_in"
+      cylinder r="r * 0.7" h="relief + 0.01" z="0 - hole_depth - relief"
+      `,
+    },
+    {
+      name: "insert",
+      inputs: "size",
+      text: `
+    # the same table, for drawing the insert itself
+    if condition="size == 2"
+      use name=brass_insert values="size, 1.6, 4"
+    if condition="size == 2.5"
+      use name=brass_insert values="size, 1.8, 4"
+    if condition="size == 3"
+      use name=brass_insert values="size, 2, 5.7"
+    if condition="size == 4"
+      use name=brass_insert values="size, 2.8, 8.1"
+    if condition="size == 5"
+      use name=brass_insert values="size, 3.2, 9.5"
+    if condition="not (size == 2 or size == 2.5 or size == 3 or size == 4 or size == 5)"
+      use name=brass_insert values="size, 0.65 * size + 0.05, 1.9 * size"
+      `,
+    },
+    {
+      name: "brass_insert",
+      inputs: "size, hole_r, length",
+      text: `
+    # a brass tube, a hair narrower than the hole so that the example shows no overlap, sitting half a mm above the floor of the hole and with the screw's hole through it
+    subtract name=insert
+      cylinder r="hole_r - 0.05" h=length z="0 - length - 0.5"
+      cylinder r="size / 2" h="length + 2" z="0 - length - 1.5"
+      `,
+    },
+  ],
 };
 
 /**
@@ -166,44 +508,6 @@ export const countersunkHole: ExampleSpec = {
       `,
     },
   ],
-};
-
-/**
- * The "Heat-set insert boss" example: a round post on a plate, with a blind
- * hole for a brass heat-set insert, which is pressed in with a hot iron. The
- * hole is a bit narrower than the insert so that melted plastic grips it. A cone
- * at the mouth guides the insert, and a deeper, narrower pocket at the bottom
- * takes the plastic the insert pushes ahead of it. A fillet at the foot of the
- * boss makes it stronger.
- */
-export const heatSetInsertBoss: ExampleSpec = {
-  id: "heat-set-insert-boss",
-  name: "Heat-set insert boss",
-  description: "A boss with a hole for an M3 heat-set insert: a guide cone at the mouth, a relief pocket at the bottom, and a filleted foot.",
-  build: `
-    # an M3 insert is about 4.6 across and 5.7 long; the hole is 4.0 wide, narrower than the insert
-    set name=insert_length value=5.7
-    set name=hole_radius value=2
-    set name=boss_radius value=5
-    set name=boss_height value=9
-    set name=foot_fillet value=1.5
-    # the extra depth for plastic that is pushed down, and how much narrower that is
-    set name=relief value=1.5
-    set name=relief_radius value=1.4
-    # the guide cone at the mouth is this much wider than the hole at the top
-    set name=lead_in value=0.6
-    set name=base_thick value=3
-    set name=base_size value=30
-    set name=hole_depth value="insert_length + 0.5"
-    set name=floor_z value="base_thick + boss_height - hole_depth"
-    subtract name=boss
-      fillet radius=foot_fillet
-        box w=base_size d=base_size h=base_thick
-        cylinder r=boss_radius h="base_thick + boss_height"
-      cylinder name="insert hole" r=hole_radius h="hole_depth + 1" z=floor_z
-      cylinder name="relief pocket" r=relief_radius h="relief + 0.01" z="floor_z - relief"
-      cylinder name="guide cone" r=hole_radius top="hole_radius + lead_in + 1" h="lead_in + 1" z="base_thick + boss_height - lead_in"
-  `,
 };
 
 /**
@@ -428,6 +732,112 @@ export const cantileverSnapFit: ExampleSpec = {
     subtract name=lid
       box w=28 d=20 h=lid_thick z="lid_z + drop"
       box name=window w="beam_thickness + overhang + 2 * gap" d="beam_width + 2 * gap" h="lid_thick + 2" x="(beam_thickness - overhang) / 2" z="lid_z + drop - 1"
+      `,
+    },
+  ],
+};
+
+/**
+ * The "Snap-in roller" example: a roller like a rolling pin, with a round bump
+ * in the middle of each end, and a frame of two thin uprights with a round
+ * dimple in each for the bump. The roller is a little too long to drop in, so
+ * it goes in at an angle: one bump into its dimple, then the other end swung
+ * up from below until its bump meets the face of its upright, which bends away until the
+ * bump finds its dimple and clicks in. `tilt` swings the roller about the first
+ * bump, and `flex` bends the second upright away to let the bump past. The
+ * roller and the frame are printed separately.
+ */
+export const snapInRoller: ExampleSpec = {
+  id: "snap-in-roller",
+  name: "Snap-in roller",
+  description: "A roller with a bump on each end clicks into dimples in a frame that leaves its bottom free. Swing it in with tilt; flex bends the frame.",
+  explain: [
+    { say: "A roller like a rolling pin, which clicks into a frame with no screws. It has a round bump on each end, and each upright of the frame has a round dimple for the bump. You print the roller and the frame as two parts. The roller then spins on its bumps." },
+    { say: "The roller and the frame are separate scripts, and build uses each one once. To add a second roller or a longer frame, you add to these scripts and nothing else has to change.", point: "block:use#1" },
+    { say: "The roller is a plain cylinder with a ball stuck on the middle of each end. roller_r and roller_len are the size of the body. peg_r is how big the bumps are.", point: "script:roller" },
+    { say: "bump is how far each bump sticks out past the face of the upright, into its dimple. A bigger bump holds better, but the frame has to bend further to let it in.", point: "field:bump.value" },
+    { say: "The dimples are round pockets cut into the inside faces of the uprights. clearance makes each one a little bigger than its bump, so the roller can turn freely once it is in.", point: "field:clearance.value" },
+    { say: "The two uprights hang from a bridge above the roller. They are thin plates, so they can bend. A thick pad on the outside, round each dimple, keeps the dimple strong. wall is how thin the plate is. Nothing is under the roller, so it can roll on the ground.", point: "field:wall.value" },
+    { say: "To put the roller in, push one bump into its dimple. Then swing the other end up from below, like closing a door. tilt is how far the other end is still below its place, in degrees. The roller can only tilt about ten degrees before its end meets the frame.", point: "field:tilt.value" },
+    { say: "Near the end of the swing, the second bump meets the face of its upright, just outside its dimple. flex shows the upright bending away by that much. Try tilt 3 with flex 0, and then with flex 0.8.", point: "field:flex.value" },
+    { say: "When the bump reaches its dimple, the upright springs back and the roller clicks into place. Taking it out is the same in reverse. Use a thin wall and a small bump for an easy click, and a thick wall or big bump for a firm one.", point: "script:frame" },
+  ],
+  scripts: [
+    {
+      collapsed: true,
+      text: `
+    # the roller: its body, and the size of the round bump on each end
+    set name=roller_r value=6
+    set name=roller_len value=30
+    set name=peg_r value=2.5
+    # how far a bump sticks out past the face of an upright, and how much bigger than it its dimple is
+    set name=bump value=0.7
+    set name=clearance value=0.4
+    # the frame: how thin an upright is, the pad on its outside, and the width of both
+    set name=wall value=1.5
+    set name=pad_t value=1.5
+    set name=boss_r value=4.5
+    set name=up_w value=16
+    # the bridge that joins the two uprights above the roller, and how thick it is
+    set name=bridge_t value=3
+    # the space between the end of the roller and an upright
+    set name=end_gap value=1
+    # how far the far end of the roller is swung down about its first bump (degrees), and how far the second upright is bent away (mm)
+    set name=tilt value=0
+    set name=flex value=0
+    # each upright's inside face is this far from the middle
+    set name=half_gap value="roller_len / 2 + end_gap"
+    # the middle of a bump is this far before the face of its upright, so that it sticks out past it by bump
+    set name=dome_in value="peg_r - bump"
+    set name=dome_y value="half_gap - dome_in"
+    # a dimple is a sphere a little bigger than the bump, with its middle in the same place
+    set name=pocket_r value="peg_r + clearance"
+    # the roller stands on the ground, so its axle is one radius up, and the frame hangs from a bridge above it
+    set name=axle_z value=roller_r
+    set name=bridge_z value="axle_z + roller_r + 1"
+    # an upright reaches down to just below its pad, so the roller sticks out under it
+    set name=low_z value="axle_z - boss_r - 1"
+    set name=upright_h value="bridge_z - low_z"
+    # an upright that hangs from the bridge and is bent away by flex at the height of the axle: the angle it leans, in degrees
+    set name=bend value="flex / (bridge_z - axle_z) * 180 / pi"
+      `,
+    },
+    {
+      name: BUILD,
+      text: `
+    use name=roller
+    use name=frame
+      `,
+    },
+    {
+      name: "roller",
+      text: `
+    # the roller is drawn along z and centred, laid along y, then swung about the middle of its first bump
+    transform y="0 - dome_y" z=axle_z rx="0 - tilt"
+      transform y=dome_y rx=90
+        union name=roller
+          cylinder r=roller_r h=roller_len z="0 - roller_len / 2"
+          sphere r=peg_r z="0 - dome_y - peg_r"
+          sphere r=peg_r z="dome_y - peg_r"
+      `,
+    },
+    {
+      name: "frame",
+      text: `
+    union name=frame
+      # the bridge across the top, from one upright to the other
+      box w=up_w d="2 * (half_gap + wall)" h=bridge_t z=bridge_z
+      repeat times=2 counter=k
+        # an upright at each end hangs from the bridge, and the one at the far end leans away by bend
+        transform y="(2 * k - 1) * half_gap" z=bridge_z rx="bend * k"
+          transform rz="(1 - k) * 180"
+            # a thin plate with a thick pad round the dimple on its outside, and the dimple cut into its inside face
+            subtract name=upright
+              union
+                box w=up_w d=wall h="upright_h + 0.5" y="wall / 2" z="0 - upright_h"
+                transform y=wall z="axle_z - bridge_z" rx=-90
+                  cylinder r=boss_r h=pad_t
+              sphere r=pocket_r y="0 - dome_in" z="axle_z - bridge_z - pocket_r"
       `,
     },
   ],

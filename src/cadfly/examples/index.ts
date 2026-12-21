@@ -114,6 +114,7 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
           "locking-tab",
           "t-slot-joint",
           "cantilever-snap-fit",
+          "snap-in-roller",
           "ball-detent",
           "cardboard-corner-clip",
           "cardboard-t-clip",
@@ -165,9 +166,10 @@ const TABS: readonly { title: string; sections: readonly { title: string; ids: r
       {
         title: "Fasteners and features",
         ids: [
-          "nut-trap",
+          "nut-pocket",
+          "bolt-head-pocket",
+          "heat-set-insert-hole",
           "countersunk-hole",
-          "heat-set-insert-boss",
           "standoff",
           "jar-and-lid",
           "clearance-test-coupon",
