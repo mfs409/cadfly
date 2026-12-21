@@ -22,6 +22,17 @@ export const ratchetAndPawl: ExampleSpec = {
   id: "ratchet-and-pawl",
   name: "Ratchet and pawl",
   description: "A ratchet wheel that turns one way only, held by a pawl. Turn above 0 is free; below 0 the pawl blocks it (Test, Highlight overlaps).",
+  explain: [
+    { say: "A ratchet lets a wheel turn one way and stops it from turning back. You hear it in a click-click sound. A bike's back wheel and a socket wrench use ratchets." },
+    { say: "teeth is how many teeth the wheel has. Each tooth has one straight face and one slope, called a ramp.", point: "field:teeth.value" },
+    { say: "The pawl is the little arm that catches the wheel. When the wheel turns forward, the ramp pushes the pawl up and over. Once the tooth is past, the pawl drops behind it.", point: "group:pawl" },
+    { say: "The wheel is a polygon with two points for each tooth. A repeat makes them. The straight face is the line between the two points, and the ramp joins this tooth to the next.", point: "group:wheel" },
+    { say: "turn is how far the wheel has gone forward, in degrees. Try a number above 0, and then below 0.", point: "field:turn.value" },
+    { say: "When turn is below 0, the pawl stays where it was, and the face of a tooth hits it. The wheel cannot go back. Use the Test panel to highlight the overlap in red.", point: "field:ahead.value" },
+    { say: "The code that works out the pawl's angle is the hard part. It finds the angle that puts the hook a gap away from the ramp.", point: "field:swing.value" },
+    { say: "gap is the free space between the wheel, the pawl and the frame. It lets them move without rubbing.", point: "field:gap.value" },
+    { say: "The frame is the floor with two pins. One is the wheel's axle, and the other holds the pawl. Pin heads keep the parts from falling off.", point: "group:frame" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -139,6 +150,17 @@ export const triggerAndSear: ExampleSpec = {
   id: "trigger-and-sear",
   name: "Trigger and sear",
   description: "A blaster trigger on a pin, its nose holding a rod in a notch until pull passes about 12 degrees. Set spring to 0, then step pull.",
+  explain: [
+    { say: "This is the trigger part of a toy blaster. A rod is held back by a spring that wants to push it forward. A small part of the trigger, called the nose, is holding the rod. Pull the trigger and the nose lets go." },
+    { say: "pull is how far the trigger is pulled, in degrees. At 0 it is at rest. About 12 degrees is where the nose lets go of the rod.", point: "field:pull.value" },
+    { say: "The trigger turns about the pin, which is the line through the middle of the hole. A transform tilts the whole trigger by the amount of pull.", point: "block:transform#1" },
+    { say: "The trigger is drawn flat. It has a finger piece that hangs down, and a forward arm. The arm ends in a nose that stands in a notch.", point: "group:trigger" },
+    { say: "The rod is a long round bar with a notch cut in its underside. As long as the nose is in the notch, the rod cannot slide forward.", point: "group:rod" },
+    { say: "When the trigger is pulled, the nose swings down out of the notch. Then the rod is free. The spring that pushes the rod is not drawn.", point: "field:notch_x.value" },
+    { say: "The thin arm on the trigger is a return spring. It bends against a seat in the housing, and pushes the trigger back to rest. spring turns it on or off.", point: "field:spring.value" },
+    { say: "The housing is a box with a hollow middle, a hole for the pin and a hole for the rod. cutaway removes one side wall, so that you can see in.", point: "group:housing" },
+    { say: "gap is the free space at every part that moves against another.", point: "field:gap.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -233,6 +255,17 @@ export const camAndFollower: ExampleSpec = {
   id: "cam-and-follower",
   name: "Cam and follower",
   description: "An egg-shaped cam on an axle pushes a follower up and down. A repeat makes the points of the cam's edge; turn poses both.",
+  explain: [
+    { say: "A cam is a wheel that is not round. As it turns, it pushes a part called the follower up and down. Car engines use cams to open and close their valves." },
+    { say: "smallest is the cam's radius at its lowest, and rise is how much bigger it gets at its highest. So the follower goes up and down by rise.", point: "field:rise.value" },
+    { say: "This repeat makes the edge of the cam. It makes steps points, one at each few degrees round the circle.", point: "field:repeatPoint#1.counter" },
+    { say: "For each point, the radius is worked out from the angle. It makes an egg shape, longest at 0 degrees and shortest at 180 degrees.", point: "field:radius.value" },
+    { say: "turn is how far the cam has turned. The cam rotates by that angle.", point: "field:turn.value" },
+    { say: "The follower's foot stays on the edge of the cam. foot works out how high that is for this turn. It is the cam's radius at the top, plus gap.", point: "field:foot.value" },
+    { say: "The follower is a rod with a pointed foot. A knob on its top keeps it from falling out of the guide.", point: "group:follower" },
+    { say: "The guide is a block with a slot in it, a little wider than the rod. The rod can only slide up and down.", point: "group:guide" },
+    { say: "The frame is the base, the wall behind the cam, the axle, and the guide. The cam, the follower and the frame are three separate shapes.", point: "group:frame" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -320,6 +353,17 @@ export const boltAndNut: ExampleSpec = {
   id: "bolt-and-nut",
   name: "Bolt and nut",
   description: "A bolt and nut with a gap in the thread, made by extruding a two-lobed shape with a twist. Turn screws the nut along the bolt.",
+  explain: [
+    { say: "A bolt has a spiral ridge, called a thread, round it. A nut has a matching spiral in its hole. Turning the nut makes it climb along the bolt. This nut is printed on the bolt and can still turn." },
+    { say: "pitch is how far it is from one ridge to the next, along the bolt. depth is how tall the ridges are.", point: "field:pitch.value" },
+    { say: "The thread has no spiral block. Instead, a shape with two bumps is stretched up while it is twisted. The bumps wind up the bolt and look like a thread.", point: "field:steps.value" },
+    { say: "This repeat makes the shape with two bumps. For each angle round, the radius goes up and down twice in one turn, because of the 2 in 2 times angle.", point: "field:repeatPoint#2.counter" },
+    { say: "The twist says how much the shape turns while it goes up. Twisting the shape one whole turn lifts it two pitches, so lead is two times pitch.", point: "field:lead.value" },
+    { say: "The nut's hole is the same shape, a little bigger by gap, and it is twisted the same way at the same height. So the hole follows the bolt's thread.", point: "field:gap.value" },
+    { say: "phase works out how far round the lobes have turned at the bottom of the nut's hole, so the hole matches the bolt there.", point: "field:phase.value" },
+    { say: "turn screws the nut on. It turns, and it also rises by one lead for each full turn.", point: "field:turn.value" },
+    { say: "The bolt has a six-sided head, so that it can be held with a wrench.", point: "group:bolt" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -392,6 +436,17 @@ export const ballBearing: ExampleSpec = {
   id: "ball-bearing",
   name: "Ball bearing",
   description: "Inner ring, outer ring and a ring of balls, all separate with a gap so that it prints in place. Change balls; turn spins it.",
+  explain: [
+    { say: "A bearing lets one part spin inside another without much rubbing. Small balls roll between two rings, so nothing has to slide. You find bearings in skateboard wheels and bike hubs. This one is printed in one go, with the balls already inside." },
+    { say: "balls is how many balls there are. Try changing it.", point: "field:balls.value" },
+    { say: "The inner ring has a round groove cut in its outside. The outer ring has a matching groove in its inside. The balls sit in the two grooves.", point: "group:inner ring" },
+    { say: "The groove is a ball's radius and a gap wide, centered on a circle half way between the rings. That circle is track.", point: "field:track.value" },
+    { say: "The groove is made by revolve, which spins a small circle once round the middle to cut a ring shaped channel.", point: "block:revolve#1" },
+    { say: "The outer ring has the same groove.", point: "group:outer ring" },
+    { say: "This repeat puts the balls evenly round the track. Counter i gives each one its place, and 360 divided by balls is the angle between them.", point: "field:repeat#1.counter" },
+    { say: "gap is the small free space round every ball. It lets the rings turn once the balls are loose.", point: "field:gap.value" },
+    { say: "turn spins the inner ring. The balls move at half that speed, just like in a real bearing.", point: "field:turn.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -454,6 +509,18 @@ export const bayonetLock: ExampleSpec = {
   id: "bayonet-lock",
   name: "Bayonet lock",
   description: "A lid with L-shaped slots and a base with pegs that lock with a quarter turn: lower it with lift, then turn it to 90.",
+  explain: [
+    { say: "A bayonet lock holds a lid on with a quarter turn. You push the lid down, then twist it. Pegs on the base slide into L-shaped slots in the lid. You may know it from some bulbs and camera lenses." },
+    { say: "The base is a post with two pegs sticking out, one on each side.", point: "group:base" },
+    { say: "This repeat makes the two pegs. The counter k is 0 for the first peg and 1 for the second, and turns the second half a turn round.", point: "field:repeat#1.counter" },
+    { say: "The lid has two L-shaped slots in its inside wall. Each goes straight up from the rim, and then bends round the wall.", point: "group:lid" },
+    { say: "The part of the slot that goes straight up is where a peg goes in.", point: "block:box#1" },
+    { say: "The part that bends round is a thin slice of a circle. The points of it come from this repeat, one every few degrees, over a quarter turn.", point: "field:repeatPoint#1.counter" },
+    { say: "twist is how far round the lid turns to lock. A quarter turn is 90 degrees.", point: "field:twist.value" },
+    { say: "lift raises the lid, and turn turns it. To lock it, lower it to 0 with turn at 0. Then turn it up to 90.", point: "field:lift.value" },
+    { say: "At a quarter turn the peg is under the roof of the slot, so the lid cannot be pulled off. In between, the pegs run into the slots.", point: "field:turn.value" },
+    { say: "gap keeps room around the pegs, so the lid can turn once printed.", point: "field:gap.value" },
+  ],
   scripts: [
     {
       collapsed: true,

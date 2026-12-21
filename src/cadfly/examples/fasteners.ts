@@ -23,6 +23,16 @@ export const clearanceTestCoupon: ExampleSpec = {
   id: "clearance-test-coupon",
   name: "Clearance test coupon",
   description: "Five pins captured in holes with gaps of 0.1 to 0.5 mm, printed in place. The tightest gap that still turns is your printer's clearance.",
+  explain: [
+    { say: "This is a test for your 3D printer. It is not a part to keep. It prints five pins, and each pin sits in a hole. Each hole is a little bigger than the one before it. The tightest pin that still spins freely shows how much extra room your printer needs." },
+    { say: "All the numbers are in this script. It is folded up so that the shapes in build are easy to read. Press its + button to open it and change a number.", point: "script:globals" },
+    { say: "first_gap is how much wider than the pin the first hole is. gap_step is how much wider each new hole is. So the holes go from snug to loose in equal steps.", point: "field:first_gap.value" },
+    { say: "The plate is a box with the holes cut out of it. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:plate" },
+    { say: "One repeat makes all the holes. Its counter, i, is 0 for the first hole, 1 for the next, and so on. So hole number i is pin_radius + first_gap + i * gap_step wide. That is how one block makes five different sizes.", point: "field:repeat#1.counter" },
+    { say: "Each pin is made of three parts joined together: a wide foot under the plate, a thin shaft through the hole, and a wide head on top. The foot and head are wider than every hole, so a pin cannot fall out.", point: "group:pins" },
+    { say: "The plate floats layer_gap above the feet and below the heads. These thin gaps keep the plate and the pins from melting into one lump when they print.", point: "field:layer_gap.value" },
+    { say: "This height is worked out from other numbers, not typed in. So if you change foot_thick or layer_gap, the plate and everything above it move together.", point: "field:plate_z.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -114,6 +124,17 @@ export const countersunkHole: ExampleSpec = {
   id: "countersunk-hole",
   name: "Countersunk hole",
   description: "A plate with a countersunk hole sized from the screw's head, and the flat-head screw sitting flush in it. Lift raises the screw.",
+  explain: [
+    { say: "A countersunk hole has a cone-shaped top. A flat-head screw has a cone-shaped head too, so it sits flush with the plate and nothing sticks out." },
+    { say: "These two numbers describe the screw. shank_radius is the thin part that goes through. head_radius is the wide part on top.", point: "field:shank_radius.value" },
+    { say: "head_depth is how deep the cone must be. The cone grows one step wider for each step it goes up, so its depth is just head_radius minus shank_radius.", point: "field:head_depth.value" },
+    { say: "slack is extra room all around the screw, so a printed hole still fits it.", point: "field:slack.value" },
+    { say: "cone_bottom is the height where the cone starts. It is the plate thickness minus the cone's depth, so the cone ends exactly at the top of the plate.", point: "field:cone_bottom.value" },
+    { say: "The cone is a cylinder with a different radius on top. It is slack bigger than the screw's head, and it goes a little past the top face so no thin skin is left.", point: "group:countersink" },
+    { say: "The plate is a box with two cuts: the straight hole and the cone. A subtract block cuts every shape after the first out of the first.", point: "group:plate" },
+    { say: "The screw is made of two shapes joined together: a long shank and a cone-shaped head. It is built from the same numbers as the hole, so it always fits.", point: "group:screw" },
+    { say: "lift raises the screw straight up out of the hole. Try it to see the screw come out.", point: "field:lift.value" },
+  ],
   scripts: [
     {
       text: `
@@ -195,6 +216,16 @@ export const standoff: ExampleSpec = {
   id: "standoff",
   name: "Standoff",
   description: "A hexagonal standoff with a through hole, and a stacked pair that locate on each other with a spigot and a recess. Lift separates the pair.",
+  explain: [
+    { say: "A standoff is a short spacer. It holds one board or plate a little way above another, and a screw goes through the middle. This example shows one on its own, and a pair that stack together." },
+    { say: "flats is how wide the hexagon is across two flat sides. That shape lets you grip it with a wrench.", point: "field:flats.value" },
+    { say: "A hexagon's corners are farther out than its flat sides. corner is the distance to a corner, worked out from flats with cos, a measure from triangles.", point: "field:corner.value" },
+    { say: "The hexagon is made by one repeat of six points. Its counter, i, is 0 for the first point, 1 for the next, and so on. Each point is 60 degrees farther around.", point: "field:repeatPoint#1.counter" },
+    { say: "The lone standoff is a hexagon with a hole through it. The hole is cut with a subtract block.", point: "group:standoff" },
+    { say: "In the pair, the lower standoff has a small round post on top. That post is called a spigot. Its size is set by spigot_radius and spigot_height.", point: "group:lower standoff" },
+    { say: "The upper standoff has a round dent in its bottom for the spigot to fit into. The dent is wider than the spigot by gap, so the two parts are not stuck together. The spigot and dent keep the two lined up.", point: "group:upper standoff" },
+    { say: "lift raises the upper standoff off the lower one, so you can see how the two pieces fit.", point: "field:lift.value" },
+  ],
   scripts: [
     {
       text: `
@@ -256,6 +287,17 @@ export const jarAndLid: ExampleSpec = {
   id: "jar-and-lid",
   name: "Jar and lid",
   description: "A jar with a threaded neck and a lid that screws on, made by twisting a two-lobed shape. Turn unscrews the lid; lift raises it.",
+  explain: [
+    { say: "This is a jar with a screw-on lid. The threads are printed too. The jar's neck and the lid are separate pieces, with a small gap, so the lid can turn right after printing." },
+    { say: "The thread is made from a shape that is a circle with two bumps. The circle has radius core, and the bumps rise depth above it. The two bumps make a double thread.", point: "field:core.value" },
+    { say: "One repeat draws that outline as a ring of points. Its counter, i, is the point number, and the angle goes around a full circle as i grows. Each point's distance from the center goes in and out twice, which makes the two bumps.", point: "field:repeatPoint#1.counter" },
+    { say: "The outline is stretched up and twisted as it goes. Twisting makes the two bumps spiral up the neck like a screw thread.", point: "block:extrude#1" },
+    { say: "lead is how far the thread rises in one full turn. A shape with two bumps looks the same after half a turn, so one full turn rises two pitches.", point: "field:lead.value" },
+    { say: "The jar is a cylinder body plus the threaded neck, with a hollow cut out of the middle.", point: "group:jar" },
+    { say: "The lid's inside is the same shape, a gap bigger, twisted the same way. So the lid's threads sit in the gaps between the jar's threads without touching them. phase lines up the two twists.", point: "field:phase.value" },
+    { say: "turn spins the lid, and the lid rises as it turns, one lead for every full turn. That is just how a screw works.", point: "field:turn.value" },
+    { say: "lift raises the lid straight up. Once it is above the neck, it comes right off.", point: "field:lift.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -327,6 +369,17 @@ export const cantileverSnapFit: ExampleSpec = {
   id: "cantilever-snap-fit",
   name: "Cantilever snap fit",
   description: "A beam with a hook holds a lid in place. Raise the lid with drop and it hits the hook; bend the beam with flex and it passes.",
+  explain: [
+    { say: "A snap fit holds two parts together with no screws. A bendy beam with a hook on its tip is pushed through a window in a lid. The beam bends, then springs back, and the hook stops the lid from coming off." },
+    { say: "beam_length and beam_thickness control the beam. A longer, thinner beam bends more easily. A short, thick beam is stiff.", point: "field:beam_length.value" },
+    { say: "overhang is how far the hook sticks out past the beam. A bigger hook holds better, but it needs more bending to get past.", point: "field:overhang.value" },
+    { say: "The hook has a flat underside that catches the lid, and a slope on top that pushes the lid aside when it goes on.", point: "field:hook_height.value" },
+    { say: "gap is the room left between parts so nothing is stuck together after printing.", point: "field:gap.value" },
+    { say: "The base is a plate with two low rails. The lid rests on the rails, a gap above them.", point: "group:base" },
+    { say: "The lid is a box with a window cut out of it. The window is just big enough for the beam and the hook to fit through, with room for the beam to bend away.", point: "group:window" },
+    { say: "flex bends the beam. It is how far the tip moves sideways. bend turns that distance into an angle for the beam to tilt about its root.", point: "field:flex.value" },
+    { say: "drop raises the lid up from its seat. Raise it until it meets the hook, then use flex to bend the beam away and let it pass.", point: "field:drop.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -392,6 +445,18 @@ export const ballDetent: ExampleSpec = {
   id: "ball-detent",
   name: "Ball detent",
   description: "A disc that clicks round to six positions: a ball on a bending arm drops into a dimple under it. Turn spins the disc.",
+  explain: [
+    { say: "A detent is a click stop. The disc turns around an axle, and it clicks into place at each notch. This is how a knob can have steps. A ball on a bendy arm drops into a dimple under the disc, and the arm bends to let the ball out again." },
+    { say: "notches is how many click positions there are. pitch is the angle between one notch and the next, so it is 360 divided by notches.", point: "field:notches.value" },
+    { say: "The disc has a dimple under it at each notch. One repeat makes them all. Its counter, i, is the number of the notch, and each dimple is pitch degrees farther around.", point: "field:repeat#1.counter" },
+    { say: "A dimple is a cone, wide at the underside of the disc. Its walls slope at 45 degrees. dimple_depth is how deep it goes.", point: "field:dimple_depth.value" },
+    { say: "The ball sits on the end of a thin, flat arm. When the disc turns, the dimple's wall pushes the ball down. The arm bends, and then the ball clicks into the next dimple.", point: "group:base" },
+    { say: "turn is how far the disc has turned, in degrees. The rest of the numbers work out where the ball is for that turn.", point: "field:turn.value" },
+    { say: "distance finds how far the ball is from the nearest dimple. Far from a dimple, the ball is pushed all the way down by the flat underside of the disc.", point: "field:distance.value" },
+    { say: "tilt is how much the arm bends to let the ball down. It is worked out so that the ball stays against the disc.", point: "field:tilt.value" },
+    { say: "gap leaves room between every part that slides, so the whole thing prints in one go and still moves.", point: "field:gap.value" },
+    { say: "The disc is a plate with a hub, and the dimples are cut out of its underside. It all turns together, by the amount in turn.", point: "group:disc" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -474,6 +539,17 @@ export const coilSpring: ExampleSpec = {
   id: "coil-spring",
   name: "Coil spring",
   description: "A printable compression spring: a circle swept along a helix, with a flat ring at each end. Squeeze compresses it.",
+  explain: [
+    { say: "A compression spring is a coil of wire. When you push on its ends, it squeezes together, and when you let go it springs back. This one can be 3D printed in one piece." },
+    { say: "turns is how many times the coil goes around. coil_radius is how wide the coil is, and wire_radius is how thick the wire is.", point: "field:turns.value" },
+    { say: "pitch is how far the wire rises in one full turn. A bigger pitch makes a taller spring with gaps between the coils.", point: "field:pitch.value" },
+    { say: "The wire is a circle swept along a path. A sweep slides a flat shape along a line and leaves a solid behind it.", point: "group:coil" },
+    { say: "The path is a list of points. One repeat makes all of them. Its counter, i, is the point number. Each point is a few degrees farther around the circle and a little higher up, and that makes a spiral.", point: "field:repeatVertex#1.counter" },
+    { say: "steps is how many points the path has in each turn. More points make a smoother spring, but take longer to build.", point: "field:steps.value" },
+    { say: "The flat ring at each end gives the spring a flat floor to print on and a flat face to push against.", point: "group:bottom ring" },
+    { say: "squeeze is how far the spring is pressed down. The coils move closer together evenly. live_pitch is the new pitch after squeezing.", point: "field:squeeze.value" },
+    { say: "The spring is a union block. It joins the coil and the two rings into one solid.", point: "group:spring" },
+  ],
   scripts: [
     {
       text: `
@@ -525,6 +601,17 @@ export const leafSpring: ExampleSpec = {
   id: "leaf-spring",
   name: "Leaf spring",
   description: "A thin zigzag strip joins a fixed block to a free platform in one piece, with a stop beside it. Pull moves the platform.",
+  explain: [
+    { say: "A leaf spring is a thin strip that bends. This one is a zigzag strip that joins a fixed block to a free platform. When you push the platform, every bar of the zigzag bends a little, and together they bend a lot. It is all one piece." },
+    { say: "bars is how many bars the zigzag has. More bars give a springier part.", point: "field:bars.value" },
+    { say: "bar_thick is how thin each bar is. Thinner bars bend more easily. bar_length is how long each one is.", point: "field:bar_thick.value" },
+    { say: "One repeat makes the bars. Its counter, i, is the bar's number, and each bar is one step farther along than the one before.", point: "field:repeat#1.counter" },
+    { say: "A second repeat makes the short links that join each bar to the next. They go on alternate ends, one at the top and the next at the bottom. That is what makes the zigzag.", point: "field:repeat#2.counter" },
+    { say: "side is 1 for one end and -1 for the other. It is worked out from whether the link's number is odd or even.", point: "field:side.value" },
+    { say: "pull moves the platform away from the block by spreading the bars apart. live_pitch is the new distance between bars.", point: "field:pull.value" },
+    { say: "The stop is a block placed a little past the platform's reach. If the platform is pushed too far, it hits the stop, so the thin strips cannot be bent too much.", point: "group:stop" },
+    { say: "travel is how far the platform may go before the stop, and gap is the printing room between them.", point: "field:travel.value" },
+  ],
   scripts: [
     {
       collapsed: true,

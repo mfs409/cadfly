@@ -12,6 +12,13 @@ export const pyramid: ExampleSpec = {
   id: "pyramid",
   name: "Pyramid",
   description: "A solid with vertices and no faces is the smallest convex shape around its points: change side or tall.",
+  explain: [
+    { say: "A pyramid has a flat square bottom and a point on top. You do not draw its sides. You only give the corners, and CADFly wraps a skin around them." },
+    { say: "side is how wide the square bottom is, and tall is how high the point is. Change them and the pyramid changes.", point: "field:side.value" },
+    { say: "A vertex is one corner, given by three numbers: x, y and z. These four are the corners of the bottom. They sit at z = 0, half a side out from the middle in each direction.", point: "block:vertex#1" },
+    { say: "The last vertex is the tip. It is in the middle, at x = 0 and y = 0, and as high as tall.", point: "block:vertex#5" },
+    { say: "The faces section is empty. When there are no faces, CADFly stretches the smallest skin it can around all the corners, like shrink wrap. That gives the pyramid.", point: "block:solid#1" },
+  ],
   build: `
     set name=side value=40
     set name=tall value=25
@@ -36,6 +43,13 @@ export const house: ExampleSpec = {
   id: "house",
   name: "House",
   description: "Faces in the solid's second section make it exactly those faces: a house with a gabled roof (10 vertices, 7 faces).",
+  explain: [
+    { say: "This house is built by listing its corners and then its walls. The solid is exactly the walls you list, so the roof can have a peak." },
+    { say: "wall is how tall the walls are, and roof is how high the top of the roof is.", point: "field:wall.value" },
+    { say: "The first four vertices are the corners of the floor. The next four are the tops of the walls, straight above them. The last two are the two ends of the roof's peak.", point: "block:vertex#1" },
+    { say: "A face is one flat wall, made by naming its corners by number. \"1 4 3 2\" means the first, fourth, third and second vertex. Here that is the floor.", point: "block:face#1" },
+    { say: "The roof is two slanted faces, and the two ends of the house are five-sided faces. If you take a face away, the house has a hole in it, and CADFly tells you.", point: "block:solid#1" },
+  ],
   build: `
     set name=wall value=20
     set name=roof value=30
@@ -74,6 +88,13 @@ export const star: ExampleSpec = {
   id: "star",
   name: "Star",
   description: "A 3D star made from faces (14 vertices, 24 faces), since a hull would fill its notches. Change core and tip.",
+  explain: [
+    { say: "This star has spikes pointing out in many directions. You make it by listing its corners and then each little triangle of its skin." },
+    { say: "core is how far the middle part reaches. tip is how far the spikes reach.", point: "field:core.value" },
+    { say: "The first six vertices are the middle part. There is one on each side of the middle, up, down, left, right, front and back.", point: "block:vertex#1" },
+    { say: "The last eight vertices are the tips of the spikes, one in each corner of a big box around the star.", point: "block:vertex#7" },
+    { say: "Each face is one triangle. Every spike is made of three triangles joined at its tip. We list faces because spikes have dents between them, and shrink wrap would fill the dents in.", point: "block:face#1" },
+  ],
   build: `
     # a three-dimensional star: an octahedron (vertices 1 to 6, one on each axis)
     # with a spike on each of its eight faces (vertices 7 to 14, one at each

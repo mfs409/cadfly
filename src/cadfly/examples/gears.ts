@@ -103,6 +103,18 @@ export const spurGearPair: ExampleSpec = {
   id: "spur-gear-pair",
   name: "Spur gear pair",
   description: "Two involute spur gears with different tooth counts, a little backlash apart. Change turn to spin the first gear and watch the teeth mesh.",
+  explain: [
+    { say: "Two gears work together when the teeth of one fit into the gaps of the other. This example draws both gears from one recipe, a script called gear. Then it puts them the right distance apart." },
+    { say: "The module is the size of a tooth. Two gears can only work together if their teeth are the same size, so one number is used for both gears.", point: "field:module.value" },
+    { say: "teeth1 is how many teeth the first gear has. teeth2 is the count for the second gear. They do not have to match. The difference is what changes the speed.", point: "field:teeth1.value" },
+    { say: "Each gear has an invisible circle where the teeth meet, and the two circles just touch. A gear's circle is module times teeth wide. So the two shafts are half of each width apart. That is module times both tooth counts, divided by 2.", point: "field:distance.value" },
+    { say: "Backlash makes each tooth a little thinner than the gap it fits in. Without it, printed gears would touch everywhere and get stuck. A little wiggle room lets them turn.", point: "field:backlash.value" },
+    { say: "build is just two uses of the gear script. The first gear sits in the middle and is turned by the amount in turn.", point: "block:use#1" },
+    { say: "The second gear is moved distance along x, and turned by the amount in turn2.", point: "block:use#2" },
+    { say: "Gears that touch turn in opposite directions. The gear with more teeth turns more slowly. The 180 - 180 / teeth2 part turns the second gear by half a tooth, so a tooth of the first gear lines up with a gap in the second.", point: "field:turn2.value" },
+    { say: "The gear script makes one gear. It draws a flat ring with teeth, stretches it up to a thickness, cuts a hole for the shaft, then turns it and moves it into place.", point: "script:gear" },
+    { say: "Each side of a tooth is curved like the path of the end of a string as you unwind it from a circle. That curve lets the gears turn smoothly, even though the teeth slide against each other.", point: "script:tooth_outline" },
+  ],
   scripts: [
     {
       text: `
@@ -147,6 +159,17 @@ export const rackAndPinion: ExampleSpec = {
   id: "rack-and-pinion",
   name: "Rack and pinion",
   description: "A pinion and a straight rack with matching teeth. Change turn to spin the pinion and the rack slides along.",
+  explain: [
+    { say: "A rack and pinion changes turning into sliding. The pinion is a round gear. The rack is a straight bar with teeth. When the pinion turns, its teeth push the rack along. Car steering works this way." },
+    { say: "module is the size of a tooth. The pinion and the rack must use the same module, or their teeth will not fit.", point: "field:module.value" },
+    { say: "teeth is how many teeth the pinion has, and rack_teeth is how many the rack has. More rack teeth make a longer bar.", point: "field:teeth.value" },
+    { say: "radius is the size of the invisible circle where the pinion's teeth meet the rack. The rack is set exactly that far below the pinion's middle, so the teeth fit together.", point: "field:radius.value" },
+    { say: "slide is how far the rack moves. When the pinion turns, its edge rolls along the rack like a wheel on a road. So the rack moves by the length of edge that rolled past, which is the turn in radians times the radius.", point: "field:slide.value" },
+    { say: "turn is the one control. It is how far the pinion is turned, in degrees. The rack follows.", point: "field:turn.value" },
+    { say: "The first use makes the pinion with the gear script. The second use makes the rack and moves it sideways by slide.", point: "block:use#1" },
+    { say: "The rack script draws a bar of teeth along a straight line. A tooth on a straight rack has straight sloping sides, because a rack is like a gear that is so big its edge is flat.", point: "script:rack" },
+    { say: "backlash makes every tooth a little thinner than the gap it fits in, so printed teeth do not jam.", point: "field:backlash.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -223,6 +246,17 @@ export const helicalGearPair: ExampleSpec = {
   id: "helical-gear-pair",
   name: "Helical gear pair",
   description: "Two helical gears of opposite hand: the extrude block's twist leans the teeth. Change turn to spin the first gear.",
+  explain: [
+    { say: "Helical gears are like the spur gears in the other example, but each tooth leans. The teeth meet little by little instead of all at once. That makes them run more quietly. Many car gearboxes use them." },
+    { say: "module is the size of a tooth. Both gears use the same one so that their teeth fit.", point: "field:module.value" },
+    { say: "twist1 is how far the top of the first gear is turned compared with its bottom. That turn is what makes the teeth lean. The build script gives it to the extrude inside the gear script.", point: "field:twist1.value" },
+    { say: "The second gear must lean the opposite way, or the teeth would not fit. A minus sign turns it the other way. It leans a little less, in proportion to its teeth, so the teeth meet at the same slant on both gears.", point: "field:twist2.value" },
+    { say: "distance is how far apart the two shafts are. It works out from the module and both tooth counts, so the teeth just touch.", point: "field:distance.value" },
+    { say: "turn2 is how far the second gear is turned. It spins the opposite way from the first gear, and slower when it has more teeth.", point: "field:turn2.value" },
+    { say: "The first use makes the first gear at the middle. It is turned by turn.", point: "block:use#1" },
+    { say: "The second use makes the second gear, moved by distance and turned by turn2.", point: "block:use#2" },
+    { say: "The gear script draws one gear. It makes a flat ring of teeth, and stretches it up while twisting it. Then it cuts the hole for the shaft.", point: "script:gear" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -270,6 +304,17 @@ export const bevelGearPair: ExampleSpec = {
   id: "bevel-gear-pair",
   name: "Bevel gear pair",
   description: "An approximate straight bevel pair at 90 degrees: tapered teeth that point at the corner where the axes meet. Change turn to spin it.",
+  explain: [
+    { say: "Bevel gears turn a corner. Their shafts meet at a right angle, so one gear turns the other sideways. A hand drill uses them. These gears are shaped like cones, with teeth that point at the tip of the cone. This example is a close copy of a real bevel gear, not an exact one." },
+    { say: "teeth1 and teeth2 are the tooth counts. Gears with more teeth turn more slowly.", point: "field:teeth1.value" },
+    { say: "cone is the distance from the corner where the two shafts meet out to the big end of the teeth. It is worked out from the tooth counts and the module, a number for the size of a tooth.", point: "field:cone.value" },
+    { say: "face is how long the teeth are along the cone. They get thinner as they get closer to the corner.", point: "field:face.value" },
+    { say: "The first gear stands up, with its big end on top. The transform block moves it into place and flips it over. The second gear lies on its side, along x.", point: "block:transform#1" },
+    { say: "Both gears are made by one script, bevel_gear. It draws the outline of a spur gear's tooth ring, and then stretches it up while making it shrink. A shrinking stretch is what turns a flat ring into a cone.", point: "script:bevel_gear" },
+    { say: "shrink is how much smaller the small end is than the big end. It is worked out from face and cone, so every tooth points at the corner.", point: "field:shrink.value" },
+    { say: "The cone is tilted, so a tooth's length along the cone is longer than its height. tilt says how much shorter the height is. It is the cosine (a number from triangles) of half the cone's tip angle.", point: "field:tilt.value" },
+    { say: "turn2 turns the second gear. It spins the other way, and slower when it has more teeth.", point: "field:turn2.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -345,6 +390,17 @@ export const planetaryGear: ExampleSpec = {
   id: "planetary-gear",
   name: "Planetary gear",
   description: "A sun gear, three planets and a fixed ring gear. Change turn to spin the sun: the planets spin and travel round it.",
+  explain: [
+    { say: "A planetary gear has a sun gear in the middle, planet gears that go around it, and a ring gear around the outside with teeth on its inside. Car automatic gearboxes use these. This one holds the ring still and turns the sun." },
+    { say: "sun_teeth is the number of teeth on the sun, and planet_teeth is the count on each planet.", point: "field:sun_teeth.value" },
+    { say: "For the planets to fit, the ring needs the sun's teeth plus two planets' teeth. So ring_teeth is worked out from the other two numbers.", point: "field:ring_teeth.value" },
+    { say: "orbit is how far from the middle the planets' centers are. It is where the planets touch both the sun and the ring.", point: "field:orbit.value" },
+    { say: "The three planets are made with three uses of the gear script. They sit 120 degrees apart, which is a third of a circle. Their places come from cos and sin of the angle, which give a spot on a circle.", point: "block:use#2" },
+    { say: "The planets are held by a carrier that goes around the middle. carrier is how far it has turned. It turns slower than the sun, by a ratio of the teeth counts.", point: "field:carrier.value" },
+    { say: "spin is how much each planet turns on its own axis. The planet goes around the sun and spins at the same time.", point: "field:spin.value" },
+    { say: "The ring gear has its teeth pointing in. The script draws a big circle, and cuts a gear-shaped hole out of it. The hole's outline is the gaps between the ring's teeth.", point: "script:ring_gear" },
+    { say: "wall is how thick the ring is outside its teeth.", point: "field:wall.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -419,6 +475,17 @@ export const wormGear: ExampleSpec = {
   id: "worm-gear",
   name: "Worm gear",
   description: "An approximate worm and wheel: the thread is exact, the wheel is a leaning gear. Change turn to spin the worm.",
+  explain: [
+    { say: "A worm gear is a screw that turns a gear. The screw is the worm, and the gear is the wheel. A worm can slow things down a lot, because one turn of the worm moves the wheel only a few teeth. This is a close copy of a real worm gear, not an exact one." },
+    { say: "starts is how many threads the worm has. Each turn of the worm moves the wheel on by that many teeth.", point: "field:starts.value" },
+    { say: "teeth is how many teeth the wheel has. wheel_turn is how far the wheel turns for each turn of the worm, which is starts divided by teeth.", point: "field:wheel_turn.value" },
+    { say: "lead is how far a thread moves along the worm in one turn.", point: "field:lead.value" },
+    { say: "The worm is a shape that is twisted as it is stretched. The shape is a circle with spiral ridges, and twisting it makes the ridges wind around like a screw thread.", point: "script:worm" },
+    { say: "The twist is one full turn for every lead of length. That is the only thing that makes a screw thread.", point: "group:worm" },
+    { say: "The wheel is a leaning gear, like the helical gear example. Its teeth lean by lean, which is worked out to match the slant of the worm's thread.", point: "field:lean.value" },
+    { say: "distance is how far apart the worm and wheel are. It is the wheel's radius plus the worm's radius, so they just touch.", point: "field:distance.value" },
+    { say: "The first use builds the wheel. The second builds the worm and lays it on its side next to the wheel.", point: "block:use#1" },
+  ],
   scripts: [
     {
       collapsed: true,

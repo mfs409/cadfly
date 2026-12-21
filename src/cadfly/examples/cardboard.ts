@@ -28,6 +28,17 @@ export const cardboardCornerClip: ExampleSpec = {
   id: "cardboard-corner-clip",
   name: "Cardboard corner clip",
   description: "A corner post with two slots for cardboard, in four widths: print it, try your cardboard in each, and keep the one that fits.",
+  explain: [
+    { say: "Cardboard is a cheap way to build a box, but it is hard to join. This clip is a small post for the corner. Push the edge of one sheet into each of its two slots, and the sheets meet at a right angle." },
+    { say: "card_t is how thick your cardboard is. This is the first thing to change, to fit your cardboard.", point: "field:card_t.value" },
+    { say: "Cardboard is soft and its thickness changes a bit. So the example makes four clips in a row, each with a slot a little wider than the one before. You keep the one that fits your cardboard best.", point: "field:gap_step.value" },
+    { say: "gap_min is the extra room in the first clip's slots, and gap_step is how much more each next clip has.", point: "field:gap_min.value" },
+    { say: "depth is how far a sheet goes into its slot. wall is how thick the plastic is around the slots.", point: "field:depth.value" },
+    { say: "build makes the row of four. Counter i goes from 0 to 3, and moves each clip along by pitch.", point: "field:repeat#1.counter" },
+    { say: "Each time round, build calls the corner_clip script. It hands over the sizes, and a bigger gap for each next clip.", point: "block:use#1" },
+    { say: "corner_clip makes one post. It is a square block with two slots cut in two neighbouring sides, one for each sheet.", point: "script:corner_clip" },
+    { say: "The pits on top say which clip is which. One pit means the tightest slot and four pits the loosest.", point: "block:use#2" },
+  ],
   scripts: [
     {
       text: `
@@ -92,6 +103,18 @@ export const cardboardTClip: ExampleSpec = {
   id: "cardboard-t-clip",
   name: "Cardboard T clip",
   description: "A T block with three slots for cardboard, four slot widths in a row: print it, try your cardboard in each, keep the one that fits.",
+  explain: [
+    { say: "This clip joins three sheets of cardboard in a T shape. Two sheets go end to end to make a wall, and the third stands out from the middle of the wall as a divider." },
+    { say: "card_t is how thick your cardboard is. Change it to fit the cardboard you have.", point: "field:card_t.value" },
+    { say: "Cardboard is soft and varies, so four clips are made in a row. Each has slots a little wider than the last, by gap_step. You keep the one that fits.", point: "field:gap_step.value" },
+    { say: "depth is how far a sheet goes in, and wall is the thickness of the plastic between the slots.", point: "field:depth.value" },
+    { say: "build makes the four clips with a repeat. Counter i moves each clip along by pitch, and picks its gap.", point: "field:repeat#1.counter" },
+    { say: "It calls the t_clip script once each time round.", point: "block:use#1" },
+    { say: "t_clip makes one clip. It is a block with three slots cut into it.", point: "script:t_clip" },
+    { say: "Two slots, one in each end, hold the two sheets of the wall.", point: "group:slot left" },
+    { say: "The third slot, in the middle of the side, holds the divider.", point: "group:slot up" },
+    { say: "Pits on top, made by the tag script, tell the clips apart. Count them to know which slot size you like best.", point: "block:use#2" },
+  ],
   scripts: [
     {
       text: `

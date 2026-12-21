@@ -24,6 +24,18 @@ export const crankSlider: ExampleSpec = {
   id: "crank-slider",
   name: "Crank and slider",
   description: "A crank, connecting rod and slider in a guide, printed in place. Set crank (degrees) and the slider goes where the rod puts it.",
+  explain: [
+    { say: "A crank and slider turns a spinning motion into a back and forth motion. This is how a piston pushes the wheels of an old steam train. Here a crank spins, a rod pushes, and a slider moves along a track." },
+    { say: "crank is the one control. It is the angle of the crank in degrees. Everything else follows from it.", point: "field:crank.value" },
+    { say: "The crank's length and the rod's length are measured from pin to pin. The rod has to be longer than the crank, or the crank could not go all the way around.", point: "field:rod_len.value" },
+    { say: "The end of the crank moves on a circle. Its place comes from the crank's length times the cosine and the sine of the angle. Those two are just a way to turn an angle into a spot on the page.", point: "field:bx.value" },
+    { say: "The rod has a fixed length, so the slider has to sit exactly one rod away from the crank's end. The slider's place along the track comes from this rule, and it uses a square root to find it.", point: "field:sx.value" },
+    { say: "The base holds the floor, two rails that keep the slider in line, and the axle the crank spins on.", point: "group:frame" },
+    { say: "The crank is a bar with a pin on its end. It has a hole for the axle, a little bigger than the axle so that it can spin.", point: "group:crank" },
+    { say: "The rod is a second bar. It has a hole at each end, one for the crank's pin and one for the slider's pin.", point: "group:rod" },
+    { say: "The slider is a block with a pin. It sits between the two rails. The gap around every part is what lets them move after printing.", point: "group:slider" },
+    { say: "Both bars are drawn by one script, which makes a flat bar with a round end at each point.", point: "script:crank_slider_bar" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -139,6 +151,17 @@ export const scotchYoke: ExampleSpec = {
   id: "scotch-yoke",
   name: "Scotch yoke",
   description: "A crank pin rides in the slot of a yoke, which slides to and fro by the crank's length times cos(crank). Set crank (degrees).",
+  explain: [
+    { say: "A Scotch yoke turns spinning into back and forth motion. A pin on a crank rides in an up and down slot, and the slot pushes the yoke sideways. Some old engines and pumps use one." },
+    { say: "crank is the angle of the crank in degrees. It is the one control.", point: "field:crank.value" },
+    { say: "crank_len is how far the pin is from the middle of the axle. It also decides how far the yoke travels.", point: "field:crank_len.value" },
+    { say: "The pin goes around in a circle. Its place comes from the cosine and sine of the angle. The sideways part is bx.", point: "field:bx.value" },
+    { say: "The yoke is a flat plate with a tall slot. The pin slides up and down in the slot, but pushes the plate sideways. So the plate moves exactly as far as bx.", point: "block:yoke" },
+    { say: "The yoke is moved along by exactly bx. The up and down part of the pin's motion does not move it at all.", point: "block:transform#1" },
+    { say: "Two guide pins on the base go through two short slots in the yoke. They let it slide but stop it from turning.", point: "block:guide pin 1" },
+    { say: "The crank is a bar with a round end at each side, a hole for the axle and a pin that goes up into the slot.", point: "block:crank pin" },
+    { say: "The yoke is a little higher than the crank, and the crank a little higher than the base. The gaps let each part move freely.", point: "field:yoke_low.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -237,6 +260,18 @@ export const pantograph: ExampleSpec = {
   id: "pantograph",
   name: "Pantograph",
   description: "Four bars in two crossing cells, joined by seven pins, printed in place. Set open (degrees) and the whole frame stretches.",
+  explain: [
+    { say: "A pantograph is a frame of crossing bars that stretches and squeezes, like a folding gate. People use them to copy drawings, or to hold a lamp on the end of an arm." },
+    { say: "open is the angle of each bar to the long direction of the frame. A small angle makes a long, thin frame, and a big angle makes a short, fat one.", point: "field:open.value" },
+    { say: "half is half the length of a bar, from pin to pin. All four bars are the same length.", point: "field:half.value" },
+    { say: "w is how wide one cell is, and h is how far the pins are apart across. Both come from the cosine and sine of the angle.", point: "field:w.value" },
+    { say: "Each bar is made by one script that draws a flat bar with a round end at each point. The build calls it four times, once for each bar.", point: "block:use#1" },
+    { say: "Two bars cross in the middle and make an X. A pin goes through the middle of the X, so the two bars turn about each other.", point: "group:bar 1" },
+    { say: "The second bar has holes a little bigger than the pins. That gap is what lets the parts turn after printing.", point: "group:bar 2" },
+    { say: "The third and fourth bars are a second X beside the first. They share a joint pin with the first X, so the two cells move together.", point: "group:bar 3" },
+    { say: "The bars are in two layers. low_b is how high the upper layer floats above the lower one.", point: "field:low_b.value" },
+    { say: "The bar script is here. It finds the direction of the bar and then steps sideways from each end to make the corners.", point: "script:pantograph_bar" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -326,6 +361,18 @@ export const scissorLift: ExampleSpec = {
   id: "scissor-lift",
   name: "Scissor lift",
   description: "A platform on two stacked X-shaped pairs of bars, joined by pins and printed in place. Set lift (degrees) to raise or lower it.",
+  explain: [
+    { say: "A scissor lift raises a platform by squeezing X-shaped pairs of bars. Car jacks and the lifts that raise workers use the same idea. Here the platform goes up and down as the angle changes." },
+    { say: "lift is the angle of the bars to the flat ground, in degrees. A big angle raises the platform higher.", point: "field:lift.value" },
+    { say: "half is half the length of a bar. The height of each X comes from half and the sine of the angle, and its width from half and the cosine.", point: "field:h.value" },
+    { say: "The base has a floor and a post. The lower bars are pinned to the post at one foot, and rest on the floor with the other foot, so that foot can slide.", point: "group:base" },
+    { say: "There are two Xs stacked on top of each other. Each bar has a pin in the middle that goes through the bar crossing it, and a pin at the end that joins it to the next X.", point: "group:bar 1" },
+    { say: "The second bar of each X has holes a little bigger than the pins, so the bars can turn on each other.", point: "group:bar 2" },
+    { say: "The platform sits on the top. It has a lug with a pin that holds one of the top bars. The other end of the top bars slides under the plate.", point: "group:platform" },
+    { say: "The whole lift is turned to stand up, and moved up by lift_z so that it rests on the floor of the base.", point: "field:lift_z.value" },
+    { say: "The bars lie in layers. These variables say how high each layer is, with a gap between so that the layers do not stick together.", point: "field:a_low.value" },
+    { say: "One script draws every bar. It makes a flat bar with a round end at each point.", point: "script:lift_bar" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -455,6 +502,17 @@ export const leadScrew: ExampleSpec = {
   id: "lead-screw",
   name: "Lead screw",
   description: "A threaded rod turns in two bearings, and a nut held between rails travels along it. Set turn (degrees): the nut moves lead per turn.",
+  explain: [
+    { say: "A lead screw turns a spinning rod into a straight push. The thread is like a spiral staircase, and a nut on it moves along as the rod turns. 3D printers use them to move their parts." },
+    { say: "turn is how far the rod has turned, in degrees. The nut moves along as it changes.", point: "field:turn.value" },
+    { say: "lead is how far the nut travels for one full turn of the rod. A bigger lead makes it go faster but with less pushing power.", point: "field:lead.value" },
+    { say: "The thread is a round shape with bumps. To draw it, a loop goes around the circle one step at a time. At each step the radius goes up and down with a cosine, and that makes the bumps.", point: "field:radius.value" },
+    { say: "steps is how many points make the outline. More points make the thread smoother.", point: "field:steps.value" },
+    { say: "The thread shape is stretched along the rod, and twisted as it goes. The twist is what turns bumps into a spiral.", point: "block:thread" },
+    { say: "The nut has a hole with the same bumpy outline, a little bigger by gap, and with the same twist. So it fits the thread and can screw along it.", point: "group:nut" },
+    { say: "hole_start is where the nut's hole begins. It moves along by lead for each full turn, which keeps the nut matched to the thread at every angle.", point: "field:hole_start.value" },
+    { say: "The rod is held by two bearings, which are blocks with round holes that its smooth ends turn in. The collars at the ends stop it from sliding out.", point: "group:base" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -556,6 +614,16 @@ export const gimbal: ExampleSpec = {
   id: "gimbal",
   name: "Gimbal",
   description: "Three nested rings on pins, printed in place with 0.4 mm gaps. Set ring1 and ring2 (degrees) to tilt the middle and inner rings.",
+  explain: [
+    { say: "A gimbal is a set of rings, one inside the next, that each turn on their own pins. It keeps an object level even when the outside tilts. Compasses, cameras and spacecraft use them." },
+    { say: "ring1 tilts the middle ring, and ring2 tilts the inner ring. Both are angles in degrees.", point: "field:ring1.value" },
+    { say: "The outer ring does not move. It has two holes in its inside for the middle ring's pins.", point: "group:outer ring" },
+    { say: "The middle ring has two pins that stick out and go into the outer ring's holes. That is what lets it turn. The holes are a little bigger than the pins, by gap.", point: "group:middle ring" },
+    { say: "The middle ring also has two holes on its inside, at right angles to its pins. They hold the inner ring.", point: "block:hole +y" },
+    { say: "The inner ring has pins that go into those holes. Its pins are at right angles to the middle ring's pins, so it can tilt a different way.", point: "group:inner ring" },
+    { say: "The inner ring is turned by ring1 as well as ring2. That is because it rides inside the middle ring and goes along when it tilts.", point: "field:ring2.value" },
+    { say: "ring_gap is the space between neighboring rings. Each ring is smaller than the last by that space and the thickness of its wall.", point: "field:ring_gap.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -646,6 +714,16 @@ export const drawerSlide: ExampleSpec = {
   id: "drawer-slide",
   name: "Drawer slide",
   description: "A drawer in a housing, held by dovetail tongues in grooves with a stop at the front, printed in place. Set pull (mm) to open it.",
+  explain: [
+    { say: "A drawer slide lets a drawer move in and out of a box and keeps it from falling out. This one uses a dovetail, which is a groove and a tongue that are wider at the tip, so they lock together." },
+    { say: "pull is how far the drawer is pulled out, in millimeters. It goes from 0 up to travel.", point: "field:pull.value" },
+    { say: "The housing is a box with the middle cut out. Two slanted grooves are cut into its side walls.", point: "group:housing" },
+    { say: "A groove is wider at its far end than at its start. That is what makes it a dovetail, and what keeps the tongue from coming out sideways.", point: "block:groove right" },
+    { say: "The groove stops short of the front by stop_len. That leaves a block that the tongue runs into, so the drawer cannot come all the way out.", point: "field:stop_len.value" },
+    { say: "The drawer is a tray with a front panel and a slot for a finger. It is moved back and forth by pull.", point: "group:drawer" },
+    { say: "The tongues are the same shape as the grooves but smaller by gap. That little gap is what lets the drawer slide.", point: "block:tongue right" },
+    { say: "slope is how fast the tongue gets wider as it goes out. The tongue's sizes are worked out from it.", point: "field:slope.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -752,6 +830,16 @@ export const slidingLidBox: ExampleSpec = {
   id: "sliding-lid-box",
   name: "Sliding lid box",
   description: "A box with a lid that slides out along grooves in the side walls, printed in place with 0.4 mm gaps. Set slide (mm) to open it.",
+  explain: [
+    { say: "This is a box with a lid that slides out along grooves, like a pencil box or a box of chalk. The lid can be pushed open and slid shut again." },
+    { say: "slide is how far the lid is slid toward the front, in millimeters. Zero is closed.", point: "field:slide.value" },
+    { say: "The box is a big block with the middle cut out. That leaves the walls and the floor.", point: "group:box" },
+    { say: "A groove is cut into the inside of each side wall, near the top. The lid slides in these grooves. groove_h is how tall they are.", point: "field:groove_h.value" },
+    { say: "The front wall is cut lower, down to the bottom of the grooves. That lets the lid slide out over it.", point: "block:front cut" },
+    { say: "The back wall is full height, so it stops the lid.", point: "block:shell" },
+    { say: "The lid is a flat plate that fits in the grooves, with a gap all around so that it can slide. It has a round knob to push by.", point: "group:lid" },
+    { say: "The lid is moved by slide, and nothing else about it changes.", point: "block:transform#1" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -819,6 +907,17 @@ export const oneWayClutch: ExampleSpec = {
   id: "one-way-clutch",
   name: "One-way clutch",
   description: "A freewheel: a toothed hub turns one way in a housing, and three pawls stop it going back. Turn above 0 is free; below 0 it jams.",
+  explain: [
+    { say: "A one-way clutch lets something turn one way but not the other. A bike wheel uses one when you stop pedaling and the wheel keeps going. Here a toothed wheel turns freely forward, and little arms catch it if it goes backward." },
+    { say: "turn is how far the toothed hub has turned, in degrees. A negative turn goes backward, and then a tooth runs into an arm.", point: "field:turn.value" },
+    { say: "teeth is how many teeth the hub has, and pawls is how many arms catch it. The teeth must divide evenly by the arms, so that every arm sits in the same way.", point: "field:teeth.value" },
+    { say: "Each tooth has a flat face on one side and a slope on the other. The loop draws two points for each tooth, and goes all the way around.", point: "block:repeat#2" },
+    { say: "The hub is the toothed wheel. It turns by the amount in turn.", point: "block:hub" },
+    { say: "A pawl is an arm on a pin, with a hook at the end that rests on a tooth. The hook's flat top is what a tooth's flat face runs into.", point: "block:pawl" },
+    { say: "The arms are not springs here. Instead, the program works out the angle each arm should be at to rest on the slope. That angle is swing.", point: "field:swing.value" },
+    { say: "The housing holds the arms on pins. A loop makes a pin for each arm, turned around the middle by an equal amount.", point: "group:housing" },
+    { say: "This is only an approximation of a real clutch. The arms are stiff and have a gap to the teeth, but it shows how an arm gets in the way of a tooth going backward.", point: "field:gap.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -945,6 +1044,16 @@ export const flexureBox: ExampleSpec = {
   id: "flexure-box",
   name: "Flexure box",
   description: "A box and lid printed as one piece, joined by a thin strip along the back. Set open (degrees) to swing the lid about the hinge line.",
+  explain: [
+    { say: "A flexure is a thin strip that bends, so it works as a hinge without any moving parts. This is a box with a lid joined by a thin strip, all printed as one piece." },
+    { say: "open is how far the lid is swung up, in degrees. Zero is closed. The box prints best with it at 180, so that the strip lies flat.", point: "field:open.value" },
+    { say: "strip_t is how thick the strip is. It is only a few layers of print, thin enough to bend.", point: "field:strip_t.value" },
+    { say: "The box is an outside block with an inside block cut away. That leaves walls and a floor.", point: "group:shell" },
+    { say: "A post at the back of the box holds a round pivot along its length. The hinge line runs along it.", point: "block:post" },
+    { say: "The strip is a thin arm that leaves the pivot. In real life it would bend. Here it is drawn straight and swung with the lid, so the lid and box stay joined at every angle.", point: "block:strip" },
+    { say: "The lid is turned about the hinge line by open. Its place is worked out from hinge_y and hinge_z.", point: "block:lid" },
+    { say: "hinge_y and hinge_z say where the hinge line is. It is a little behind the box and a little above its top.", point: "field:hinge_y.value" },
+  ],
   scripts: [
     {
       collapsed: true,

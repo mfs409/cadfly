@@ -13,6 +13,13 @@ export const washer: ExampleSpec = {
   id: "washer",
   name: "Washer",
   description: "A flat shape with one circle cut out of another (subtract works on areas), then extruded.",
+  explain: [
+    { say: "A washer is a flat ring with a hole in the middle. This example draws the ring flat first, then gives it thickness." },
+    { say: "outer is how wide the big circle is, measured from the middle to the edge.", point: "field:outer.value" },
+    { say: "inner is the size of the small circle. It must be smaller than outer, or there is nothing left.", point: "field:inner.value" },
+    { say: "The subtract block takes the first shape and cuts away the shapes after it. Because the circles are flat areas, the cut leaves a hole.", point: "block:subtract#1" },
+    { say: "The extrude block stretches the flat ring straight up, so it becomes a solid with a thickness.", point: "block:washer" },
+  ],
   build: `
     set name=outer value=10
     set name=inner value=4
@@ -33,6 +40,13 @@ export const twistedTower: ExampleSpec = {
   id: "twisted-tower",
   name: "Twisted tower",
   description: "An extrude can twist (turn its top) and taper (shrink it): change turn and narrowing.",
+  explain: [
+    { say: "This tower starts as a flat square. The extrude block stretches it up, and it can turn and shrink as it goes." },
+    { say: "turn is how many degrees the top is turned compared to the bottom. A bigger number makes a more twisted tower.", point: "field:turn.value" },
+    { say: "narrowing says how wide the top is compared to the bottom. 1 means the same width. A smaller number makes a sharper point.", point: "field:narrowing.value" },
+    { say: "The extrude block uses both numbers, in its twist and taper fields.", point: "block:tower" },
+    { say: "The rectangle is the shape of the bottom. Its corner field rounds the corners a little.", point: "block:rectangle#1" },
+  ],
   build: `
     set name=turn value=90
     set name=narrowing value=0.5
@@ -51,6 +65,14 @@ export const flatPlate: ExampleSpec = {
   id: "flat-plate",
   name: "Flat plate",
   description: "Drawn in 2D first: a rectangle joined to a circle, two holes subtracted, corners rounded; only then extruded.",
+  explain: [
+    { say: "This plate is drawn as a flat outline first. Only at the end does the extrude block give it thickness." },
+    { say: "thick is how tall the finished plate is.", point: "field:thick.value" },
+    { say: "The union block joins the rectangle and the circle into one outline, like a paddle.", point: "block:union#1" },
+    { say: "The subtract block then cuts two small circles out of that outline. They become holes.", point: "block:subtract#1" },
+    { say: "The round block softens the outside corners of the whole outline. It is done on the flat drawing, which is easy.", point: "block:round#1" },
+    { say: "The extrude block comes last. It stretches the finished outline up to the thickness.", point: "block:extrude#1" },
+  ],
   build: `
     set name=thick value=4
     # the outline is drawn in 2D: a rectangle joined to a circle, two holes cut
@@ -74,6 +96,14 @@ export const roundedPlate: ExampleSpec = {
   id: "rounded-plate",
   name: "Rounded plate",
   description: "The rectangle's corner field rounds it; a repeat puts a screw hole near each corner.",
+  explain: [
+    { say: "This is a flat plate with rounded corners and a screw hole near each corner. A repeat block makes the four holes." },
+    { say: "corner is how round the corners are. The holes are placed using it too, so they stay inside the rounded corners.", point: "field:corner.value" },
+    { say: "The rectangle is the plate. Its corner field gets the value of the variable corner.", point: "block:rectangle#1" },
+    { say: "The repeat block does the same step four times. The counter i counts which pass it is on.", point: "field:repeat#1.counter" },
+    { say: "The circle needs a left or right place, and a back or front place. The first formula uses the remainder of i divided by 2 to flip between left and right. The second divides i by 2 to flip between back and front.", point: "block:circle#1" },
+    { say: "Because the circles are marked hole, they are cut out of the plate instead of added to it.", point: "block:extrude#1" },
+  ],
   build: `
     set name=corner value=8
     extrude name=plate height=5
@@ -95,6 +125,14 @@ export const valentineHeart: ExampleSpec = {
   id: "valentine-heart",
   name: "Valentine heart",
   description: "A heart drawn flat: a square on its corner and a circle on each upper side, extruded, with a hole for a keyring.",
+  explain: [
+    { say: "A heart can be made from simple shapes. This one is a square standing on its corner, with a circle on each of its two top sides." },
+    { say: "side is the width of the square. The circles are exactly as wide as one side of the square.", point: "field:side.value" },
+    { say: "The transform block turns the square by 45 degrees so it stands on its corner.", point: "block:transform#1" },
+    { say: "lobe is how far out and up the middle of each upper side is. The circles are moved there, one to the left and one to the right.", point: "field:lobe.value" },
+    { say: "The union block joins the square and the two circles into one heart outline.", point: "block:union#1" },
+    { say: "The last circle is marked hole, so it is cut out near the top. It is a hole for a keyring. Then extrude gives the heart its thickness.", point: "block:heart" },
+  ],
   build: `
     set name=side value=40
     set name=thick value=4
@@ -121,6 +159,15 @@ export const starOutline: ExampleSpec = {
   id: "star-outline",
   name: "Star outline",
   description: "A repeat makes the star's points: a tip and a dip for each arm, from the arm's angle. Change arms, tip and dip.",
+  explain: [
+    { say: "A star is a flat shape with a point and a dip for each arm. A repeat block works out the corners with a little maths." },
+    { say: "arms is how many points the star has.", point: "field:arms.value" },
+    { say: "tip is how far each point is from the middle, and dip is how far each dip is from the middle. A small dip makes a spiky star.", point: "field:tip.value" },
+    { say: "The repeat block runs once for each arm. The counter i says which arm it is making.", point: "block:polygon#1" },
+    { say: "The first point of each pass is the tip. Its place comes from the angle of the arm, using cos for left and right and sin for up and down.", point: "block:point#1" },
+    { say: "The second point is the dip. Its angle is half an arm further round, so it sits between two tips.", point: "block:point#2" },
+    { say: "The polygon joins all the points in order, and extrude stretches it up to thick.", point: "block:star" },
+  ],
   build: `
     set name=arms value=5
     set name=tip value=20
@@ -146,6 +193,15 @@ export const gear: ExampleSpec = {
   id: "gear",
   name: "Gear",
   description: "A repeat makes the points of the outline: four for each tooth, from the tooth's angle. Change teeth, outer and depth.",
+  explain: [
+    { say: "This gear has its outline drawn as a polygon, one tooth at a time. A repeat block works out where each corner goes." },
+    { say: "teeth is how many teeth the gear has. outer is how far the tips are from the middle, and depth is how tall each tooth is.", point: "field:teeth.value" },
+    { say: "pitch is how many degrees each tooth takes. 360 divided by teeth gives the same share for each tooth.", point: "field:pitch.value" },
+    { say: "root is the distance to the bottom of the gaps between teeth. It is outer minus depth.", point: "field:root.value" },
+    { say: "The repeat block makes one tooth on each pass. The counter i says which tooth it is.", point: "block:polygon#1" },
+    { say: "turn is the angle of the middle of the tooth. Each tooth gets four points: the bottom left, the top left, the top right and the bottom right.", point: "field:turn.value" },
+    { say: "The last circle is marked hole. It cuts a hole of size bore in the middle for a shaft.", point: "block:gear" },
+  ],
   scripts: [
     {
       text: `
@@ -188,6 +244,15 @@ export const raindrop: ExampleSpec = {
   id: "raindrop",
   name: "Raindrop",
   description: "A repeat makes the points around the bottom of the drop's outline, which is revolved. Change sharp to change the tip.",
+  explain: [
+    { say: "A raindrop is made by drawing half of its outline flat, then spinning it around an axis. That spinning is called revolve." },
+    { say: "radius is the size of the round bottom of the drop.", point: "field:radius.value" },
+    { say: "sharp controls the tip. A bigger number makes a longer, sharper tip.", point: "field:sharp.value" },
+    { say: "tip is how high the point is. It is worked out so the straight side just touches the circle, with no corner.", point: "field:tip.value" },
+    { say: "steps is how many points are used for the curve. More points make it smoother.", point: "field:steps.value" },
+    { say: "The repeat block places the points around the round part, one for each step. The angle changes a little each time.", point: "block:polygon#1" },
+    { say: "The last point is the tip, on the axis. Then revolve spins the outline all the way round to make the drop.", point: "block:raindrop" },
+  ],
   scripts: [
     {
       text: `
@@ -225,6 +290,12 @@ export const namePlate: ExampleSpec = {
   id: "name-plate",
   name: "Name plate",
   description: "A text block writes the name; with hole on the letters are engraved into the plate.",
+  explain: [
+    { say: "A name plate is a flat rectangle with a name cut into it." },
+    { say: "size is how big the letters are.", point: "field:size.value" },
+    { say: "The text block writes the letters as a flat shape.", point: "block:text#1" },
+    { say: "Because the text is marked hole, it is cut out of the plate instead of added. That is how the letters look engraved.", point: "block:plate" },
+  ],
   build: `
     set name=size value=10
     extrude name=plate height=3
@@ -243,6 +314,13 @@ export const etchedText: ExampleSpec = {
   id: "etched-text",
   name: "Etched text",
   description: "The letters start depth below the top of the plate, so subtract cuts them in without going through.",
+  explain: [
+    { say: "Etched text is cut part of the way into a plate. It does not go all the way through." },
+    { say: "thick is how thick the plate is, and depth is how deep the letters are cut.", point: "field:depth.value" },
+    { say: "The plate is one extrude block.", point: "block:plate" },
+    { say: "The letters are their own extrude block. Its offset starts it depth below the top of the plate, and it is a bit taller than depth, so it sticks out above.", point: "block:letters" },
+    { say: "The subtract block cuts the letters away from the plate. The plate under the letters is left, so the letters are dents.", point: "block:subtract#1" },
+  ],
   build: `
     set name=thick value=3
     set name=depth value=1
@@ -265,6 +343,13 @@ export const raisedText: ExampleSpec = {
   id: "raised-text",
   name: "Raised text",
   description: "The letters start on top of the plate (offset = thick) and union joins them: change raise for taller letters.",
+  explain: [
+    { say: "Raised text sticks up from the top of a plate, like letters on a sign." },
+    { say: "thick is how thick the plate is, and raise is how tall the letters stand above it.", point: "field:raise.value" },
+    { say: "The plate is one extrude block.", point: "block:plate" },
+    { say: "The letters are another extrude block. Their offset is thick, so they start right on the top of the plate and stand up from there.", point: "block:letters" },
+    { say: "The union block joins the letters to the plate, so they are one solid.", point: "block:union#1" },
+  ],
   build: `
     set name=thick value=3
     set name=raise value=1
@@ -285,6 +370,12 @@ export const pipe: ExampleSpec = {
   id: "pipe",
   name: "Pipe",
   description: "A sweep carries a circle along a path of vertex points.",
+  explain: [
+    { say: "A pipe is made by sliding a flat circle along a path. That is called a sweep." },
+    { say: "The first block inside the sweep is the circle. It is the shape of the cut across the pipe, and r is its size.", point: "block:circle#1" },
+    { say: "The vertex blocks after it are the path. The circle follows them in order, from the first point to the last.", point: "block:vertex#1" },
+    { say: "The path goes up, then sideways and up, then sideways again. The pipe bends at each point.", point: "block:pipe" },
+  ],
   build: `
     # a sweep carries the outline along the path of vertex points
     sweep name=pipe
@@ -304,6 +395,14 @@ export const hollowPipe: ExampleSpec = {
   id: "hollow-pipe",
   name: "Hollow pipe",
   description: "A thinner sweep is subtracted from a thicker one, running a little past each end so the pipe is open.",
+  explain: [
+    { say: "This pipe is hollow. It is a thick pipe with a thinner pipe cut out of the middle." },
+    { say: "outer is the size of the thick pipe. wall is how thick its side is.", point: "field:wall.value" },
+    { say: "The first sweep is the thick pipe.", point: "block:sweep#1" },
+    { say: "The second sweep is thinner, outer minus wall. It follows the same path, so it fits inside the first.", point: "block:sweep#2" },
+    { say: "The thin pipe starts a little before the first point and ends a little after the last point. That makes sure the cut goes through both ends, so the pipe is open.", point: "block:vertex#5" },
+    { say: "The subtract block cuts the thin pipe out of the thick one.", point: "block:pipe" },
+  ],
   build: `
     set name=outer value=4
     set name=wall value=1.5
@@ -335,6 +434,14 @@ export const hollowVase: ExampleSpec = {
   id: "hollow-vase",
   name: "Hollow vase",
   description: "A loft blends a square into a circle, shell hollows it, and open=top leaves the mouth open: change wall for thicker or thinner sides.",
+  explain: [
+    { say: "A vase is shaped by a loft, and then made hollow with a shell." },
+    { say: "A loft blends one flat shape into another. This one starts as a square at the bottom and ends as a circle at the top.", point: "block:vase" },
+    { say: "The top and bottom slots of the loft hold the two shapes.", point: "block:rectangle#1" },
+    { say: "The shell block hollows out the inside and keeps only a skin.", point: "block:shell#1" },
+    { say: "wall is how thick that skin is.", point: "field:wall.value" },
+    { say: "The open field says which face is left open. Here it is the top, so you can put flowers in.", point: "block:shell#1" },
+  ],
   build: `
     set name=wall value=2
     # a loft blends the bottom outline into the top one, here a square into a
@@ -359,6 +466,14 @@ export const postAndBase: ExampleSpec = {
   id: "post-and-base",
   name: "Post and base",
   description: "fillet puts a curve where the post meets the base (change foot); the screw holes are cut after it so the fillet does not fill them.",
+  explain: [
+    { say: "This is a post standing on a base. A fillet adds a smooth curve where they meet, so it is stronger." },
+    { say: "foot is how big the curve is.", point: "field:foot.value" },
+    { say: "The base and the post are joined by a union block.", point: "block:post" },
+    { say: "The fillet block goes around that union and smooths the sharp inside corner.", point: "block:fillet#1" },
+    { say: "The screw holes are two cylinders. They are cut out after the fillet, because the curve would fill up a small hole if it was inside the fillet block.", point: "group:screw" },
+    { say: "The subtract block puts it all together: the filleted shape first, then the cylinders cut away.", point: "block:subtract#1" },
+  ],
   build: `
     set name=foot value=4
     # the fillet goes round only the two shapes that join; the screw holes are
@@ -382,6 +497,13 @@ export const trayAndLid: ExampleSpec = {
   id: "tray-and-lid",
   name: "Tray and lid",
   description: "measure turns a shape's size into variables, so the lid is sized from the tray.",
+  explain: [
+    { say: "This tray has a lid that is made to fit. The lid asks the tray how big it is, so you only choose the size once." },
+    { say: "The tray is a box with the top left open, made hollow by a shell.", point: "block:tray" },
+    { say: "The measure block looks at the shape inside it and makes new variables for its size: tray_w, tray_d and tray_h. They are its width, depth and height.", point: "block:measure#1" },
+    { say: "margin is a little extra room, so the lid is slightly bigger than the tray.", point: "field:margin.value" },
+    { say: "The lid is a box. Its width and depth are the tray's plus the margin on both sides, and z is the tray's height, so it sits on top.", point: "block:lid" },
+  ],
   build: `
     set name=margin value=0.4
     # measure gives the size of what is inside it as variables (tray_w, tray_d,
@@ -406,6 +528,16 @@ export const roundHeart: ExampleSpec = {
   id: "round-heart",
   name: "Round heart",
   description: "A repeat draws the heart's outline, and a stack of lofts that shrink toward the lobes puffs it out like a pillow.",
+  explain: [
+    { say: "This heart bulges out on both faces like a pillow. It is a stack of thin lofts, each one blending a heart outline into a slightly different one." },
+    { say: "width is how wide the heart is, and thickness is how thick it is in the middle.", point: "field:thickness.value" },
+    { say: "slices is how many layers are used on each side. More layers make it smoother.", point: "field:slices.value" },
+    { say: "The repeat in build makes one layer on each pass. The counter k says which layer it is.", point: "field:repeat#1.counter" },
+    { say: "For each layer, low and high are two angles. The sizes of the outlines follow the curve of a circle, so the heart is full in the middle and thin at the edge.", point: "field:low.value" },
+    { say: "A loft blends the bottom outline into the top outline. Each outline is a polygon, shrunk by the angle.", point: "block:slice" },
+    { say: "The outline is the classic heart curve. A repeat makes 72 points around it, one every 5 degrees.", point: "block:polygon#1" },
+    { say: "taper_center is the spot above the middle that the outlines shrink toward. A bigger number makes the point at the bottom thinner.", point: "field:taper_center.value" },
+  ],
   scripts: [
     {
       text: `

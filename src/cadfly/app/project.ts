@@ -46,6 +46,8 @@ export interface ProjectHost {
   notify(message: string): void;
   /** A whole project was loaded: say which of its blocks this mode does not offer. */
   loaded(): void;
+  /** The project was replaced by one from outside, so whatever pointed into the old blocks is out of date. */
+  replaced?(): void;
 }
 
 /**
@@ -185,6 +187,7 @@ export class Project {
   replace(next: Program, nextFiles?: StlFiles) {
     this.history.record(this.projectState());
     this.host.reframe();
+    this.host.replaced?.();
     if (nextFiles && (Object.keys(nextFiles).length || Object.keys(this.stlFiles).length)) this.applyFiles(nextFiles);
     this.setProgram(next);
     this.markSaved();

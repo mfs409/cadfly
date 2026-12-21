@@ -14,6 +14,12 @@ export const stepStool: ExampleSpec = {
   id: "step-stool",
   name: "Step stool",
   description: "A union joins a seat and four legs, all boxes: the seat's z lifts it onto the legs, and each leg's x and y put it in a corner.",
+  explain: [
+    { say: "A step stool is a flat seat on four legs. Every part is a box, and a union block joins them into one solid." },
+    { say: "The union block takes all the shapes inside it and makes one shape.", point: "block:union#1" },
+    { say: "The seat is a wide, flat box. Its z is 26, which lifts it up to the top of the legs.", point: "block:seat" },
+    { say: "Each leg is a thin tall box. The x and y of a leg slide it sideways to its own corner. The four legs only differ in x and y.", point: "block:box#2" },
+  ],
   build: `
     union name="step stool"
       box name=seat w=40 d=30 h=4 z=26
@@ -33,6 +39,12 @@ export const pencilPot: ExampleSpec = {
   id: "pencil-pot",
   name: "Pencil pot",
   description: "A smaller cylinder subtracted from a bigger one, starting a little above the bottom so the pot has a floor.",
+  explain: [
+    { say: "A pencil pot is a thick can with a hole scooped out of the top. This example makes the can, then cuts the hole." },
+    { say: "The subtract block starts with the first shape and cuts away the shapes after it.", point: "block:subtract#1" },
+    { say: "The pot is a wide cylinder, which is a round can.", point: "block:pot" },
+    { say: "The inside is a thinner cylinder. Its z is 4, so it starts a little above the bottom and leaves a floor. It is as tall as the pot, so it sticks out the top, and the pot is open.", point: "block:inside" },
+  ],
   build: `
     subtract name="pencil pot"
       cylinder name=pot r=20 h=45
@@ -51,6 +63,13 @@ export const snowmanWithHat: ExampleSpec = {
   id: "snowman-with-a-hat",
   name: "Snowman with a hat",
   description: "Balls stacked with z, coal eyes and buttons, a hat of two cylinders, and a cone nose turned to point forward by a transform.",
+  explain: [
+    { say: "This snowman is made of many simple shapes joined with one union block." },
+    { say: "The body, middle and head are three balls. Each one is moved up by z so it sinks a little into the ball below. That way they join instead of just touching.", point: "block:body" },
+    { say: "The eyes and buttons are tiny balls, pushed a little into the snow, so they stay part of the snowman.", point: "block:left_eye" },
+    { say: "The nose is a cone. It starts standing up, so a transform block turns it to point forward. It is a cylinder with a top of 0, so it ends in a point.", point: "block:transform#1" },
+    { say: "The hat is two cylinders. The brim is flat and wide, and the crown sits on top of it.", point: "block:brim" },
+  ],
   build: `
     union name=snowman
       sphere name=body r=12
@@ -82,6 +101,12 @@ export const bracket: ExampleSpec = {
   id: "bracket",
   name: "Bracket",
   description: "A plate with a screw hole subtracted, a wall standing on it, and the whole thing set on the ground.",
+  explain: [
+    { say: "A bracket is a flat plate with a wall standing on it, used to hold things. Here the plate has a hole for a screw." },
+    { say: "thick is how thick the plate and the wall are. Both use it, so they match.", point: "field:thick.value" },
+    { say: "The subtract block cuts the screw hole out of the plate. The screw is a thin cylinder that goes all the way through.", point: "block:subtract#1" },
+    { say: "The wall stands on top of the plate, using z, and is pushed to the back edge of the plate, using y. The union block joins it to the plate.", point: "block:wall" },
+  ],
   build: `
     set name=thick value=5
     union name=bracket
@@ -102,6 +127,13 @@ export const plateWithHoles: ExampleSpec = {
   id: "plate-with-holes",
   name: "Plate with holes",
   description: "Change width, depth, hole or edge at the top and the whole plate follows.",
+  explain: [
+    { say: "This is a flat plate with a hole near each corner. All the sizes come from the variables at the top, so changing one number reshapes the plate." },
+    { say: "width and depth are how big the plate is.", point: "field:width.value" },
+    { say: "edge is how far each hole is from the nearest sides. hole is how big each hole is.", point: "field:edge.value" },
+    { say: "The plate is a rectangle, drawn flat first. The extrude block then stretches it up to make it thick.", point: "block:plate" },
+    { say: "Each circle has the word hole ticked, so it cuts a hole instead of adding a shape. Its place is worked out from the width, depth and edge. That is why the holes follow when you change them.", point: "block:circle#1" },
+  ],
   build: `
     set name=width value=60
     set name=depth value=40
@@ -126,6 +158,13 @@ export const rowOfHoles: ExampleSpec = {
   id: "row-of-holes",
   name: "Row of holes",
   description: "A repeat block makes the holes; change holes or gap at the top.",
+  explain: [
+    { say: "This is a bar with a row of holes in it. One repeat block makes all the holes, so you only draw one." },
+    { say: "holes is how many holes there are, and gap is how far apart they are.", point: "field:holes.value" },
+    { say: "The repeat block runs the blocks inside it again and again. It runs holes times.", point: "block:repeat#1" },
+    { say: "The counter i is a number that goes up by one each time round, starting at 0. The first hole is number 0, the next is 1, and so on.", point: "field:repeat#1.counter" },
+    { say: "Each hole is moved along x by its number times gap. The bar is made just long enough for all of them. The subtract block cuts every hole out of it.", point: "block:hole" },
+  ],
   build: `
     set name=holes value=5
     set name=gap value=12
@@ -146,6 +185,12 @@ export const ringOfPosts: ExampleSpec = {
   id: "ring-of-posts",
   name: "Ring of posts",
   description: "A repeat block turns each post a little further round the middle.",
+  explain: [
+    { say: "This is a round disc with a ring of posts standing on it. One repeat block places every post." },
+    { say: "count is how many posts there are, and radius is how far they stand from the middle.", point: "field:count.value" },
+    { say: "The repeat block does its work count times. The counter i is 0 for the first post, 1 for the second, and so on.", point: "field:repeat#1.counter" },
+    { say: "Every post is made at the same place, out at x = radius. The transform block then turns it around the middle. The turn is i times 360 divided by count, so each post is one equal step further round.", point: "block:transform#1" },
+  ],
   build: `
     set name=count value=8
     set name=radius value=20
@@ -167,6 +212,12 @@ export const stairs: ExampleSpec = {
   id: "stairs",
   name: "Stairs",
   description: "A repeat block builds each step; the counter i says how high it is.",
+  explain: [
+    { say: "Stairs are a row of boxes. Each box is a little taller and a little further along than the one before. One repeat block builds them all." },
+    { say: "steps is how many steps there are. rise is how much taller each step gets. run is how deep each step is.", point: "field:steps.value" },
+    { say: "The repeat block builds one step each time round, steps times. The counter i is the number of the step, starting at 0.", point: "block:repeat#1" },
+    { say: "The height is rise times i + 1, so the first step is one rise tall, and the next is two. The y is i times run, so each step starts further along.", point: "block:step" },
+  ],
   build: `
     set name=steps value=6
     set name=rise value=10
@@ -189,6 +240,13 @@ export const airplane: ExampleSpec = {
   id: "airplane",
   name: "Airplane",
   description: "Only the right wing and tailplane are built, swept back; mirror, with both on, adds the left ones, and all of it joins the body.",
+  explain: [
+    { say: "This airplane has a body, a fin, wings and a tail wing. You only build the right wing and tail wing, and a mirror makes the left ones." },
+    { say: "The body is a cylinder that is wide at the tail and narrow at the nose. A transform block turns it on its side so it lies along y.", point: "block:transform#1" },
+    { say: "The fin is a thin box standing up at the tail.", point: "block:fin" },
+    { say: "The mirror block copies what is inside it to the other side. Because both is ticked, it keeps the original too. So the plane is the same on both sides.", point: "block:mirror#1" },
+    { say: "The wing is a long flat box. It starts at the middle, inside the body, and a transform turns it so it sweeps back. span is how wide the wings are.", point: "block:wing" },
+  ],
   build: `
     set name=span value=40
     union name=airplane
@@ -217,6 +275,12 @@ export const align: ExampleSpec = {
   id: "align",
   name: "Align",
   description: "The first shape inside stays; the others slide along one axis (x) to match its center. Try at min or max, or on y or z.",
+  explain: [
+    { say: "The align block lines shapes up with each other. The first shape stays where it is, and the others slide to match it." },
+    { say: "The plate is first, so it is the anchor. It does not move.", point: "block:plate" },
+    { say: "The axis is x, and at is center. So each of the other shapes slides left or right until its middle is in line with the middle of the plate.", point: "block:lineUp#1" },
+    { say: "The post, the block and the slab started in different places. They only move along x. They stay where they were in y and z.", point: "block:post" },
+  ],
   build: `
     lineUp axis=x at=center
       box name=plate w=60 d=40 h=4
@@ -236,6 +300,12 @@ export const placeAgainst: ExampleSpec = {
   id: "place-against",
   name: "Place against",
   description: "The base stays; each peg moves along z until it touches the top of the base, wherever it started. Try side low, or on x or y.",
+  explain: [
+    { say: "The place against block moves shapes until they touch another shape. The first shape stays, and the others float to it." },
+    { say: "The base is first, so it is the anchor and it does not move.", point: "block:base" },
+    { say: "The axis is z, which is up and down, and the side is high, which is the top of the base. So each peg moves up or down until it touches the top.", point: "block:placeAgainst#1" },
+    { say: "The pegs started at different heights, but they all end up sitting on the base. They do not move sideways, and they do not touch each other.", point: "block:peg 1" },
+  ],
   build: `
     placeAgainst axis=z side=high
       box name=base w=60 d=40 h=6
@@ -254,6 +324,13 @@ export const spinesOnACurve: ExampleSpec = {
   id: "spines-on-a-curve",
   name: "Spines on a curve",
   description: "A row of spines each stand on a curved wing and lean to point away from it. Change spines, or the radius of the curve.",
+  explain: [
+    { say: "A row of spines starts in a straight line, up in the air. The stand on block moves each spine down until it rests on a curved surface." },
+    { say: "spines is how many spines there are, and curve is how big the ball is that the curved surface comes from. A bigger ball is flatter.", point: "field:curve.value" },
+    { say: "The wing is the curved surface. It is the top of a big ball, cut off by a box.", point: "block:wing" },
+    { say: "The repeat block makes the spines in a straight row, all at the same height.", point: "block:repeat#1" },
+    { say: "The stand on block slides each spine down along z until it touches the wing. It also leans each one to point away from the surface, and sinks it in a little so it joins.", point: "block:standOn#1" },
+  ],
   build: `
     set name=spines value=9
     set name=curve value=120
@@ -277,6 +354,13 @@ export const labelOnADome: ExampleSpec = {
   id: "label-on-a-dome",
   name: "Label on a dome",
   description: "A plate with raised letters is bent to lie on a dome. Untick bend to fit to see it only tipped, with its edges in the air.",
+  explain: [
+    { say: "This makes a name plate with raised letters and bends it to fit on a dome, like a sticker on a ball." },
+    { say: "The dome is the top of a big ball, cut off by a box.", point: "block:dome" },
+    { say: "The label is a flat plate with letters on top. The union block joins them as one piece.", point: "block:label" },
+    { say: "The stand on block lowers the label onto the dome. With bend ticked, it also bends the label so all of it lies on the curve, not just the middle.", point: "block:standOn#1" },
+    { say: "To bend it, the label is cut into small pieces. edge is how big the pieces are. Smaller pieces give a smoother bend, but take longer.", point: "block:standOn#1" },
+  ],
   build: `
     # bend to fit cuts the label into small pieces, so the smaller edge is, the smoother it is (and the slower)
     standOn bend edge=0.8 sink=0.4
@@ -299,6 +383,13 @@ export const cup: ExampleSpec = {
   id: "cup",
   name: "Cup",
   description: "A polygon revolved all the way around.",
+  explain: [
+    { say: "A cup is round, so this example draws half of its side view and spins it all the way around." },
+    { say: "radius is how wide the cup is, and wall is how thick its side and bottom are.", point: "field:radius.value" },
+    { say: "The polygon is a flat outline of the cup's side, drawn as a list of points. Each point has a u (how far from the middle) and a v (how high).", point: "block:polygon#1" },
+    { say: "The outline goes out along the bottom, up the outside, across the rim, down the inside and back to the middle. The gap between the inside and outside lines is the wall.", point: "block:point#1" },
+    { say: "The revolve block spins the outline around the middle line. The shape it sweeps out is the cup.", point: "block:cup" },
+  ],
   build: `
     set name=radius value=15
     set name=wall value=2
@@ -321,6 +412,12 @@ export const openBox: ExampleSpec = {
   id: "open-box",
   name: "Open box",
   description: "shell hollows a box and leaves the top open; round takes the edges off.",
+  explain: [
+    { say: "This box is hollow and has no lid. It starts as a solid box. Then its edges are rounded and the inside is scooped out." },
+    { say: "The box is a plain solid box.", point: "block:box" },
+    { say: "The round block softens all the edges of the box so they are not sharp.", point: "block:round#1" },
+    { say: "The shell block hollows out the box. open is top, so the top is left open like a tray. wall is how thick the sides are.", point: "field:wall.value" },
+  ],
   build: `
     set name=wall value=2
     # the box's edges are rounded first, then it is hollowed out with the top
@@ -340,6 +437,13 @@ export const tableWithLegs: ExampleSpec = {
   id: "table-with-legs",
   name: "Table with legs",
   description: "A leg is a script, made once and used four times; legH, its height, is a global script so the leg can see it.",
+  explain: [
+    { say: "A table has one top and four identical legs. The leg is drawn only once, as a script, and used four times." },
+    { say: "legH is how tall the legs are. It is in the global script, because a script can only see its own variables and the globals.", point: "field:legH.value" },
+    { say: "The table top is a flat box. Its z is legH, so it sits on top of the legs.", point: "block:top" },
+    { say: "A use block runs a script. Each of these four runs the leg script, and gives it a different corner as x and y.", point: "block:use#1" },
+    { say: "The leg script is a thin tall box. It draws the leg at the x and y it was given. Edit it once and all four legs change.", point: "script:leg" },
+  ],
   scripts: [
     {
       text: `
@@ -380,6 +484,13 @@ export const tree: ExampleSpec = {
   id: "tree",
   name: "Tree",
   description: "A branch uses itself, smaller each time, until n runs out: the if is how it stops.",
+  explain: [
+    { say: "This tree is made by a script that uses itself. A branch is a trunk with two smaller branches on top, and each of those does the same, again and again." },
+    { say: "The build script starts with one branch. It gives the length 30 and the number 4.", point: "block:use#1" },
+    { say: "The branch script draws a trunk as long as len. Its width is one tenth of its length, so short branches are thin.", point: "script:branch" },
+    { say: "Then it makes two more branches on top. Each is 0.7 times as long, and each one is leaning away to one side. The n tells them how many more times to do this, and it goes down by one each time.", point: "block:use#2" },
+    { say: "The if block is how it stops. It only makes more branches while n is bigger than 1. Without it, the tree would never stop growing.", point: "block:if#1" },
+  ],
   scripts: [
     {
       name: BUILD,

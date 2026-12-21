@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.86",
-    "blockspression": "github:mfs409/blockspression#v0.1.0",
+    "blockspression": "github:mfs409/blockspression#v0.1.1",
     "manifold-3d": "^3.5.4",
     "opentype.js": "^2.0.0",
     "pixi.js": "^8.22.0",

@@ -2,7 +2,7 @@
 import { CanvasTextMetrics, Container } from "pixi.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Program } from "blockspression/src/language/types";
-import { Editor, type EditorHost } from "blockspression/src/ui/editor";
+import { Editor, type EditorHost, TargetKind } from "blockspression/src/ui/editor";
 import { scriptSlots } from "blockspression/src/ui/layout";
 import { PiecePool } from "blockspression/src/ui/pool";
 import type { Surface } from "blockspression/src/ui/surface";
@@ -139,6 +139,84 @@ describe("drawing again", () => {
     setProgram(oneScript([box("a"), box("b"), box("c")]));
     editor.update();
     expect(inside(editor).st.layout.blocks.map((b) => b.block.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("pointing at places in the workspace", () => {
+  test("a block is where it is drawn on the page, and a block that does not exist is nowhere", () => {
+    const { editor } = started;
+    const { st } = inside(editor);
+    const laid = st.layout.blocks.find((b) => b.block.id === "b")!;
+    const rect = editor.where({ kind: TargetKind.Group, id: "b" })!;
+    // the page is 80 pixels to the meter, and the canvas starts at the page's corner
+    expect(rect.left).toBeCloseTo(laid.bounds.x * 80, 6);
+    expect(rect.top).toBeCloseTo(laid.bounds.y * 80, 6);
+    expect(rect.width).toBeCloseTo(laid.bounds.w * 80, 6);
+    expect(rect.height).toBeCloseTo(laid.bounds.h * 80, 6);
+    expect(editor.where({ kind: TargetKind.Group, id: "zz" })).toBeUndefined();
+  });
+
+  test("a place that is below the canvas's edge is out of sight, and showing it scrolls to it", () => {
+    const many = oneScript(Array.from({ length: 40 }, (_, i) => box(`x${i}`)));
+    const { editor, setProgram } = started;
+    setProgram(many);
+    editor.update();
+    const last = { kind: TargetKind.Block, id: "x39" };
+    expect(editor.where(last)).toBeUndefined();
+    editor.show(last);
+    expect(inside(editor).st.scrollY).toBeGreaterThan(0);
+    // the canvas stand-in has no scroll of its own, so what changed is the editor's own idea of where the view is
+    const laid = inside(editor).st.layout.blocks.find((b) => b.block.id === "x39")!;
+    const { scrollY } = inside(editor).st;
+    expect(laid.rows[0].y).toBeGreaterThanOrEqual(scrollY);
+    expect(laid.rows[0].y + laid.rows[0].h).toBeLessThanOrEqual(scrollY + 9);
+  });
+
+  test("showing a place inside a folded script unfolds that script, as a change that undo does not take back, and then the place is in sight", () => {
+    const folded = oneScript([box("a"), box("b")]);
+    folded[0].collapsed = true;
+    const { editor, setProgram, program } = started;
+    setProgram(folded);
+    editor.update();
+    const field = { kind: TargetKind.Field, id: "b", param: "w" };
+    // folded, the field is not drawn, so the place is the script's header
+    const header = editor.where(field)!;
+    editor.show(field);
+    expect(program()[0].collapsed).toBeFalsy();
+    const chip = inside(editor).st.layout.blocks.find((b) => b.block.id === "b")!.parts.find((p) => p.param?.id === "w")!.rect;
+    const rect = editor.where(field)!;
+    expect(rect.left).toBeCloseTo(chip.x * 80, 6);
+    expect(rect.width).toBeLessThan(header.width);
+  });
+
+  test("showing a script does not unfold it", () => {
+    const folded = oneScript([box("a")]);
+    folded[0].collapsed = true;
+    const { editor, setProgram, program } = started;
+    setProgram(folded);
+    editor.update();
+    editor.show({ kind: TargetKind.Script, id: "s1" });
+    expect(program()[0].collapsed).toBe(true);
+  });
+
+  test("showing a place that is already in sight does not move the view", () => {
+    const { editor } = started;
+    const before = inside(editor).st.scrollY;
+    editor.show({ kind: TargetKind.Block, id: "a" });
+    expect(inside(editor).st.scrollY).toBe(before);
+  });
+
+  test("whoever asked is told once a frame when something was drawn, and no more after it stops asking", () => {
+    const { editor, frame } = started;
+    let told = 0;
+    const stop = editor.onDrawn(() => void told++);
+    frame();
+    expect(told).toBe(0);
+    editor.update();
+    expect(told).toBe(1);
+    stop();
+    editor.update();
+    expect(told).toBe(1);
   });
 });
 

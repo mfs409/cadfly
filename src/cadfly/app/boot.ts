@@ -17,6 +17,8 @@ import { RunPurpose, ShapeEngine, StopReason } from "../engine";
 import type { ExportChoice } from "../exportStl";
 import { wantsTestHandle } from "../address";
 import { Walkthroughs } from "./walkthrough";
+import { exampleById } from "../examples";
+import { explanationOf } from "../examples/explain";
 import type { LocalModel } from "../llm";
 import { CAD_BLOCKS } from "../cad/definitions";
 import { PROJECT_EXTENSION } from "blockspression/src/language/format";
@@ -88,7 +90,7 @@ export class CadflyApp implements Controller {
   /** Stops watching for files dropped on the page */
   private readonly unwatchDrops: () => void;
   /** Plays the walkthrough that the address asks for */
-  private readonly walkthroughs = new Walkthroughs({ notify: (message) => this.notify(message) });
+  private readonly walkthroughs = new Walkthroughs({ notify: (message) => this.notify(message), workspace: () => this.editor });
   /** Has the app been disposed? */
   private disposed = false;
 
@@ -151,6 +153,7 @@ export class CadflyApp implements Controller {
         this.runner.request();
       },
       reframe: () => this.view.reframe(),
+      replaced: () => this.walkthroughs.projectReplaced(),
       redraw,
       clearNotice: () => this.toast.clear(),
       notify,
@@ -318,7 +321,7 @@ export class CadflyApp implements Controller {
 
   /** The examples the mode in force can show. */
   examples() {
-    return this.actions.examples().map((e) => ({ id: e.id, name: e.name, description: e.description, tab: e.tab ?? "", section: e.section }));
+    return this.actions.examples().map((e) => ({ id: e.id, name: e.name, description: e.description, tab: e.tab ?? "", section: e.section, explainable: e.explainable }));
   }
 
   /**
@@ -327,6 +330,18 @@ export class CadflyApp implements Controller {
    */
   replaceWithExample(id: string) {
     return this.actions.replaceWithExample(id);
+  }
+
+  /**
+   * Replace the program with the example that has this identifier and play
+   * the guide that explains it.
+   */
+  explainExample(id: string) {
+    const example = exampleById(id);
+    const script = example && explanationOf(example, document.baseURI);
+    if (!script || !this.actions.replaceWithExample(id)) return false;
+    this.walkthroughs.explain(script);
+    return true;
   }
 
   /** Add the example that has this identifier to the program. */

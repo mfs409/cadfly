@@ -44,6 +44,8 @@ export interface ExampleCard {
   tab?: string;
   /** The heading of the section of the list it is under, if it has one */
   section?: string;
+  /** Does it come with an explanation of how it works? */
+  explainable: boolean;
 }
 
 /**
@@ -54,7 +56,7 @@ export interface ExampleCard {
  * @param mode The mode in force.
  */
 export function exampleCards(examples: readonly Example[], mode: ModeSpec | undefined): ExampleCard[] {
-  return examples.filter((e) => !hiddenEntriesUsed(CAD_BLOCKS, e.program, mode).length).map((e) => ({ id: e.id, name: e.name, description: e.description, tab: exampleTab(e.id), section: exampleSection(e.id) }));
+  return examples.filter((e) => !hiddenEntriesUsed(CAD_BLOCKS, e.program, mode).length).map((e) => ({ id: e.id, name: e.name, description: e.description, tab: exampleTab(e.id), section: exampleSection(e.id), explainable: !!e.explain?.length }));
 }
 
 /** What adding an example came to: the new program and what to tell the person, or why it was refused */

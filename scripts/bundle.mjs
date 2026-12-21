@@ -95,7 +95,7 @@ export function fileList(results) {
 
 /**
  * Make the folder that esbuild builds into, with the fonts' license texts in
- * it (the fonts themselves are built in, with the code that uses them) and the
+ * it (the fonts themselves are built in, with the code that uses them), the guide's picture and the
  * pictures of the examples, when they have been made.
  */
 export function preparePublic() {
@@ -103,7 +103,7 @@ export function preparePublic() {
   fs.mkdirSync(publicDir, { recursive: true });
   fs.cpSync(path.join(app, "assets"), path.join(publicDir, "assets"), {
     recursive: true,
-    filter: (f) => fs.statSync(f).isDirectory() || f.endsWith(".txt"),
+    filter: (f) => fs.statSync(f).isDirectory() || f.endsWith(".txt") || f.endsWith(".png"),
   });
   // the examples' pictures, if a build or `npm run previews` has made them
   const previews = path.join(root, "local", "previews");

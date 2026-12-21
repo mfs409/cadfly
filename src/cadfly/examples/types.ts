@@ -7,6 +7,25 @@ import type { Program } from "blockspression/src/language/types";
  * that into the program.
  */
 
+/**
+ * One step of the explanation that goes with an example: what the guide says,
+ * and what it points at. The explanation is about how the example works, not
+ * how to build it, so it names the variables and the blocks and not the values
+ * that a person may change.
+ */
+export interface ExplainStep {
+  /** What the guide says, as plain text */
+  say: string;
+  /**
+   * What it points at, if anything: `block:name`, `group:name`, `field:name.param`
+   * or `script:name`, where the name is what a block is called (a shape's
+   * name, or a variable's), `kind#2` for the second block of that kind in the
+   * example, or the block's id. A script is its name, or `globals` for the one
+   * with no name. A name with no such kind is a place on the page.
+   */
+  point?: string;
+}
+
 /** A program to start from: each one is a complete, working design. */
 export interface Example {
   /** What names the example for good: lowercase words joined by dashes, which never changes even if its name does */
@@ -17,6 +36,8 @@ export interface Example {
   description: string;
   /** The scripts of the example, in slots */
   program: Program;
+  /** The steps that explain how it works, if it has an explanation */
+  explain?: ExplainStep[];
 }
 
 /** One script of an example, as block text. */
@@ -39,6 +60,8 @@ interface ExampleHeader {
   name: string;
   /** What the example shows, in a sentence or two */
   description: string;
+  /** The steps that explain how it works, if it has an explanation */
+  explain?: ExplainStep[];
 }
 
 /**

@@ -23,6 +23,16 @@ export const dShaftHub: ExampleSpec = {
   id: "d-shaft-hub",
   name: "D-shaft hub",
   description: "A hub with a D-shaped bore for a 5 mm D shaft (4.5 mm flat distance), with the shaft drawn inside it and a clearance all round.",
+  explain: [
+    { say: "Many small motors have a shaft with one flat side, shaped like the letter D. This hub slides onto such a shaft. Because of the flat, the hub cannot spin around the shaft. It has to turn with it." },
+    { say: "These say how big the shaft is. shaft_d is how wide it is, and flat_distance is how far the flat is from the far side of the shaft.", point: "field:flat_distance.value" },
+    { say: "A printed hole comes out a little too small. So the hole is made bigger than the shaft by clearance on every side. That small space lets the shaft slide in.", point: "field:clearance.value" },
+    { say: "flat_x works out where the flat sits. It is the flat distance minus the shaft's radius, which is half its width.", point: "field:flat_x.value" },
+    { say: "The hub is a solid cylinder with a hole cut out of it. subtract takes away everything after the first shape from the first shape.", point: "group:hub" },
+    { say: "The hole is made with intersect, which keeps only the part where two shapes overlap. A round hole overlaps a box, and the box cuts one side flat. That gives a D shape.", point: "block:intersect#1" },
+    { say: "The shaft is the same D shape, only without the extra clearance. It is its own separate shape, drawn in place inside the hub.", point: "group:shaft" },
+    { say: "turn spins the hub and the shaft together. Try it and watch the flats stay lined up.", point: "field:turn.value" },
+  ],
   scripts: [
     {
       text: `
@@ -72,6 +82,16 @@ export const hexShaftCoupler: ExampleSpec = {
   id: "hex-shaft-coupler",
   name: "Hex shaft coupler",
   description: "A coupler with a hex bore from each end (6 mm across flats) joining two hex shafts, with a clearance and a web between them.",
+  explain: [
+    { say: "A coupler joins two shafts end to end so that they turn together. This one has a six-sided hole in each end, and each shaft is also six-sided. A round shaft would just spin in the hole, but a six-sided one cannot." },
+    { say: "flats is how wide the shafts are, measured from one flat side to the opposite one. Both shafts use this number.", point: "field:flats.value" },
+    { say: "The holes are wider than the shafts by clearance. Printed holes come out a bit small, so this space lets the shafts slide in.", point: "field:clearance.value" },
+    { say: "The solid wall in the middle, called the web, stops the shafts from pushing into each other.", point: "field:web.value" },
+    { say: "A six-sided shape fits inside a circle with its six points on the circle. The shape's width across the flats is about 1.7 times that circle's radius, so the radius is the width divided by that number. These two lines work out the radius for the shaft and for the hole.", point: "field:bore_r.value" },
+    { say: "This repeat makes the six corners. Each time round, counter i grows by one, and the corner is at 60 times i degrees. Six times 60 is a full circle.", point: "field:repeatPoint#1.counter" },
+    { say: "The coupler is a cylinder with one hex hole cut in from each end.", point: "group:coupler" },
+    { say: "The two shafts are separate shapes that sit part way inside the holes. They stop a little short of the web.", point: "group:lower shaft" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -137,6 +157,16 @@ export const keyedHub: ExampleSpec = {
   id: "keyed-hub",
   name: "Keyed hub",
   description: "A hub with a keyway, a round 8 mm shaft with a key seat, and a separate 2 mm key between them, each with a clearance.",
+  explain: [
+    { say: "A key is a small bar that fits in a groove in a shaft and in a groove in a hub. It locks the two together, so the hub cannot slip around the shaft. Keys are used in real machines, from bicycles to factory motors." },
+    { say: "The key is key_w wide, key_h tall and key_len long. These are the numbers of the little bar.", point: "field:key_w.value" },
+    { say: "clearance is the little bit of space that lets the parts slide together once printed.", point: "field:clearance.value" },
+    { say: "The seat is the groove cut along the side of the shaft. seat_depth says how deep it is.", point: "field:seat_depth.value" },
+    { say: "floor_x is where the bottom of the seat is. The key sits one clearance above it, and the groove in the hub reaches one clearance above the top of the key.", point: "field:slot_top.value" },
+    { say: "The shaft is a cylinder with a flat groove cut along it.", point: "group:shaft" },
+    { say: "The hub is a cylinder with a round hole for the shaft. A box shaped cut, the keyway, runs up its hole to make room for the key.", point: "group:hub" },
+    { say: "The key is its own shape. Half of it sits in the shaft's seat and half in the hub's keyway, so each one pushes on the other.", point: "block:key" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -193,6 +223,16 @@ export const setScrewHub: ExampleSpec = {
   id: "set-screw-hub",
   name: "Set-screw hub",
   description: "A hub on a round 5 mm shaft with a radial M3 set-screw hole and a hex nut trap that the nut drops into from the top.",
+  explain: [
+    { say: "A set screw is a small screw that goes in through the side of a hub and pushes on the shaft inside. Tighten it, and the hub grips the shaft. This hub holds a round shaft that way." },
+    { say: "shaft_d is how wide the shaft is, and clearance is the little extra space that lets it slide into the hole.", point: "field:shaft_d.value" },
+    { say: "These say how big the screw and its nut are. The nut is the small piece with a hole that the screw turns into.", point: "field:nut_flats.value" },
+    { say: "bore_r is the radius of the round hole for the shaft. It is half the shaft's width, plus the clearance.", point: "field:bore_r.value" },
+    { say: "The hub is a cylinder with holes cut out of it. The first hole is the one for the shaft, straight up the middle.", point: "group:hub" },
+    { say: "This is the hole for the screw. It starts at the shaft's hole and goes sideways out through the wall, half way up.", point: "block:transform#2" },
+    { say: "The nut would be hard to hold while turning a screw. So the hub has a six-sided pocket for the nut. The nut gets stuck in the pocket and cannot spin.", point: "field:pocket_r.value" },
+    { say: "The box above the pocket is a channel. It is open at the top of the hub, so the nut can be dropped in from above.", point: "block:box#1" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -252,6 +292,16 @@ export const splineCoupling: ExampleSpec = {
   id: "spline-coupling",
   name: "Spline coupling",
   description: "A splined shaft in a hub with matching internal splines, 0.2 mm clearance. Change teeth to change the spline; turn spins both.",
+  explain: [
+    { say: "A spline is a row of ridges along a shaft that fit grooves in a hub. Many teeth push at once, so splines can carry a strong turn without wearing out. This coupling has a splined shaft and a hub that matches it." },
+    { say: "teeth says how many ridges there are. Try other numbers from 3 to 12.", point: "field:teeth.value" },
+    { say: "root_r is how far from the center the bottom of a tooth is. tip_r is how far the top of a tooth is. The tooth is the part between them.", point: "field:tip_r.value" },
+    { say: "pitch is the angle between one tooth and the next. All the way round is 360 degrees, so it is 360 divided by the number of teeth.", point: "field:pitch.value" },
+    { say: "A tooth is wider at its bottom than at its top. These two give half of that width, as an angle, at the bottom and at the top.", point: "field:root_half.value" },
+    { say: "Each tooth of the shaft is made by this repeat, with four points: two at the bottom and two at the tip. Counter i moves the tooth round by one pitch each time.", point: "field:repeatPoint#1.counter" },
+    { say: "The hub's grooves are the shaft's teeth made a little bigger on every side, by clearance. That makes room so the shaft can slide in.", point: "field:groove_root_half.value" },
+    { say: "The shaft fits at just a few turns of the shaft: one at each tooth. All the other angles bump a tooth into the wrong place.", point: "group:hub" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -319,6 +369,16 @@ export const oldhamCoupling: ExampleSpec = {
   id: "oldham-coupling",
   name: "Oldham coupling",
   description: "Two hubs with crossed tongues and a floating disc with crossed slots, 0.4 mm clearance. Offset shifts the shafts sideways; turn spins it.",
+  explain: [
+    { say: "An Oldham coupling joins two shafts that are not lined up exactly. Between them is a disc that slides, so the shafts can sit a little to the side of each other and still turn together at the same speed." },
+    { say: "offset is how far to the side the upper shaft is. It is the thing the coupling can cope with. Try changing it.", point: "field:offset.value" },
+    { say: "The lower hub has a ridge, called a tongue, that runs one way across its face. The upper hub has a tongue that runs the other way, at a right angle.", point: "group:lower hub" },
+    { say: "The disc in the middle has a groove on each face. The grooves cross each other, and each tongue slides in its own groove.", point: "group:disc" },
+    { say: "The disc has to move sideways as it turns. disc_x and disc_y work out where its center is. It is where the line of one tongue crosses the line of the other.", point: "field:disc_x.value" },
+    { say: "The upper hub is shifted over by offset.", point: "group:upper hub" },
+    { say: "clearance is the free space around every part that slides. Without it, printed parts would stick together.", point: "field:clearance.value" },
+    { say: "turn spins the lower hub. The disc and the upper hub follow, and the disc slides back and forth as they go.", point: "field:turn.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -392,6 +452,16 @@ export const jawCoupling: ExampleSpec = {
   id: "jaw-coupling",
   name: "Jaw coupling",
   description: "Two jaw hubs with interleaved fingers and a separate flexible spider with a lobe in every gap, for teaching how a jaw coupling works.",
+  explain: [
+    { say: "A jaw coupling joins two shafts with a soft part in the middle. Each hub has fingers, and they reach in between each other. The soft part, called the spider, sits in the gaps and takes up a little wobble." },
+    { say: "jaws is how many fingers each hub has. Try other numbers.", point: "field:jaws.value" },
+    { say: "pitch is the angle from one finger to the next of the same hub. The other hub's fingers are exactly half a pitch round, so they fall in the gaps.", point: "field:pitch.value" },
+    { say: "The lower hub has a plate and fingers that reach up. This repeat makes one finger each time round, turned by i times the pitch.", point: "field:repeat#1.counter" },
+    { say: "The upper hub is the same, but its fingers hang down. They are shifted half a pitch round, so they fit between the lower ones.", point: "group:upper hub" },
+    { say: "The spider is a ring with a lobe, or bump, in every gap between two fingers. When a hub turns, a finger pushes a lobe, and the lobe pushes the next finger.", point: "group:spider" },
+    { say: "This repeat makes the lobes. There are two for every jaw, one for each gap.", point: "field:repeat#3.counter" },
+    { say: "clearance keeps every part a little way from the others, so they can be printed in place.", point: "field:clearance.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -482,6 +552,16 @@ export const flexibleHelicalCoupler: ExampleSpec = {
   id: "flexible-helical-coupler",
   name: "Flexible helical coupler",
   description: "A cylinder with a bore each end and a stack of turned slits between them that let it bend (an approximation of a helical cut).",
+  explain: [
+    { say: "Most couplers are stiff. This one can bend, so it still works when two shafts are not lined up exactly. It does that with a cylinder that has many thin cuts across it." },
+    { say: "Each cut goes in from one side and leaves only a thin web of plastic standing. A thin web can bend, like a spring. web says how much is left.", point: "field:web.value" },
+    { say: "slits is how many cuts there are, and slit_h is how tall each is. slit_pitch is how far apart they start.", point: "field:slits.value" },
+    { say: "Each cut is turned step degrees from the one below. Since they face different ways, the coupler can bend every way, not only one.", point: "field:step.value" },
+    { say: "A real helical coupler has one long spiral cut. This one uses a stack of turned cuts to stand in for the spiral, so it can be made of plain blocks.", point: "field:slit_pitch.value" },
+    { say: "This repeat makes the cuts. Counter i goes up by one each time, so each cut is one step higher and turned one step more.", point: "field:repeat#1.counter" },
+    { say: "The coupler is a cylinder with a hole in each end for the shafts, and the cuts in between.", point: "group:coupler" },
+    { say: "The two shafts are separate shapes, drawn part way inside the holes.", point: "group:lower shaft" },
+  ],
   scripts: [
     {
       collapsed: true,

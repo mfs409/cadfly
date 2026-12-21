@@ -22,6 +22,17 @@ export const dowelJoint: ExampleSpec = {
   id: "dowel-joint",
   name: "Dowel joint",
   description: "A hidden joint: a dowel sits in a hole in each block. Set explode to 0 and it disappears inside.",
+  explain: [
+    { say: "A dowel is a short round peg. Here it joins two blocks: a hole is cut in each block and the peg sits half in one and half in the other. Once the blocks are pushed together you cannot see the peg at all. Furniture makers use this trick to hold wood together." },
+    { say: "The pieces are pulled apart by explode so you can see them. Set it to 0 and the top block drops down onto the bottom one, hiding the peg inside.", point: "field:explode.value" },
+    { say: "dowel is how wide the peg is, measured from its middle to its edge.", point: "field:dowel.value" },
+    { say: "slack is a little extra room. Each hole is wider than the peg by this much, because a printer is not perfect and a peg that fits exactly would get stuck.", point: "field:slack.value" },
+    { say: "length is how long the peg is. depth is how deep each hole goes. It is set to a bit more than half of length, so the peg fits even though it sticks into both blocks.", point: "field:depth.value" },
+    { say: "Each block is a box with a hole taken out of it. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:lower block" },
+    { say: "The hole shape is made by a script called dowel_hole. It is just a tall round cylinder that is a little wider than the peg. It goes one extra bit past the top face so the cut opens cleanly.", point: "script:dowel_hole" },
+    { say: "The top block is the same box, lifted by explode, and it uses the same dowel_hole script. Its hole starts at its bottom face and goes up into it.", point: "group:upper block" },
+    { say: "The peg is made by a script called dowel_pin. It is one cylinder, placed so that half of it is in the lower hole and half is in the upper hole.", point: "script:dowel_pin" },
+  ],
   scripts: [
     {
       text: `
@@ -79,6 +90,17 @@ export const magnetPocket: ExampleSpec = {
   id: "magnet-pocket",
   name: "Magnet pocket",
   description: "A hidden joint: a magnet in a pocket in each plate, the pockets facing. Set explode to 0 and the plates close over them.",
+  explain: [
+    { say: "Small round magnets can hold two parts together so you can pull them apart again. This example hides a magnet inside each plate. The pockets face each other, so when the plates meet, the magnets are inside and you cannot see them. This is how many toy boxes and cases close." },
+    { say: "explode pulls the plates apart so you can see the parts. Set it to 0 and the plates close over the magnets.", point: "field:explode.value" },
+    { say: "magnet is how wide the magnet is across, and thick is how thick it is. Change these to match the magnets you have.", point: "field:magnet.value" },
+    { say: "slack is extra room so the magnet drops in easily. The pocket is wider than the magnet by this much on every side.", point: "field:slack.value" },
+    { say: "depth is how deep each pocket is. It is the thickness of the magnet plus slack, so the magnet fits all the way in.", point: "field:depth.value" },
+    { say: "Each plate is a box with a pocket cut out of it. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:lower plate" },
+    { say: "The pocket shape comes from a script called magnet_pocket. It is a short round cylinder that is a little wider than the magnet.", point: "script:magnet_pocket" },
+    { say: "The upper plate is the same, lifted by explode. Its pocket points down toward the lower plate, so the two pockets face each other.", point: "group:upper plate" },
+    { say: "The magnets come from a script called magnet_disc, which makes a flat round disc. build uses it twice, once for each pocket.", point: "block:use#3" },
+  ],
   scripts: [
     {
       text: `
@@ -135,6 +157,16 @@ export const slotAndTab: ExampleSpec = {
   id: "slot-and-tab",
   name: "Slot and tab",
   description: "A board that stands in a slot in another, the tab smaller than the slot by gap. Set lift to 0 to stand it on the base.",
+  explain: [
+    { say: "This joint holds one board standing up in a slot cut in another board. It is used in cardboard models, shelves and laser-cut boxes. The tab on the upright board goes into the slot, and the base board keeps it from falling over." },
+    { say: "tab_w is how wide the tab is, and tab_t is how thick it is.", point: "field:tab_w.value" },
+    { say: "gap is the extra room around the tab. The slot is bigger than the tab by this much on every side, so the tab slides in without getting stuck.", point: "field:gap.value" },
+    { say: "lift holds the upright board up in the air so you can see the tab and the slot. Set it to 0 and the board stands on the base.", point: "field:lift.value" },
+    { say: "The base board is a flat box with the slot cut out of it. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:base board" },
+    { say: "The slot is made by a script called slot_for_tab. It is a box a little bigger than the tab, and it is taller than the board so the cut goes all the way through.", point: "script:slot_for_tab" },
+    { say: "The upright board is a tall flat box with the tab joined to its bottom edge. A union block joins its shapes into one piece.", point: "group:upright board" },
+    { say: "The tab is made by a script called tab. It is a box that sticks down from the upright board by the thickness of the base.", point: "script:tab" },
+  ],
   scripts: [
     {
       text: `
@@ -191,6 +223,16 @@ export const fingerJoint: ExampleSpec = {
   id: "finger-joint",
   name: "Finger joint",
   description: "The corner of a box of flat panels, as for a laser cutter: a repeat with an if cuts every other notch. Set apart to 0 to close it.",
+  explain: [
+    { say: "A finger joint joins two flat panels at a corner, like the corner of a box. Each panel has fingers that fit into the gaps of the other, a bit like locking your own fingers together. Laser cutters make boxes this way. The glue holds well because there is lots of surface." },
+    { say: "sheet is how thick the panels are, finger is how wide each finger is, and fingers is how many places there are along the edge.", point: "field:fingers.value" },
+    { say: "slack makes each notch a little wider than the finger that goes in it. Without it, the parts would be too tight to push together.", point: "field:slack.value" },
+    { say: "apart moves the wall away from the floor so you can see the notches. Set it to 0 to close the corner.", point: "field:apart.value" },
+    { say: "The floor panel is a flat box with notches cut out of its back edge. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:floor panel" },
+    { say: "The notches come from a script called floor_notches. A repeat block runs the blocks inside it again and again. Here it goes once for each place along the edge, and the counter i says which place it is on.", point: "script:floor_notches" },
+    { say: "Inside the repeat is an if block. It cuts a notch only when i % 2 == 1, which means i is an odd number. So the notches are in every other place.", point: "block:if#1" },
+    { say: "The wall panel does the opposite. Its script wall_notches cuts a notch only at the even places, so the wall has fingers where the floor has notches and the two fit together.", point: "script:wall_notches" },
+  ],
   scripts: [
     {
       text: `
@@ -255,6 +297,16 @@ export const crossLap: ExampleSpec = {
   id: "cross-lap-joint",
   name: "Cross lap joint",
   description: "Two panels that slot together at right angles, each with a slot half its height. Set lift to 0 to slot them together.",
+  explain: [
+    { say: "Two panels can cross each other if each one has a slot. This is how the dividers in a box of cardboard or a tray with compartments fit together. One panel has a slot from the top, and the other has a slot from the bottom, and each slot is half the panel's height." },
+    { say: "sheet is how thick the panels are. Each slot is as wide as the other panel is thick.", point: "field:sheet.value" },
+    { say: "slack makes the slots a little wider than the panel that goes in them, so the panels slide together without getting stuck.", point: "field:slack.value" },
+    { say: "lift holds the second panel up in the air so you can see the parts. Set it to 0 and the panels slot together.", point: "field:lift.value" },
+    { say: "The first panel runs along x. It is a box with a slot cut out of its top half. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:panel one" },
+    { say: "That slot comes from a script called lap_slot_top. It starts at the middle of the panel and goes up past the top edge.", point: "script:lap_slot_top" },
+    { say: "The second panel runs the other way, along y. Its slot comes from lap_slot_bottom, and it is open at the bottom edge instead.", point: "script:lap_slot_bottom" },
+    { say: "When the panels cross, the top slot of one slides over the bottom slot of the other. Each panel fills the other's slot, so the two end up with the same height and lock in a cross.", point: "group:panel two" },
+  ],
   scripts: [
     {
       text: `
@@ -310,6 +362,16 @@ export const dovetailSlide: ExampleSpec = {
   id: "dovetail-slide",
   name: "Dovetail slide",
   description: "A block that slides along a rail wider at the top than the bottom, so it cannot lift off: change slide to move it along.",
+  explain: [
+    { say: "A dovetail is a shape that is wider at the top than at the bottom. A block with a matching channel can slide along it, but it cannot be lifted off, because the wide top catches. Drawer rails and camera mounts use this idea." },
+    { say: "rail_bottom is how wide the rail is at its foot, and rail_top is how wide it is at its top. Because rail_top is bigger, the rail leans outward like the tail of a swallow, and that is what holds the block on.", point: "field:rail_top.value" },
+    { say: "rail_h is how tall the rail is, and plate_t is the thickness of the base it stands on.", point: "field:rail_h.value" },
+    { say: "gap is the extra room around the rail. The channel is bigger than the rail by this much on every side, so the block can slide.", point: "field:gap.value" },
+    { say: "slide moves the block along the rail. Change it and watch the block move.", point: "field:slide.value" },
+    { say: "The rail is made by a script called dovetail_rail. It draws the flat outline of the rail from the end, with four points, and then pushes that outline along the length of the base.", point: "script:dovetail_rail" },
+    { say: "The block is a box with the channel cut out of it. A subtract block starts with its first shape and cuts away every shape after it.", point: "group:slider" },
+    { say: "The channel comes from a script called dovetail_channel. It draws the same outline as the rail, but moved out by gap, so the rail fits inside with room to slide.", point: "script:dovetail_channel" },
+  ],
   scripts: [
     {
       text: `
@@ -380,6 +442,15 @@ export const snapPin: ExampleSpec = {
   id: "snap-pin",
   name: "Snap pin",
   description: "A push pin that clicks into a hole: a slit lets its wider tip squeeze through. Set lift to 0 to push it home.",
+  explain: [
+    { say: "A snap pin pushes into a hole and clicks, and then it will not fall out. Toy blocks and plastic clips work this way. The trick is that the tip of the pin is wider than the hole, but it can squeeze smaller for a moment." },
+    { say: "pin_r is how wide the pin is, and plate_t is how thick the plate is. gap is the extra room in the hole so the pin goes in.", point: "field:pin_r.value" },
+    { say: "lift raises the pin so you can see the parts. Set it to 0 and the pin is pushed all the way in.", point: "field:lift.value" },
+    { say: "The plate is a box with a round hole cut out of it. The hole comes from a script called snap_hole.", point: "script:snap_hole" },
+    { say: "The pin is made by the script snap_pin. It has a long round shaft that goes through the plate and a wide flat head on top that stops it from going too far.", point: "script:snap_pin" },
+    { say: "The tip is the clever part. It is a cone that is cut into a strip, and the strip is wider than the hole. That wide tip is what catches on the underside of the plate.", point: "group:lugs" },
+    { say: "A thin slit is cut down the middle of the pin. The slit lets the two halves bend toward each other while the tip goes through the hole. After the tip is past the plate, the halves spring back out and the pin is held.", point: "block:slit" },
+  ],
   scripts: [
     {
       name: BUILD,
@@ -445,6 +516,17 @@ export const snapSwivel: ExampleSpec = {
   id: "snap-swivel",
   name: "Snap swivel",
   description: "A slit pin snaps through a hole into a wider chamber and turns all the way round; the block is made with an inlay. Try lift, spin, section.",
+  explain: [
+    { say: "A snap swivel is a pin that clicks into a hole in a block and then spins all the way round, like the neck of a toy figure. It does not fall out, and it does not need glue. It prints in two pieces: the block and the pin." },
+    { say: "Under the hole the block has a hollow room, called a chamber, that is wider than the hole. The pin has two lugs at its tip that are wider than the hole but smaller than the chamber.", point: "field:chamber_r.value" },
+    { say: "gap is the room left around the pin all the way round, so it can turn freely without rubbing.", point: "field:gap.value" },
+    { say: "roof is the thickness of the top of the chamber. It is also how long the hole is. The roof is what stops the lugs from coming back out.", point: "field:roof.value" },
+    { say: "Three numbers let you change the pose. lift raises the pin, spin turns it, and section cuts the front half of the block away so you can see inside the chamber.", point: "field:spin.value" },
+    { say: "build uses the script snap_swivel_host to make the block, and then it uses the script snap_swivel_pin to make the pin. The pin sits inside a transform block that lifts and turns it.", point: "block:use#1" },
+    { say: "The block is made with an inlay. An inlay cuts out a space the exact shape of another piece and puts that piece in its place. Here the piece is a cup with the hole and the chamber inside it.", point: "block:block" },
+    { say: "The cup is made by the script snap_swivel_cup. It is a plain round cylinder with a chamber and a narrow hole above it taken out.", point: "script:snap_swivel_cup" },
+    { say: "The pin is made by snap_swivel_pin. A slit is cut down the pin so the two halves can squeeze together to get through the hole. Once the lugs are in the chamber, the halves spring apart and the pin is trapped.", point: "block:slit" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -555,6 +637,16 @@ export const lockingTab: ExampleSpec = {
   id: "locking-tab",
   name: "Locking tab",
   description: "A snap lock: an arm from the wall goes through a slot in the floor, and its barb catches the underside. Set lift to 0 to lock it.",
+  explain: [
+    { say: "A locking tab is a snap lock for two panels. An arm on one panel goes through a slot in the other. At the end of the arm is a small bump called a barb. When the arm is pushed through, it bends, and then it springs back so that the barb catches on the underside of the other panel." },
+    { say: "arm_w is how wide the arm is, and arm_t is how thick it is. The arm has to be thin, because it needs to bend.", point: "field:arm_t.value" },
+    { say: "arm is how long the arm is, measured from the bottom edge of the wall. It is a little longer than the floor is thick, so the barb comes out below the floor.", point: "field:arm.value" },
+    { say: "slack is a bit of extra room around the arm in the slot.", point: "field:slack.value" },
+    { say: "lift holds the wall up so you can see the parts. Set it to 0 and the lock snaps shut.", point: "field:lift.value" },
+    { say: "The floor is a flat box with a slot cut out of it. The slot is a script called locking_slot. It is narrower than the arm with its barb, so the arm has to bend to get through.", point: "script:locking_slot" },
+    { say: "The wall is a tall box with the arm joined to it. A union block joins its shapes into one piece.", point: "group:wall panel" },
+    { say: "The arm is made by locking_arm. It draws the side view of the arm, with a ramp on the barb, and pushes it sideways to make it wide. The ramp helps the barb slide through, and the flat top of the barb stops it from coming back.", point: "script:locking_arm" },
+  ],
   scripts: [
     {
       text: `
@@ -623,6 +715,17 @@ export const tSlot: ExampleSpec = {
   id: "t-slot-joint",
   name: "T-slot joint",
   description: "The locking joint of laser-cut boxes: a bolt through a tab goes into a nut in a pocket. Set lift to 0 to put it together.",
+  explain: [
+    { say: "A T-slot joint is a strong joint used in laser-cut boxes. A tab on the wall goes into a slot in the floor, and a bolt pulls the two together. The bolt goes through a hole in the tab and screws into a nut that sits in a small pocket." },
+    { say: "sheet is how thick the panels are. tab_w is how wide the tab is.", point: "field:tab_w.value" },
+    { say: "bolt_r is how wide the bolt is. nut_w and nut_t are how wide and how thick the nut is. Change them to match the bolts and nuts you have.", point: "field:bolt_r.value" },
+    { say: "slack is extra room around the slot and the nut pocket so everything fits.", point: "field:slack.value" },
+    { say: "lift holds the wall up so you can see the parts. Set it to 0 and the joint is together.", point: "field:lift.value" },
+    { say: "The floor has three cuts, all made by the script tslot_cuts: a slot for the tab, a long channel for the bolt coming in from the edge, and a pocket for the nut.", point: "script:tslot_cuts" },
+    { say: "The nut pocket is a small box cut behind the slot. The nut sits there and cannot spin, so you can tighten the bolt with a screwdriver.", point: "block:nut pocket" },
+    { say: "The wall has a tab, made by tslot_tab. The tab has a hole in it for the bolt to pass through.", point: "script:tslot_tab" },
+    { say: "The bolt and the nut come from the scripts tslot_bolt and tslot_nut. When the bolt is tightened, it pulls the tab against the nut and holds the corner firmly.", point: "script:tslot_bolt" },
+  ],
   scripts: [
     {
       text: `
@@ -724,6 +827,16 @@ export const hinge: ExampleSpec = {
   id: "hinge",
   name: "Hinge",
   description: "A hinge printed in place: the pin sits in a hole bigger than it by gap, and every gap between the leaves is gap.",
+  explain: [
+    { say: "A hinge lets two flat pieces swing, like a door. This one is printed in place, which means it comes out of the printer already put together and ready to swing. Both leaves are printed at once, with a small gap between every part." },
+    { say: "knuckle_r and knuckle_len are how wide and how long the rounded knuckles are. pin_r is how wide the pin through them is.", point: "field:knuckle_r.value" },
+    { say: "gap is the empty space between the leaves, and also between the pin and the hole it sits in. Without it the two leaves would melt into one piece and not move.", point: "field:gap.value" },
+    { say: "leaf is how wide each flat leaf is, and thick is how thick it is.", point: "field:leaf.value" },
+    { say: "The first leaf comes from a script called pin_leaf. It has two knuckles, one at each end, with a long pin running through all three places.", point: "script:pin_leaf" },
+    { say: "The pin is a thin cylinder along the hinge's axis. It is joined to the outer knuckles but passes through the middle one.", point: "block:pin" },
+    { say: "The second leaf comes from hole_leaf. It has the middle knuckle, and its hole is wider than the pin by gap, so the pin can turn inside it.", point: "script:hole_leaf" },
+    { say: "build uses the two scripts one after the other, with the same numbers, so the leaves line up. They lie on opposite sides of the hinge's axis.", point: "block:use#1" },
+  ],
   scripts: [
     {
       text: `
@@ -797,6 +910,14 @@ export const swivel: ExampleSpec = {
   id: "swivel",
   name: "Swivel",
   description: "A plate that turns on a pin, printed in place: the pin's head is wider than the plate's hole, with gap of room all round.",
+  explain: [
+    { say: "A swivel is a plate that turns on a pin. This one is printed in place, so the base and the plate come out of the printer together, and the plate can already spin. You see swivels in desk toys and lazy susans." },
+    { say: "post is how wide the pin is. thick is how thick the plate is.", point: "field:post.value" },
+    { say: "gap is the empty space all around the moving plate. It is above the plate, below it and around the pin. This room is what lets the plate turn instead of being stuck to the base.", point: "field:gap.value" },
+    { say: "The base comes from the script swivel_base. It is a round disc with a tall pin standing on it.", point: "script:swivel_base" },
+    { say: "At the top of the pin is a head that is wider than the hole in the plate. The plate cannot slip over the head, so it cannot come off.", point: "block:head" },
+    { say: "The plate is made by swivel_arm. It is a flat box with a hole that is bigger than the pin by gap, and it floats gap above the base.", point: "script:swivel_arm" },
+  ],
   scripts: [
     {
       name: BUILD,
@@ -848,6 +969,14 @@ export const ballJoint: ExampleSpec = {
   id: "ball-joint",
   name: "Ball joint",
   description: "A ball printed in its socket: the cavity is bigger than the ball by gap and the opening is narrower, so it turns but stays in.",
+  explain: [
+    { say: "A ball joint lets a part tilt and turn in every direction, like your shoulder. This one is printed in place: the ball is already inside its socket when it comes off the printer." },
+    { say: "r is how big the ball is. gap is the empty space around the ball inside the socket. The cavity is bigger than the ball by this much, so the ball does not touch the walls and can turn.", point: "field:gap.value" },
+    { say: "opening is how wide the hole at the top of the socket is. It is set to less than the ball, which means the ball cannot get out. The stem is thin enough to pass through.", point: "field:opening.value" },
+    { say: "The socket comes from the script ball_socket. It is a thick cylinder with a round cavity cut out of the middle and a smaller hole cut through the top.", point: "script:ball_socket" },
+    { say: "The cavity is a sphere. Since it is bigger than the ball by gap, there is a small space all around.", point: "block:cavity" },
+    { say: "The ball comes from ball_and_stem. It is a sphere in the middle of the cavity, with a thin stem going up through the opening and a round knob at the end.", point: "script:ball_and_stem" },
+  ],
   scripts: [
     {
       name: BUILD,
@@ -913,6 +1042,16 @@ export const ballAndSocket: ExampleSpec = {
   id: "ball-and-socket",
   name: "Ball and socket",
   description: "A ball and four sockets with gaps 0.1 to 0.4 mm (marked with pits): print it, try each, and keep the gap that fits.",
+  explain: [
+    { say: "This is a ball joint that you print in two parts and push together afterwards. The ball is on a neck, and the socket clicks over it. Because every printer is a little different, the example prints one ball and four sockets with different gaps, so you can find which one fits your printer best." },
+    { say: "gap_min is the gap of the first socket. gap_step is how much bigger each next socket's gap is. The gap is the room between the ball and the inside of the socket.", point: "field:gap_min.value" },
+    { say: "Each socket has a few small pits in the bottom, one to four of them, so you can tell which socket is which. Try the ball in each one, and keep the gap that pushes in with a click and still turns easily.", point: "script:tag" },
+    { say: "The slits cut the socket into flaps. The setting slits says how many, and slit_w says how wide each slit is. The flaps bend outward a little to let the ball in, and then spring back to hold it.", point: "field:slits.value" },
+    { say: "wall is how thick the socket's wall is. It is thin on purpose, so the flaps can bend.", point: "field:wall.value" },
+    { say: "The ball is made by the script ball_part. It is a sphere on a thin neck that stands on a round foot.", point: "script:ball_part" },
+    { say: "build makes the ball once. Then a repeat block makes the four sockets in a row. The counter i says which socket it is, so each one gets a bigger gap and one more pit.", point: "field:repeat#1.counter" },
+    { say: "The socket comes from socket_part. The opening at the top is a little narrower than the ball, so the rim has to bend to let the ball in. Above the rim the opening widens like a cone so the neck can tilt far.", point: "script:socket_part" },
+  ],
   scripts: [
     {
       collapsed: true,

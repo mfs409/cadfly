@@ -21,6 +21,17 @@ export const mortiseAndTenon: ExampleSpec = {
   id: "mortise-and-tenon",
   name: "Mortise and tenon",
   description: "A rail ends in a tenon that fits a mortise in a post, with clearance to spare. Set apart to 0 to push it home.",
+  explain: [
+    { say: "A mortise and tenon is the classic way to join wood. The end of one piece is cut into a tongue, the tenon. It slides into a pocket, the mortise, cut into the side of another piece. Furniture makers have used it for thousands of years." },
+    { say: "clearance is a little extra room. The pocket is bigger than the tongue by this much on every side, so a printed tenon can slide in without jamming.", point: "field:clearance.value" },
+    { say: "apart is how far the rail is pulled out of the post. At 0 the joint is closed. A bigger number shows the parts side by side.", point: "field:apart.value" },
+    { say: "The post is a box with a pocket cut out of it. Cutting is done by subtract: the first shape stays and the others are taken away.", point: "group:post" },
+    { say: "tenon_w, tenon_h and tenon_len are the width, height and length of the tongue.", point: "field:tenon_len.value" },
+    { say: "The mortise is made from the tenon's size plus clearance on each side. It is also a little deeper than the tenon is long.", point: "field:mortise_depth.value" },
+    { say: "face is the side of the post where the rail meets it. Everything on the rail is placed relative to face and apart.", point: "field:face.value" },
+    { say: "The mortise box is the shape that gets cut away from the post.", point: "block:mortise" },
+    { say: "The rail is a union of two boxes: the rail body and the tenon. The tenon starts a little inside the body so the two are one solid piece.", point: "group:rail" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -71,6 +82,15 @@ export const halfLapJoint: ExampleSpec = {
   id: "half-lap-joint",
   name: "Half lap joint",
   description: "Two bars cross, each cut away over half its thickness, so they lie flush. Set apart to 0 to lower one onto the other.",
+  explain: [
+    { say: "A half lap joint is how two bars cross and lie flat together. Each bar loses half of its thickness where they cross. One is cut from the top and one from the bottom, so the cuts fit together." },
+    { say: "clearance is a bit of extra room, so the notch is a little wider than the bar that sits in it.", point: "field:clearance.value" },
+    { say: "apart is how high the second bar is lifted. At 0 it sits in the notch. A bigger number shows the parts separate.", point: "field:apart.value" },
+    { say: "bar_w, bar_h and bar_len are the width, height and length of the bars. Both bars are the same size.", point: "field:bar_h.value" },
+    { say: "The lower bar is a box with a notch cut out of its top. The notch is half the bar deep.", point: "group:subtract#1" },
+    { say: "The upper bar is the same, turned a quarter turn, with the notch cut from the bottom. It is lifted by apart.", point: "group:subtract#2" },
+    { say: "The notch in the upper bar is a little deeper than half, by clearance. So the upper bar rests on the lower bar with room to spare.", point: "script:build" },
+  ],
   scripts: [
     {
       text: `
@@ -110,6 +130,16 @@ export const bridleJoint: ExampleSpec = {
   id: "bridle-joint",
   name: "Bridle joint",
   description: "A rail ends in a tongue that fits a slot open across the top of a post. Set apart to 0 to slide the rail on.",
+  explain: [
+    { say: "A bridle joint connects a rail to the top of a post. The post has a slot cut across its top. The end of the rail is cut into a tongue that fits in the slot. It is a very strong way to make the corner of a frame." },
+    { say: "clearance is a little extra room. The slot is wider and deeper than the tongue by this much, so it can slide in.", point: "field:clearance.value" },
+    { say: "apart is how far the rail is pulled away. At 0 the joint is closed.", point: "field:apart.value" },
+    { say: "The post is a tall box with a slot cut out. The slot runs from front to back and is open at the top.", point: "group:post" },
+    { say: "rail_h is how tall the rail is. The slot is as deep as the rail is tall, plus clearance.", point: "field:rail_h.value" },
+    { say: "The slot box is the shape that is cut away. Its width is the tongue width plus clearance on both sides.", point: "block:slot" },
+    { say: "The rail is a union of its body and a tongue. The tongue is long enough to go all the way through the post.", point: "group:rail" },
+    { say: "tongue is how thick the tongue is, and it also sets how wide the slot is.", point: "field:tongue.value" },
+  ],
   scripts: [
     {
       text: `
@@ -151,6 +181,16 @@ export const miterJoint: ExampleSpec = {
   id: "miter-joint",
   name: "Miter joint",
   description: "Two bars meet at a right angle, each cut at 45 degrees, held by a thin key in a slot across the joint. Set apart to 0 to close it.",
+  explain: [
+    { say: "A miter joint joins two bars at a corner. Each bar is cut at a slant, so they meet at a neat edge, and you do not see the end of the wood. But a miter has no way to hold itself together, so a thin key goes across it." },
+    { say: "clearance is a little extra room. The two slanted faces and the key slot are a little bigger than needed so everything fits.", point: "field:clearance.value" },
+    { say: "apart is how far the second bar is pulled away. At 0 the joint is closed.", point: "field:apart.value" },
+    { say: "The slanted face is moved back by back. It is clearance divided by the square root of 2, because the face is slanted and the gap must be clearance when measured straight across.", point: "field:back.value" },
+    { say: "Each bar is a flat polygon pushed up to a thickness. One corner is cut at a slant to make the miter.", point: "group:subtract#1" },
+    { say: "The second bar is the same, turned a quarter turn and moved by apart.", point: "group:subtract#2" },
+    { say: "key_len, key_t and key_h are the length, thickness and height of the key.", point: "field:key_t.value" },
+    { say: "The key is a plain box turned 45 degrees, so it lies across the joint. A slot of the same shape, a little bigger, is cut out of each bar.", point: "block:key" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -210,6 +250,16 @@ export const tongueAndGroove: ExampleSpec = {
   id: "tongue-and-groove",
   name: "Tongue and groove",
   description: "Two boards joined edge to edge: a tongue along one edge fits a groove along the other. Set apart to 0 to join them.",
+  explain: [
+    { say: "Tongue and groove joins two boards side by side. One board has a groove cut along its edge. The other has a ridge, the tongue, that fits in the groove. Wood floors are often made this way." },
+    { say: "clearance is a little extra room. The groove is wider and deeper than the tongue by this much.", point: "field:clearance.value" },
+    { say: "apart is how far the second board is slid away. At 0 the boards are joined.", point: "field:apart.value" },
+    { say: "tongue_t is how thick the tongue is, and tongue_len is how far it sticks out.", point: "field:tongue_t.value" },
+    { say: "edge is where the two boards meet. It is half of the board width from the center.", point: "field:edge.value" },
+    { say: "The first board is a box with a groove cut out along its whole length.", point: "group:subtract#1" },
+    { say: "The groove is centered on the edge of the board and is a little deeper than the tongue is long.", point: "block:groove" },
+    { say: "The second board is a union of a plain board and a tongue. The tongue starts a little inside the board, so they are one piece.", point: "group:union#1" },
+  ],
   scripts: [
     {
       text: `
@@ -253,6 +303,17 @@ export const boxJointCorner: ExampleSpec = {
   id: "box-joint-corner",
   name: "Box joint corner",
   description: "The corner of an open box: two walls with interlocking fingers, and a bottom panel in a groove along each wall. Set apart to 0 to close it.",
+  explain: [
+    { say: "A box joint is how you make the corner of a box from flat boards. Each wall has fingers, and the fingers of one wall fit between the fingers of the other. Laser-cut boxes use this a lot." },
+    { say: "clearance is a little extra room, and apart is how far the second wall is slid away. At 0 the corner is closed.", point: "field:apart.value" },
+    { say: "sheet is how thick the boards are. finger is how tall each finger is. layers is how many fingers go up the edge.", point: "field:layers.value" },
+    { say: "tall is the height of the wall, which is the number of layers times the finger size.", point: "field:tall.value" },
+    { say: "The repeat block goes through every layer. For each layer, an if block asks whether it is an odd number. If it is, a notch is cut out of the first wall there.", point: "block:repeat#1" },
+    { say: "The second wall does the opposite. It cuts notches at the even layers. So where one wall has a finger, the other has a notch.", point: "block:repeat#2" },
+    { say: "Each wall also has a groove cut along the inside. The bottom panel slides into it. groove_depth is how deep the groove is.", point: "field:groove_depth.value" },
+    { say: "The bottom panel is a flat box. A corner is cut away so that it does not hit the fingers.", point: "group:subtract#3" },
+    { say: "base_t is how thick the panel is, and base_z is how high it sits above the bottom of the walls.", point: "field:base_z.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -307,6 +368,16 @@ export const biscuitJoint: ExampleSpec = {
   id: "biscuit-joint",
   name: "Biscuit joint",
   description: "Two boards edge to edge, held by a lens-shaped biscuit that sits half in a pocket in each. Set apart to 0 to join them.",
+  explain: [
+    { say: "A biscuit joint joins two boards edge to edge. A small flat piece, shaped like a lens or a cookie, sits half in a slot in one board and half in a slot in the other. It holds them in line." },
+    { say: "clearance is a little extra room. Each pocket is a bit bigger than the biscuit, so the biscuit can slide in.", point: "field:clearance.value" },
+    { say: "apart is how far the second board is slid away. The second board's pocket moves with it.", point: "field:apart.value" },
+    { say: "biscuit_len, biscuit_w and biscuit_t are the length, width and thickness of the biscuit.", point: "field:biscuit_len.value" },
+    { say: "seam is where the two boards meet. The biscuit and both pockets are centered on it.", point: "field:seam.value" },
+    { say: "A lens shape is just a ball squashed flat. The biscuit is a ball of size 1, stretched to the biscuit's length, width and thickness.", point: "block:biscuit" },
+    { say: "Each pocket is the same ball, stretched to the biscuit's size plus clearance.", point: "group:subtract#1" },
+    { say: "The second board has its own pocket, moved along by apart.", point: "group:subtract#2" },
+  ],
   scripts: [
     {
       text: `
@@ -354,6 +425,17 @@ export const pocketHoleJoint: ExampleSpec = {
   id: "pocket-hole-joint",
   name: "Pocket hole joint",
   description: "A rail on a plate, held by a screw that goes in at a slant through a pocket hole in its back. Set apart to 0 to stand it on the plate.",
+  explain: [
+    { say: "A pocket hole joint holds a rail onto a plate with a screw. The screw goes in at a slant from the back of the rail and down into the plate. It is a quick joint that hides the screw." },
+    { say: "angle is how far the screw leans from straight up. All the holes and the screw itself are tilted by this same angle.", point: "field:angle.value" },
+    { say: "clearance is a little extra room, so the holes are bigger than the screw. apart lifts the rail and the screw off the plate. At 0 the rail stands on the plate.", point: "field:apart.value" },
+    { say: "The screw has a thin shaft and a wider head. shaft_r and head_r are their sizes.", point: "field:head_r.value" },
+    { say: "The rail has a hole that is narrow for the shaft and wide for the head. The wide part is the counterbore. It opens out of the back of the rail.", point: "block:counterbore" },
+    { say: "counterbore_floor is how far along the screw the wide hole begins. The head rests there.", point: "field:counterbore_floor.value" },
+    { say: "The plate has a small pilot hole for the tip of the screw. pilot_depth is how deep it goes.", point: "block:pilot" },
+    { say: "The screw is a union of its shaft and its head, tilted by the angle.", point: "group:screw" },
+    { say: "foot is the height of the bottom of the rail. It is the plate thickness plus apart.", point: "field:foot.value" },
+  ],
   scripts: [
     {
       collapsed: true,

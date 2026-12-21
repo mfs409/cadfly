@@ -21,6 +21,17 @@ export const livingHinge: ExampleSpec = {
   id: "living-hinge",
   name: "Living hinge",
   description: "Two panels joined by a thin strip, printed as one piece: the strip is thin enough to bend again and again.",
+  explain: [
+    { say: "A living hinge is a hinge with no moving parts. Two flat panels are joined by a very thin strip of plastic. The thin strip bends over and over, so it works as a hinge. All of it is one piece." },
+    { say: "panel_w, panel_d and panel_t are how wide, how long and how thick each panel is.", point: "field:panel_w.value" },
+    { say: "thick is how thick the strip is. It is only a few layers of print. That is why it can bend. A thick strip would just snap.", point: "field:thick.value" },
+    { say: "strip is how long the strip is across the bend. A longer strip has more room to bend, so it can bend farther without cracking.", point: "field:strip.value" },
+    { say: "lap is how far the strip reaches into each panel. The overlap makes sure the panels and the strip are one solid body.", point: "field:lap.value" },
+    { say: "The left panel is a plain box, moved to the left of the middle.", point: "group:left panel" },
+    { say: "The right panel is the same, moved to the right. The two panels are strip apart.", point: "group:right panel" },
+    { say: "The strip is a very thin box that spans the space between the panels and a little into each one.", point: "group:hinge strip" },
+    { say: "All three are joined by a union block into one solid.", point: "group:living hinge" },
+  ],
   scripts: [
     {
       text: `
@@ -68,6 +79,17 @@ export const chainLinks: ExampleSpec = {
   id: "chain-links",
   name: "Chain links",
   description: "A chain of five separate links printed in place: each passes through the hole of the next with room to move.",
+  explain: [
+    { say: "This is a chain of five links, printed in one go. The links are separate pieces. Each one goes through the hole in the next one, with a bit of room, so they can move as soon as the printer finishes." },
+    { say: "wire is how thick each link is, and bar is how wide its bar is. gap is the extra room between links.", point: "field:gap.value" },
+    { say: "hole_w is how wide the hole in each link is. It is the thickness of a link plus a gap on each side, so the next link fits through with room to move.", point: "field:hole_w.value" },
+    { say: "hole_l is how long the hole is. The links slide a little along this length. That is why the chain can stretch.", point: "field:hole_l.value" },
+    { say: "pitch is the distance from the middle of one link to the middle of the next. It can only be so small that links touch and so big that they pull apart. nearest and farthest are those two limits.", point: "field:pitch.value" },
+    { say: "stretch moves the pitch from its starting value. Keep it between -1.5 and 1.5, or the links will touch.", point: "field:stretch.value" },
+    { say: "build uses the chain_links script just once.", point: "block:use#1" },
+    { say: "chain_links makes five links in a row. Each one is its own use block so that each stays a separate piece. They go every other one flat, then standing up, so that each link passes through the next.", point: "script:chain_links" },
+    { say: "chain_link makes one link: a flat track-shaped ring with a track-shaped hole cut out. The hole rectangle is marked as a hole, so it is cut from the ring.", point: "group:link" },
+  ],
   scripts: [
     {
       text: `
@@ -146,6 +168,17 @@ export const universalJoint: ExampleSpec = {
   id: "universal-joint",
   name: "Universal joint",
   description: "A Cardan joint printed in place: two yokes and a cross, each separate, with room at every pin. Change bend and tilt to move it.",
+  explain: [
+    { say: "A universal joint lets a shaft turn a corner, even when the two shafts are not in a line. Cars use them in their drive shafts. It has two forks, called yokes, and a cross that joins them. Here all three are printed in place as separate pieces." },
+    { say: "pin is the radius of the cross's pins. The holes in the yokes are that big plus gap, so each pin can spin freely.", point: "field:pin.value" },
+    { say: "bend and tilt are the controls. bend swings the second yoke, and tilt swings the first, each in degrees. Past about 25 degrees the arms would hit each other.", point: "field:bend.value" },
+    { say: "tilt turns the first yoke about its pin.", point: "field:tilt.value" },
+    { say: "The cross is a ball with two pins that go through it at a right angle. One pin goes along y, and the other along z.", point: "group:cross" },
+    { say: "The first yoke holds the y pin in two holes. It is turned by tilt.", point: "group:yoke A" },
+    { say: "The second yoke is flipped over to face the other way, so it holds the z pin. It is turned by bend.", point: "group:yoke B" },
+    { say: "Both yokes are made by the same script, joint_yoke. It makes a base, two arms with round ends, and a shaft. Then it cuts a hole through both arms for the pin.", point: "script:joint_yoke" },
+    { say: "joint_parts puts the three parts together. Each is its own block, so they stay separate pieces that can move.", point: "script:joint_parts" },
+  ],
   scripts: [
     {
       text: `
@@ -247,6 +280,19 @@ export const fourBarLinkage: ExampleSpec = {
   id: "four-bar-linkage",
   name: "Four-bar linkage",
   description: "A crank, coupler and rocker on a ground link, printed in place with captive pins. Set crank (degrees) to pose it.",
+  explain: [
+    { say: "A four-bar linkage is four stiff bars joined by pins in a loop. One bar is the ground, which never moves. The others are the crank, the coupler and the rocker. Turn the crank and the other two have to follow. Only the four lengths decide how they move." },
+    { say: "The distances between the pins are the whole design. Change them, and the rocker swings a different way.", point: "field:span.value" },
+    { say: "For the crank to spin all the way around, the shortest bar plus the longest bar must not be longer than the other two added together. The note above the lengths checks this for you.", point: "field:crank_len.value" },
+    { say: "crank is the one control. It is the angle of the crank, in degrees. Everything else is worked out from it.", point: "field:crank.value" },
+    { say: "build calls the four_bar_parts script just once, and gives it all the numbers.", point: "block:use#1" },
+    { say: "All the shape-making is in this script. It first finds where each pin goes. Then it builds the four parts as separate shapes.", point: "script:four_bar_parts" },
+    { say: "The far end of the crank is on a circle around the crank's pin. Its place comes from crank_len times the cosine and the sine of the angle.", point: "field:bx.value" },
+    { say: "The spot where the coupler meets the rocker is coupler_len from the end of the crank and rocker_len from the rocker's pin. That is where two circles cross, and the lines between, along and across find it. For each crank angle there is one crossing above the ground, which is why the rocker follows.", point: "field:across.value" },
+    { say: "The parts print already joined, so they are stacked with tiny gaps. The crank and rocker float above the ground, the pin heads float above them, and the coupler floats over the heads. low and high are those heights.", point: "field:low.value" },
+    { say: "Each part is its own block at the top of the script. That keeps them as separate pieces, so they can move after printing. The coupler's holes are a little bigger than the pins, by gap.", point: "group:coupler" },
+    { say: "One more script draws a bar between any two points. It makes a rectangle along the line, puts a round end at each point, and stretches it up to a thickness. All four bars use it.", point: "script:four_bar_link" },
+  ],
   scripts: [
     {
       text: `
@@ -368,6 +414,17 @@ export const genevaDrive: ExampleSpec = {
   id: "geneva-drive",
   name: "Geneva drive",
   description: "A driver wheel with a pin turns a four-slot Geneva wheel a quarter turn at a time. Set turn (degrees) to pose both wheels.",
+  explain: [
+    { say: "A Geneva drive turns a wheel one quarter turn at a time and then holds it still. It was invented for film projectors, to move the film a frame at a time. A pin on a spinning wheel slides into a slot, pushes the wheel a quarter turn, and slides out." },
+    { say: "axles is how far apart the two wheel centers are. The pin is placed a set distance from its center. That distance is axles times sin 45, so the pin meets a slot square on and does not catch.", point: "field:arm_reach.value" },
+    { say: "turn is the one control. It is the angle of the driver, the wheel with the pin, in degrees.", point: "field:turn.value" },
+    { say: "wheel_turn is the angle of the slotted wheel. It is worked out from where the pin is, so the wheels always match.", point: "field:wheel_turn.value" },
+    { say: "When the pin is far from the slotted wheel, the slotted wheel is not pushed. So a is cut off to stay within 45 degrees. Outside that range the wheel stays where the push left it.", point: "field:a.value" },
+    { say: "There is no arctangent block, so the angle comes from a short series of numbers. It is very close to exact, and it avoids the need for a special block.", point: "field:half.value" },
+    { say: "The driver has a round rim, with a wedge cut out each side of the pin. While the pin is out of a slot, the rim fits in the curved edge of the slotted wheel and holds it in place. cut is how big the wedge is.", point: "group:driver" },
+    { say: "The slotted wheel is a disc with four slots and four curved dents cut out. The dents are the spots where the rim rests.", point: "script:geneva_wheel" },
+    { say: "The base is a plate with an axle for each wheel. The axles have heads that keep the wheels on, and a gap leaves them room to turn.", point: "script:geneva_base" },
+  ],
   scripts: [
     {
       collapsed: true,

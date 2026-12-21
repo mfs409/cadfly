@@ -65,5 +65,5 @@ export function programFromText(scripts: ScriptText[]): Program {
  */
 export function readExample(spec: ExampleSpec): Example {
   const scripts = spec.build !== undefined ? [{ name: BUILD, text: spec.build }] : spec.scripts;
-  return { id: spec.id, name: spec.name, description: spec.description, program: programFromText(scripts) };
+  return { id: spec.id, name: spec.name, description: spec.description, program: programFromText(scripts), ...(spec.explain ? { explain: spec.explain } : {}) };
 }

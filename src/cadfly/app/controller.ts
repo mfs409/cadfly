@@ -98,6 +98,8 @@ export interface ExampleEntry {
    * The heading within its tab that the example is listed under, if it has one
    */
   section: string | undefined;
+  /** Does it come with an explanation of how it works, which explainExample plays? */
+  explainable: boolean;
 }
 
 /** A way to choose how many kinds of block to offer */
@@ -175,6 +177,16 @@ export interface Controller {
    *          such example or the person chose to keep the program.
    */
   replaceWithExample(id: string): boolean;
+  /**
+   * Replace the program with the example that has this identifier (asking
+   * first, as replaceWithExample does), and play the guide that explains how it
+   * works. The guide goes on while the person changes things, and ends when the
+   * project is replaced.
+   *
+   * @returns True if the example replaced the program and has an explanation
+   *          that is now playing.
+   */
+  explainExample(id: string): boolean;
   /** Add the example that has this identifier to the program. */
   addExample(id: string): void;
   /** The modes that can be chosen, and which is in force. */

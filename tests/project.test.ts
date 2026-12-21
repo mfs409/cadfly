@@ -140,6 +140,16 @@ describe("changing the blocks", () => {
 });
 
 describe("replacing the whole project", () => {
+  test("tells the page that the project went, so that what pointed into it can end, and an edit does not", () => {
+    const replaced = vi.fn();
+    const project = new Project({ ...makeHost(), replaced });
+    project.change(boxOf("10"));
+    project.applyAsStep(boxOf("20"));
+    expect(replaced).not.toHaveBeenCalled();
+    project.replace(boxOf("30"));
+    expect(replaced).toHaveBeenCalledTimes(1);
+  });
+
   test("it is one step that undo takes back, with the files that went with it, and it counts as saved", () => {
     const host = makeHost();
     const project = new Project(host);

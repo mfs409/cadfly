@@ -79,6 +79,13 @@ function hide(e: Event) {
 function replace(id: string) {
   if (app.replaceWithExample(id)) emit("close");
 }
+/**
+ * Open an example in place of the project and start the guide that explains
+ * how it works, and close the dialog if that happened.
+ */
+function explain(id: string) {
+  if (app.explainExample(id)) emit("close");
+}
 /** Add an example to the project, and close the dialog. */
 function add(id: string) {
   app.addExample(id);
@@ -103,6 +110,7 @@ function add(id: string) {
           <h4>{{ e.name }}</h4>
           <p>{{ e.description }}</p>
           <div class="actions">
+            <button v-if="e.explainable" class="btn explain" @click="explain(e.id)">Explain it to me</button>
             <button class="btn examples" @click="replace(e.id)">Replace project</button>
             <button class="btn accent" @click="add(e.id)">Add to project</button>
           </div>

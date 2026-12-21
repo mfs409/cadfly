@@ -32,6 +32,17 @@ export const ballStudMount: ExampleSpec = {
   id: "ball-stud-mount",
   name: "Ball stud mount",
   description: "A ball on a post and a six-flap socket plate that clicks over it: flex bends, tilt turns, apart lifts, clearances prints four gaps.",
+  explain: [
+    { say: "A ball stud mount is a ball on a post that clicks into a socket. Camera mounts, phone holders and robot arms use this kind of joint, because the socket can tilt and turn on the ball. This one prints in two parts: the stud with its ball, and a plate with a socket." },
+    { say: "ball_r is how big the ball is, and gap is the room between the ball and the inside of the socket. If the gap is too small the parts stick together. If it is too big, the joint is loose.", point: "field:gap.value" },
+    { say: "The opening of the socket is narrower than the ball. That is what holds the ball in. The opening is set from ball_r, so it grows when the ball grows.", point: "field:opening.value" },
+    { say: "Six slits cut the socket into flaps. The number is slits, and each slit is slit_w wide. The flaps can bend outward to let the ball in, and then they spring back.", point: "field:slits.value" },
+    { say: "flex bends the flaps apart, tilt tips the socket, and apart lifts it off the post. They are only for looking at the joint, and they do not change the shapes you print. Leave flex at 0 for a joint at rest.", point: "field:flex.value" },
+    { say: "clearances lays the parts out to print: one stud and a row of four sockets with slightly different gaps. Try each one on your printer and keep the one that fits. Leave it at 0 to see the single joint.", point: "field:clearances.value" },
+    { say: "The stud comes from the script stud_part. It is a round plate with four screw holes, a post, and a ball on top.", point: "script:stud_part" },
+    { say: "socket_shell makes the cup of the socket with no slits. The cavity inside is a sphere, and the opening widens like a cone so the post can lean without catching.", point: "script:socket_shell" },
+    { say: "socket_part takes that cup and cuts it into six flaps, with a plate on top. A repeat block makes the flaps one at a time, each turned a bit more around the axis.", point: "script:socket_part" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -217,6 +228,17 @@ export const limitedBallJoint: ExampleSpec = {
   id: "limited-ball-joint",
   name: "Limited ball joint",
   description: "A snap-together ball and six-flap socket that stops the post at max_tilt: flex, tilt, apart; clearances prints four gaps to try.",
+  explain: [
+    { say: "A limited ball joint lets the post lean in any direction, but only up to a set angle. Then it stops. This is useful for a joint that should not bend too far, like a toy robot's neck. Like a normal ball joint, the ball clicks into the socket." },
+    { say: "max_tilt is the most the post may lean, measured in degrees. Change it and the socket is redrawn to stop the post at the new angle.", point: "field:max_tilt.value" },
+    { say: "The post stops where it touches the edge of the opening. A few steps of arithmetic work out how wide the opening must be so that the edge is touched at max_tilt. The answer is the variable opening.", point: "field:opening.value" },
+    { say: "The opening must stay narrower than the ball, so the ball cannot come out. That means max_tilt cannot be made too large.", point: "field:opening.value" },
+    { say: "Six slits cut the socket into flaps that bend out to let the ball in. slits says how many, and slit_depth says how far up they go.", point: "field:slit_depth.value" },
+    { say: "flex bends the flaps, tilt leans the post, and apart lifts the socket off. These only show the joint in a different pose.", point: "field:tilt.value" },
+    { say: "clearances prints one stud and four sockets with slightly different gaps, so you can find the gap that fits your printer.", point: "field:clearances.value" },
+    { say: "The stud comes from stud_part: a foot, a post and a ball with its middle at the origin. The socket comes from socket_part, which makes the upper body and six flaps with socket_shell.", point: "script:stud_part" },
+    { say: "In build, a repeat block makes each socket for the row. It works out a new opening for each gap, so every socket still stops the post at the same angle.", point: "block:repeat#1" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -411,6 +433,17 @@ export const cSocketBallJoint: ExampleSpec = {
   id: "c-socket-ball-joint",
   name: "C-shaped ball socket",
   description: "A ball that snaps sideways into an open C socket and leans 120 degrees out the slot: flex, tilt; clearances prints four gaps.",
+  explain: [
+    { say: "A C-shaped ball socket is open down one side, like the letter C seen from above. The ball is pushed in sideways through the opening. Once it is in, the post can lean a very long way out through the open side, even more than a quarter turn." },
+    { say: "slot_w is how wide the opening on the side is. It is narrower than the ball, so the ball is held in until the two arms of the C bend apart.", point: "field:slot_w.value" },
+    { say: "max_tilt is how far the post can lean out through the slot, in degrees.", point: "field:max_tilt.value" },
+    { say: "flex bends the two arms apart, tilt turns the post, and slide moves the socket sideways off the ball. These show the joint in different poses.", point: "field:flex.value" },
+    { say: "gap is the room between the ball and the cavity. clearances lays out one stud and four sockets with different gaps, so you can find the gap that fits your printer.", point: "field:clearances.value" },
+    { say: "The stud comes from stud_part, which makes a ball on a post standing on a foot.", point: "script:stud_part" },
+    { say: "The cup comes from socket_shell, which has a round cavity. Then c_shell cuts a slot out of its side, and that makes the C shape.", point: "script:c_shell" },
+    { say: "socket_part builds the plate from pieces: the back of the cup, the top of the cup, and the two arms. The back and top stay still, but each arm is turned a little by flex.", point: "script:socket_part" },
+    { say: "The two arms are made by a repeat block that runs twice. The variable side is 1 the first time and -1 the second, so one arm bends one way and the other bends the other way.", point: "field:side.value" },
+  ],
   scripts: [
     {
       collapsed: true,

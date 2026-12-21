@@ -24,6 +24,17 @@ export const pianoHinge: ExampleSpec = {
   id: "piano-hinge",
   name: "Piano hinge",
   description: "A long hinge printed in place: many knuckles of two leaves alternate along one pin. Change open to swing it.",
+  explain: [
+    { say: "A piano hinge is a long hinge with many small rolls called knuckles on one pin. The knuckles of the two leaves take turns along the pin, like fingers locked together. It is named for the hinge on a piano lid." },
+    { say: "open is how far the moving leaf is lifted, in degrees. At zero the leaves lie flat.", point: "field:open.value" },
+    { say: "knuckles is how many rolls there are. It must be an odd number, so that the fixed leaf has a knuckle at both ends.", point: "field:knuckles.value" },
+    { say: "gap is the space left at every spot where parts slide. It is what lets the hinge turn after it is printed.", point: "field:gap.value" },
+    { say: "The fixed leaf has the pin and the even knuckles. A loop makes one knuckle and one bridge for each, stepping along by pitch.", point: "group:fixed leaf" },
+    { say: "pitch is how far it is from the start of one knuckle to the start of the next. It is the knuckle's length plus the gap.", point: "field:pitch.value" },
+    { say: "The moving leaf has the other knuckles. Each one has a hole through it that is a little bigger than the pin, by gap.", point: "group:moving leaf" },
+    { say: "The moving leaf is turned about the line of the pin by open. The pin line is the center of the knuckles.", point: "block:transform#2" },
+    { say: "reach is how far each plate starts from the pin's line. It keeps the plate clear of the other leaf's knuckles.", point: "field:reach.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -94,6 +105,16 @@ export const hingedBox: ExampleSpec = {
   id: "hinged-box",
   name: "Hinged box",
   description: "A box and lid printed in place with knuckles along the back edge: the lid clears the box at every open angle.",
+  explain: [
+    { say: "This is a box and its lid, joined by knuckles along the back edge, and printed as one. The lid turns up and away on a pin. Jewelry boxes and tool boxes do the same thing." },
+    { say: "open is how far the lid is open, in degrees. Zero is closed.", point: "field:open.value" },
+    { say: "The hinge line is a little behind the box and at the height of its top. That means the lid turns up and away from the box and never rubs on it.", point: "field:reach.value" },
+    { say: "The box is an outside block with an inside block cut out. Its back edge has knuckles with a pin through them.", point: "group:box" },
+    { say: "The knuckles fill the whole width of the box, with a gap between each. knuckle_len is worked out from the box's width.", point: "field:knuckle_len.value" },
+    { say: "The lid is a flat plate a gap above the box. It has the other knuckles, and each of those has a hole a little bigger than the pin.", point: "group:lid" },
+    { say: "The lid is turned about the hinge line by open.", point: "block:transform#2" },
+    { say: "gap is the space left at every spot where parts slide. It is what lets the lid turn after printing.", point: "field:gap.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -165,6 +186,16 @@ export const hingeWithStop: ExampleSpec = {
   id: "hinge-with-stop",
   name: "Hinge with a stop",
   description: "A hinge printed in place whose leaves meet flat against wedge stops at max_open degrees: free below it, blocked past it.",
+  explain: [
+    { say: "This hinge opens freely up to a set angle, and then it stops. Something with a stop, like a laptop screen, will not fall backward. Each leaf has a wedge, and the wedges meet and block the swing." },
+    { say: "max_open is the angle where the hinge stops. It can be changed to any angle from about 10 to 170.", point: "field:max_open.value" },
+    { say: "open is how far the hinge is open right now. Below max_open it moves freely, and past it the wedges collide.", point: "field:open.value" },
+    { say: "lean is how steep the wedge's slanted face is. It is worked out from max_open, so that the two faces lie flat against each other at exactly that angle.", point: "field:lean.value" },
+    { say: "The fixed leaf has the pin, the knuckles and a wedge. The wedge is a slanted block along the leaf.", point: "group:fixed leaf" },
+    { say: "The wedge's slanted face is drawn with a tangent, which is a way to get a height from an angle.", point: "block:stop" },
+    { say: "The moving leaf has knuckles with holes a little bigger than the pin, and its own wedge facing the other one.", point: "group:moving leaf" },
+    { say: "stop_from is how far the wedge starts from the pin's line, and stop_w is how wide it is.", point: "field:stop_from.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -254,6 +285,17 @@ export const snapInPinHinge: ExampleSpec = {
   id: "snap-in-pin-hinge",
   name: "Snap-in pin hinge",
   description: "Two leaves and a barbed snap-in pin: apart pulls it out, and clearances prints four hole fits in a row to try.",
+  explain: [
+    { say: "This hinge has two leaves and a separate pin that is pushed in after printing. The pin has a barb that snaps open behind the last knuckle and holds it in place." },
+    { say: "apart is how far the pin is pulled out. At zero it is pushed all the way in. open swings the leaf.", point: "field:apart.value" },
+    { say: "fit is how much room each knuckle's hole has around the pin. A tight fit holds well but is hard to push in, and a loose one is easy but wobbly.", point: "field:fit.value" },
+    { say: "The fixed leaf has the even knuckles, and the moving leaf has the odd ones. Every knuckle has a hole for the pin.", point: "group:fixed leaf" },
+    { say: "The pin has a head at one end, a long shaft and a barb at the other end. The barb is wider than the hole.", point: "group:pin" },
+    { say: "The barb has a slit down the middle. As it is pushed through a hole, the two halves squeeze together. After the last knuckle they spring apart and the pin stays.", point: "block:slit" },
+    { say: "clearances lets you print four hinges in a row, each with a slightly looser hole. That way you can find which fit works on your printer.", point: "field:clearances.value" },
+    { say: "fit_step is how much looser each hinge in the row is than the one before.", point: "field:fit_step.value" },
+    { say: "The fixed leaves are marked with pits underneath, one to four, so you can tell which fit is which. A small script makes the pits.", point: "block:use#1" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -368,6 +410,15 @@ export const foldingFlatHinge: ExampleSpec = {
   id: "folding-flat-hinge",
   name: "Flat-printing folding hinge",
   description: "Two panels printed flat joined by a thin row of knuckles on a pin: they fold from flat through 180 degrees without touching.",
+  explain: [
+    { say: "This is a hinge that is printed lying flat, and then folds up. The panels fold face to face, like a book closing. The knuckles on a pin are only a little taller than the panels, so it prints easily." },
+    { say: "open is how far the panels are folded in degrees. Zero is flat, and 180 is face to face.", point: "field:open.value" },
+    { say: "axis is where the hinge's line is: just a gap above the panels' top face. That lets a panel that has turned all the way over rest a gap from the other, without touching.", point: "field:axis.value" },
+    { say: "The fixed panel has the pin and its knuckles. Each knuckle has a bridge that joins it down to the panel.", point: "group:fixed panel" },
+    { say: "The moving panel has the other knuckles, each with a hole a little bigger than the pin, by gap.", point: "group:moving panel" },
+    { say: "The moving panel is turned about the hinge line by open.", point: "block:transform#2" },
+    { say: "The panels never touch on the way, because the turning line is above them and the gaps are on both sides.", point: "field:gap.value" },
+  ],
   scripts: [
     {
       collapsed: true,
@@ -440,6 +491,17 @@ export const figureElbow: ExampleSpec = {
   id: "figure-elbow",
   name: "Action figure elbow or knee",
   description: "A print-in-place elbow or knee for action figures: round limbs, a fork and tongue on a pin, bending one way to max_bend.",
+  explain: [
+    { say: "This is an elbow or a knee for an action figure. It is printed in place, so the arm or leg bends as soon as it comes off the printer. The two limbs are round, and join with a pin." },
+    { say: "open is how far the joint is bent, in degrees. Zero is straight.", point: "field:open.value" },
+    { say: "max_bend is the most it can bend before the two limbs meet. That is the stop that makes it bend like an elbow, and not like a bendy toy.", point: "field:max_bend.value" },
+    { say: "The upper limb ends in a fork. It has two round cheeks with a slot between them.", point: "group:upper limb" },
+    { say: "A pin goes across the slot and into both cheeks. pin_reach is how far it goes into each side, so that it is held.", point: "field:pin_reach.value" },
+    { say: "The lower limb ends in a flat tongue that fits in the slot. It has a hole a little bigger than the pin, by gap. That gap is why it turns.", point: "group:lower limb" },
+    { say: "Both ends are round around the pin, so that the limbs turn without catching.", point: "field:end_r.value" },
+    { say: "Each limb has a slanted face cut on the inside of the bend. The two faces meet at max_bend. half is half of that angle, because each face takes half.", point: "field:half.value" },
+    { say: "The lower limb is turned about the pin's line by open.", point: "block:transform#2" },
+  ],
   scripts: [
     {
       collapsed: true,

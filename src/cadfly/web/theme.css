@@ -165,7 +165,7 @@ footer.bar { flex-wrap: nowrap; }
 .bar .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
 .btn { min-height: 44px; padding: 0 1rem; border-radius: 8px; border: 2px solid var(--outline); background: var(--quiet); color: var(--on-color); cursor: pointer; }
 .btn.accent { background: var(--accent); }
-.btn.add { background: var(--btn-add); } .btn.support { background: var(--btn-teal); } .btn.new { background: var(--btn-new); } .btn.save { background: var(--accent); } .btn.examples { background: var(--btn-examples); } .btn.stl { background: var(--btn-stl); }
+.btn.add { background: var(--btn-add); } .btn.support { background: var(--btn-teal); } .btn.new { background: var(--btn-new); } .btn.save { background: var(--accent); } .btn.examples { background: var(--btn-examples); } .btn.stl { background: var(--btn-stl); } .btn.explain { background: var(--btn-teal); }
 .btn.mode { background: var(--btn-teal); } .btn.ask { background: var(--btn-ask); }
 .panes { display: grid; grid-template-columns: 3fr 2fr; min-height: 0; }
 .blocks { background: var(--workspace); padding: 1rem; overflow: auto; }
