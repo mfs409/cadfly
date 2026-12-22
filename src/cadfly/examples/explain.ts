@@ -66,7 +66,7 @@ export function explanationOf(example: Example, pictures: string): WalkthroughSc
   return {
     title: `How ${example.name} works`,
     guides: {
-      default: { name: "Prof. Parse", image: new URL("assets/guides/professor-parse.png", pictures).href, width: 48, height: 96, pixelated: true },
+      default: { name: "Prof. Parse", image: new URL("assets/guides/professor-parse.png", pictures).href, width: 48, height: 66, pixelated: true },
     },
     steps: example.explain.map((step) => {
       const point = step.point === undefined ? undefined : resolve(example.program, step.point);
